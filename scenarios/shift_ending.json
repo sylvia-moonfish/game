@@ -1,0 +1,13 @@
+{
+	"format": 1,
+	"meta": {
+		"name": "Shift ending",
+		"description": "Day 1 at 15:50, ten minutes before the shift closes, with people still waiting."
+	},
+	"seed": 8,
+	"actions": [
+		{"type": "approve"},
+		{"type": "deny"},
+		{"type": "wait", "args": {"ticks": 470}}
+	]
+}
