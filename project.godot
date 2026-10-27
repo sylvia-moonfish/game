@@ -12,13 +12,14 @@ config_version=5
 
 config/name="Checkpoint"
 config/description="Working title. Document-inspection and management sim."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 Game="*res://autoload/game.gd"
+App="*res://autoload/app.gd"
 Boot="*res://autoload/boot.gd"
 
 [display]
@@ -30,12 +31,18 @@ window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
 
+[gui]
+
+theme/custom="res://ui/theme.tres"
+
 [physics]
 
 common/physics_ticks_per_second=60
 
 [rendering]
 
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

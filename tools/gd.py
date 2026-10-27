@@ -3,9 +3,9 @@
 
   python tools/gd.py which                      show the Godot binary in use
   python tools/gd.py import                     import assets and rebuild the class cache
-  python tools/gd.py test [FILTER]              run the headless test suite
-  python tools/gd.py shot SCENARIO [-a ACTION]... [-t TICKS] [-o OUT.png] [--scale N]
-                                                one-shot screenshot of a scenario
+  python tools/gd.py test [FILTER]              run the headless unit and UI tests
+  python tools/gd.py shot [SCENARIO] [-a ACTION]... [-t TICKS] [--screen S] [-o OUT.png] [--scale N]
+                                                one-shot screenshot (no scenario: the main menu)
   python tools/gd.py state [SCENARIO] [-a ACTION]... [--path queue/0]
                                                 print the state after a scenario (headless)
   python tools/gd.py start [SCENARIO] [--live]  launch the game in the background with the bridge
@@ -128,6 +128,8 @@ def scripted_flags(a):
     flags += [f"--action={x}" for x in a.action]
     if a.ticks:
         flags.append(f"--ticks={a.ticks}")
+    if getattr(a, "screen", None):
+        flags.append(f"--screen={a.screen}")
     return flags + ["--paused", "--no-bridge"]
 
 
@@ -204,15 +206,22 @@ def cmd_import(_a):
 
 def cmd_test(a):
     ensure_imported()
-    code, _ = run_checked(godot_cmd(["--headless", "--script", "res://tests/run_tests.gd"],
+    print("[gd] unit tests", flush=True)
+    unit, _ = run_checked(godot_cmd(["--headless", "--script", "res://tests/run_tests.gd"],
                                     [a.filter] if a.filter else []), a.timeout)
-    sys.exit(code)
+    print("\n[gd] UI tests", flush=True)
+    ui_flag = f"--test-ui={a.filter}" if a.filter else "--test-ui"
+    ui, _ = run_checked(godot_cmd(["--headless"], [ui_flag]), a.timeout)
+    # A filter that matches only one suite leaves the other with no tests, which is not a failure.
+    if a.filter:
+        sys.exit(0 if (unit == 0 or ui == 0) else 1)
+    sys.exit(unit or ui)
 
 
 def cmd_shot(a):
     ensure_out()
     ensure_imported()
-    name = Path(a.scenario).stem if a.scenario else "shot"
+    name = Path(a.scenario).stem if a.scenario else (a.screen or "menu")
     out = Path(a.out).resolve() if a.out else OUT / "screenshots" / f"{name}.png"
     flags = scripted_flags(a) + [f"--screenshot={out}", "--quit"]
     if a.scale > 1:
@@ -284,16 +293,26 @@ def cmd_stop(a):
         pid_file.unlink(missing_ok=True)
         print("Asked the game to quit.")
         return
-    if pid_file.exists():
-        pid = pid_file.read_text().strip()
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True)
-        else:
-            subprocess.run(["kill", pid], capture_output=True)
-        pid_file.unlink()
-        print(f"Stopped pid {pid}.")
-    else:
+    if not pid_file.exists():
         print("No running game found.")
+        return
+    pid = pid_file.read_text().strip()
+    pid_file.unlink()
+    # The game may have exited already and its pid been reused, so only kill a Godot process.
+    if os.name == "nt":
+        listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                                capture_output=True, text=True, errors="replace").stdout
+        if "godot" not in listed.lower():
+            print("No running game found.")
+            return
+        subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True)
+    else:
+        listed = subprocess.run(["ps", "-p", pid, "-o", "comm="], capture_output=True, text=True).stdout
+        if "godot" not in listed.lower():
+            print("No running game found.")
+            return
+        subprocess.run(["kill", pid], capture_output=True)
+    print(f"Stopped pid {pid}.")
 
 
 def cmd_cmd(a):
@@ -337,11 +356,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
 
-    def scripted(sp, scenario_required):
-        if scenario_required:
-            sp.add_argument("scenario", help="scenario name in scenarios/ or a path to a JSON file")
-        else:
-            sp.add_argument("scenario", nargs="?", default="new_game")
+    def scripted(sp, default_scenario):
+        sp.add_argument("scenario", nargs="?", default=default_scenario,
+                        help="scenario name in scenarios/ or a path to a JSON file")
+        sp.add_argument("--screen", choices=["menu", "gameplay"],
+                        help="screen to show (default: gameplay when a game state is set up, else menu)")
         sp.add_argument("-a", "--action", action="append", default=[], help="TYPE or TYPE:key=value,...")
         sp.add_argument("-t", "--ticks", type=int, default=0, help="minutes to advance after the actions")
         sp.add_argument("--seed", type=int)
@@ -356,13 +375,13 @@ def main():
     sp.set_defaults(fn=cmd_test)
 
     sp = sub.add_parser("shot")
-    scripted(sp, True)
+    scripted(sp, None)
     sp.add_argument("-o", "--out")
     sp.add_argument("--scale", type=int, default=1)
     sp.set_defaults(fn=cmd_shot)
 
     sp = sub.add_parser("state")
-    scripted(sp, False)
+    scripted(sp, "new_game")
     sp.add_argument("--path", help="part of the state, e.g. queue/0 or money")
     sp.set_defaults(fn=cmd_state)
 

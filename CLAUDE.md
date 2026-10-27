@@ -1,9 +1,16 @@
 # Checkpoint (working title)
 
-Single-player 2D game for Steam: document inspection in the style of *Papers, Please* plus management simulation. The code in the repo now is a placeholder vertical slice (a booth screen and an office screen). Its job is to prove the tooling below works. It is not the real design.
+Single-player 2D game for Steam: document inspection in the style of *Papers, Please* plus management simulation. On-screen title: 노에라 인력 사무소.
+
+**How we build:** the user picks one small piece at a time and describes it. Build only that piece, test it, show it working, then stop for the user's go-ahead. The design notes in the user's separate desk tools (`fantasy-agency/`) are not a build spec. Ask the user about anything undecided.
+
+**Built so far:**
+- **Main menu** (`scenes/main_menu.tscn`): New Game and Quit work. Continue and Settings are shown disabled.
+- **Placeholder gameplay screen** (`scenes/gameplay.tscn`): a booth and an office. It exists to prove the tooling and is not the real design.
 
 - **Engine:** Godot 4.7.x, the standard build (not .NET). Typed GDScript only. Use Godot 4 APIs, never Godot 3 ones (`await` not `yield`, `FileAccess` not `File`, and so on).
-- **Rendering:** Compatibility renderer, 640×360 base resolution, `viewport` stretch with integer scaling, nearest-neighbour filtering.
+- **Rendering:** Compatibility renderer, 640×360 pixel-art base resolution (decided by the user), `viewport` stretch with integer scaling, nearest-neighbour filtering, 2D pixel snapping.
+- **Font:** Galmuri (SIL OFL 1.1, license in `assets/fonts/galmuri/LICENSE.txt`; the OFL notice must go in the game's credits). `Galmuri11.ttf` is the default via `ui/theme.tres` at size 12; `Galmuri11-Bold.ttf` is for titles. Use only multiples of 12 (12, 24, 36) so glyphs stay on the pixel grid. Font imports use antialiasing 0, hinting 0, subpixel positioning 0. Keep those settings for any new font. `.woff2` doesn't load in this Godot build, so use `.ttf`.
 
 ## Layout
 
@@ -11,11 +18,14 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 |---|---|
 | `core/` | Simulation. `GameState` (all state as data), `Sim` (rules), `Actions` (named player actions), `Snapshot` (file format). No nodes. |
 | `autoload/game.gd` | `Game` singleton: the live state, `do_action()`, the clock, the action log, snapshot loading. |
+| `autoload/app.gd` | `App` singleton: which top-level screen shows (`goto("menu" \| "gameplay")`, `start_new_game()`, `quit_game()`). |
 | `autoload/boot.gd` | Startup. Loads `dev/` tooling in debug builds only. |
-| `scenes/` | UI. Reads `Game.state`, calls `Game.do_action()`. |
+| `scenes/` | Screens: `main_menu` (the main scene) and `gameplay`. They read `Game.state` and call `Game.do_action()` or `App`. |
+| `ui/theme.tres` | Project-wide theme: font, button styles. |
+| `assets/` | Fonts and art. |
 | `scenarios/` | Named game states as JSON, for reproducing moments in the game. |
 | `dev/` | Dev command-line flags, the debug bridge and screenshots. Debug builds only. |
-| `tests/` | Headless tests (`test_*.gd`). |
+| `tests/` | Headless unit tests (`test_*.gd`, no autoloads or scenes) and `tests/ui/` UI tests (inside the real game, clicking real buttons). |
 | `tools/gd.py` | Command-line helper for running and driving the game. |
 | `out/` | Screenshots, dumps, logs. Git-ignored and ignored by Godot (`.gdignore`). |
 
@@ -31,7 +41,8 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 ## Working loop for Claude
 
 ```bash
-python tools/gd.py test                         # rules and snapshot tests, headless
+python tools/gd.py test                         # unit tests, then UI tests, headless (FILTER optional)
+python tools/gd.py shot                         # screenshot of the main menu -> out/screenshots/menu.png
 python tools/gd.py shot day3_office             # screenshot of a scenario -> out/screenshots/day3_office.png
 python tools/gd.py shot new_game -a deny -a goto:screen=office --scale 2
 python tools/gd.py state shift_ending --path queue/0
@@ -47,7 +58,7 @@ python tools/gd.py stop
 1. **Reproduce first.** Find or write a scenario for the moment you're changing. Name it after the situation, like `day5_forged_seal.json`.
 2. **Look at it.** Run `shot`, then Read the PNG.
 3. **Change the code, then shot again** and compare.
-4. **Run `test` before finishing.** Add a test for any new rule. Every scenario in `scenarios/` is loaded by `test_every_scenario_loads`.
+4. **Run `test` before finishing.** Add a unit test for any new rule and a UI test (`tests/ui/test_*.gd`, extending `_ui_suite.gd`, using `click()`, `node()` and `expect_screen()`) for any new screen or button. Every scenario in `scenarios/` is loaded by `test_every_scenario_loads`.
 5. **For bugs found while playing:** run `cmd replay path=scenarios/bug_x.json` to save the run as a replayable scenario.
 
 **After adding or renaming a `class_name` script or an asset**, Godot needs an import pass. `gd.py` does this automatically whenever project files are newer than the last import. To force one, run `gd.py import`.
@@ -59,6 +70,8 @@ python tools/gd.py stop
 | Flag | Effect |
 |---|---|
 | `--scenario=NAME\|PATH` | Load `scenarios/NAME.json` or a JSON path. Without it, a new game starts. |
+| `--screen=menu\|gameplay` | Screen to show. Default: `gameplay` when `--scenario`, `--seed`, `--action` or `--ticks` is given, otherwise `menu`. |
+| `--test-ui[=FILTER]` | Run the UI tests and exit (use with `--headless`). |
 | `--seed=N` | Seed for the new game, or override the scenario's seed. |
 | `--paused` | Stop the clock. Time then moves only through actions or ticks. |
 | `--action=TYPE[:k=v,...]` | Apply an action. Repeatable, applied in order. Example: `--action=hire:role=clerk`. |
@@ -80,13 +93,14 @@ Values are parsed as JSON when possible, so `ticks=30` is a number and `fields={
 | Command | Args |
 |---|---|
 | `help` | none; lists commands and actions |
-| `ping` | none |
+| `ping` | none; includes the current `screen` |
+| `goto` | `screen` (`menu` or `gameplay`); switches screens without touching the state |
 | `state` | `path` (optional), e.g. `queue/0/name` |
 | `set` | `fields` object; writes state directly, not as an action, and restarts the replay log |
 | `action` | `type`, `args` (or use `gd.py act TYPE k=v`) |
 | `tick` | `ticks` |
 | `pause` / `resume` | none |
-| `load` | `scenario` (name or path) or `snapshot` object; `seed` optional |
+| `load` | `scenario` (name or path) or `snapshot` object; `seed` optional; then shows gameplay |
 | `save` | `path`, `name`, `description`; saves the current state |
 | `replay` | `path`; saves the start state plus every action since |
 | `screenshot` | `path`, `scale`, `node` (crop to that Control) |

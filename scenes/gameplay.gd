@@ -13,9 +13,6 @@ var _events: Label
 
 
 func _ready() -> void:
-	var t := Theme.new()
-	t.default_font_size = 12
-	theme = t
 	_build()
 	Game.state_changed.connect(_refresh)
 	_refresh()

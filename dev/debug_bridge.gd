@@ -8,6 +8,7 @@ extends Node
 ## Commands are the cmd_<name> methods below. Requests on one connection run one at a time.
 
 const Capture := preload("res://dev/capture.gd")
+const InputSim := preload("res://dev/input_sim.gd")
 
 var port := 7777
 
@@ -92,8 +93,14 @@ func cmd_ping(_args: Dictionary) -> Dictionary:
 	return _ok({
 		"frame": Engine.get_process_frames(),
 		"paused": Game.paused,
+		"screen": App.current_screen(),
 		"scene": scene.scene_file_path if scene else "",
 	})
+
+
+## {"screen": "menu" | "gameplay"}: switches screens without changing the game state.
+func cmd_goto(args: Dictionary) -> Dictionary:
+	return _from(await App.goto(str(args.get("screen", ""))))
 
 
 ## {"path": "queue/0/name"} returns part of the state; no path returns all of it.
@@ -145,6 +152,7 @@ func cmd_resume(_args: Dictionary) -> Dictionary:
 
 
 ## {"scenario": "day3_office" or a path} or {"snapshot": {...}}; optional "seed" overrides.
+## Shows the gameplay screen afterwards.
 func cmd_load(args: Dictionary) -> Dictionary:
 	var snap: Dictionary
 	if args.has("snapshot"):
@@ -160,7 +168,12 @@ func cmd_load(args: Dictionary) -> Dictionary:
 		return _err("Pass \"scenario\" or \"snapshot\".")
 	if args.has("seed"):
 		snap["seed"] = int(args["seed"])
-	return _from(Game.load_snapshot(snap))
+	var loaded := Game.load_snapshot(snap)
+	if loaded["ok"] and App.current_screen() != "gameplay":
+		var shown: Dictionary = await App.goto("gameplay")
+		if not shown["ok"]:
+			return _from(shown)
+	return _from(loaded)
 
 
 ## {"path": "scenarios/new_thing.json", "name": "...", "description": "..."} saves the current
@@ -227,38 +240,13 @@ func cmd_node(args: Dictionary) -> Dictionary:
 ## "button": "right" for a right click.
 func cmd_click(args: Dictionary) -> Dictionary:
 	var target: Variant = args.get("node", [args.get("x"), args.get("y")] if args.has("x") else null)
-	var p: Variant = _point(target)
-	if p is String:
-		return _err(p)
 	var button := MOUSE_BUTTON_RIGHT if str(args.get("button", "left")) == "right" else MOUSE_BUTTON_LEFT
-	_mouse_move(p, 0)
-	await get_tree().process_frame
-	_mouse_button(p, button, true)
-	await get_tree().process_frame
-	_mouse_button(p, button, false)
-	await get_tree().process_frame
-	return _ok({"x": p.x, "y": p.y})
+	return _from(await InputSim.click(get_tree(), target, button))
 
 
 ## {"from": node or [x, y], "to": node or [x, y], "steps": 8}: press, move, release.
 func cmd_drag(args: Dictionary) -> Dictionary:
-	var a: Variant = _point(args.get("from"))
-	var b: Variant = _point(args.get("to"))
-	if a is String:
-		return _err(a)
-	if b is String:
-		return _err(b)
-	var steps := maxi(1, int(args.get("steps", 8)))
-	_mouse_move(a, 0)
-	await get_tree().process_frame
-	_mouse_button(a, MOUSE_BUTTON_LEFT, true)
-	await get_tree().process_frame
-	for i in range(1, steps + 1):
-		_mouse_move((a as Vector2).lerp(b, float(i) / steps), MOUSE_BUTTON_MASK_LEFT)
-		await get_tree().process_frame
-	_mouse_button(b, MOUSE_BUTTON_LEFT, false)
-	await get_tree().process_frame
-	return _ok()
+	return _from(await InputSim.drag(get_tree(), args.get("from"), args.get("to"), int(args.get("steps", 8))))
 
 
 ## {"key": "Enter"} presses and releases a key; {"action": "ui_accept"} an input action.
@@ -355,54 +343,8 @@ func _stamp() -> int:
 	return int(Time.get_unix_time_from_system() * 1000)
 
 
-## Empty path: the current scene. "/root/..." absolute; otherwise relative to the current
-## scene, then any node with that name.
 func _find_node(path: String) -> Node:
-	var scene := get_tree().current_scene
-	if path.is_empty():
-		return scene
-	if path.begins_with("/"):
-		return get_node_or_null(path)
-	var n: Node = scene.get_node_or_null(path) if scene else null
-	if n == null:
-		n = get_tree().root.find_child(path, true, false)
-	return n
-
-
-## A node name/path (its centre) or [x, y] in game pixels -> Vector2, or an error String.
-func _point(target: Variant) -> Variant:
-	if typeof(target) == TYPE_NIL:
-		return "Pass a node name or x and y."
-	if target is Array and target.size() == 2:
-		return Vector2(float(target[0]), float(target[1]))
-	var n := _find_node(str(target))
-	if n == null:
-		return "No node '%s'." % target
-	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
-		return "Node '%s' is hidden." % target
-	if n is Control:
-		return (n as Control).get_global_rect().get_center()
-	if n is Node2D:
-		return (n as Node2D).get_global_transform_with_canvas().origin
-	return "Node '%s' has no position on screen." % target
-
-
-func _mouse_move(p: Vector2, mask: int) -> void:
-	var ev := InputEventMouseMotion.new()
-	ev.position = p
-	ev.global_position = p
-	ev.set("button_mask", mask)
-	get_viewport().push_input(ev, true)
-
-
-func _mouse_button(p: Vector2, button: MouseButton, pressed: bool) -> void:
-	var ev := InputEventMouseButton.new()
-	ev.position = p
-	ev.global_position = p
-	ev.button_index = button
-	ev.pressed = pressed
-	ev.set("button_mask", (1 << (button - 1)) if pressed else 0)
-	get_viewport().push_input(ev, true)
+	return InputSim.find_node(get_tree(), path)
 
 
 func _dump(n: Node, level: int, max_depth: int, lines: PackedStringArray) -> void:

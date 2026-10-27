@@ -1,0 +1,32 @@
+extends "res://tests/_suite.gd"
+## Base for UI test files: start them with  extends "res://tests/ui/_ui_suite.gd"
+## Each test starts on the main menu with Game paused, and Quit only emits App.quit_requested.
+
+const InputSim := preload("res://dev/input_sim.gd")
+
+var tree: SceneTree
+
+
+func node(path: String) -> Node:
+	return InputSim.find_node(tree, path)
+
+
+## Clicks a node by name/path, or [x, y]. Records a failure if the click could not happen.
+func click(target: Variant) -> void:
+	var r: Dictionary = await InputSim.click(tree, target)
+	if not r["ok"]:
+		failures.append("click %s: %s" % [target, r["error"]])
+
+
+func frames(n: int = 1) -> void:
+	for _i in n:
+		await tree.process_frame
+
+
+## Waits up to `max_frames` for the screen to become `screen`; records a failure if it doesn't.
+func expect_screen(screen: String, max_frames: int = 30) -> void:
+	for _i in max_frames:
+		if App.current_screen() == screen:
+			return
+		await tree.process_frame
+	failures.append("expected the %s screen, got '%s'" % [screen, App.current_screen()])

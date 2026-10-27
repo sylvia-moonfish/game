@@ -7,6 +7,7 @@ extends Node
 
 const Capture := preload("res://dev/capture.gd")
 const Bridge := preload("res://dev/debug_bridge.gd")
+const UI_TESTS := "res://tests/ui/run_ui_tests.gd"
 const DEFAULT_PORT := 7777
 
 
@@ -18,6 +19,10 @@ func _run() -> void:
 	await get_tree().process_frame
 	_ensure_out_dir()
 	var flags := parse_flags(OS.get_cmdline_user_args())
+	if flags.has("test-ui"):
+		var filter: String = "" if flags["test-ui"] == "true" else flags["test-ui"]
+		get_tree().quit(await load(UI_TESTS).run(get_tree(), filter))
+		return
 	var failed := false
 	Game.paused = flags.has("paused")
 
@@ -43,6 +48,11 @@ func _run() -> void:
 
 	if flags.has("ticks"):
 		if not _report("ticks", Game.tick(int(flags["ticks"]))):
+			failed = true
+
+	var screen := str(flags.get("screen", "gameplay" if _wants_gameplay(flags) else "menu"))
+	if screen != App.current_screen():
+		if not _report("screen " + screen, await App.goto(screen)):
 			failed = true
 
 	for _i in int(flags.get("settle-frames", "2")):
@@ -75,6 +85,11 @@ func _run() -> void:
 		bridge.port = int(flags.get("bridge-port", str(DEFAULT_PORT)))
 		bridge.name = "DebugBridge"
 		add_child(bridge)
+
+
+## Flags that set up a game state mean the run is about gameplay, so it skips the menu.
+static func _wants_gameplay(flags: Dictionary) -> bool:
+	return flags.has("scenario") or flags.has("seed") or flags.has("ticks") or not flags["action"].is_empty()
 
 
 ## "--key=value" -> {"key": "value"}, "--flag" -> {"flag": "true"}. --action may repeat and is
