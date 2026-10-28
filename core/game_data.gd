@@ -7,8 +7,10 @@ extends RefCounted
 ##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
 ##   data/documents.csv  one row per document field: document, document_name, field,
 ##                       field_name, type (text | origin | date).
-##   data/rules.csv      the basic rules (기본 규칙): rule, check, field_a, field_b, reason.
-##                       Fields are written document.field. Checks are listed in CHECKS.
+##   data/rules.csv      the basic rules (기본 규칙): rule, check, field_a, field_b, requires,
+##                       reason. Fields are written document.field. Checks are listed in
+##                       CHECKS. A rule is checked only when every document its fields name,
+##                       and every document in `requires` (space-separated), was handed in.
 ##   data/origins.csv    the origins (출신지): origin, permit (yes | no).
 ##
 ## Rules read these only when a day starts, and copy what they use into GameState. A saved
@@ -46,7 +48,7 @@ const NO_REASON := "사유 없음"
 static var _days: Array = [] ## Rows as {"day": int, "slots": int, ...}, sorted by day.
 static var _balance: Dictionary = {}
 static var _documents: Array = [] ## [{"id", "name", "fields": [{"id", "name", "type"}]}] in file order.
-static var _rules: Array = [] ## [{"id", "check", "a", "b", "reason"}] in file order.
+static var _rules: Array = [] ## [{"id", "check", "a", "b", "requires": [doc ids], "reason"}] in file order.
 static var _origins: Dictionary = {} ## origin -> {"permit": bool}, in file order.
 static var _loaded := false
 
@@ -282,10 +284,14 @@ static func parse_rules(text: String, documents: Array, origins: Dictionary) -> 
 					problems.append("%s must be a %s field, '%s' is %s." % [column, need, ref, field_types[ref]])
 		if row["check"] == "permit_origin" and not origins.values().any(func(o): return o["permit"]):
 			problems.append("permit_origin needs at least one origin with permit = yes.")
+		var requires := Array(str(row.get("requires", "")).split(" ", false))
+		for doc_id in requires:
+			if not documents.any(func(d): return d["id"] == doc_id):
+				problems.append("requires '%s' is not a document in documents.csv." % doc_id)
 		for p in problems:
 			errors.append(at + p)
 		if problems.is_empty():
-			rules.append({"id": row["rule"], "check": row["check"], "a": row["field_a"], "b": row["field_b"], "reason": row["reason"]})
+			rules.append({"id": row["rule"], "check": row["check"], "a": row["field_a"], "b": row["field_b"], "requires": requires, "reason": row["reason"]})
 	if rules.is_empty() and errors.is_empty():
 		errors.append("there are no rules.")
 	return {"rules": rules, "errors": errors}

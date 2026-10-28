@@ -1,7 +1,7 @@
-﻿rule,check,field_a,field_b,reason,note
-all_documents,all_present,,,서류 미비,세 서류를 모두 내야 한다
-same_name,same,application.name,id_card.name,이름 불일치,
-same_origin,same,application.origin,id_card.origin,출신지 불일치,
-id_card_valid,not_expired,id_card.expires,,신분증 만료,유효기간 당일까지는 유효
-permit_valid,not_expired,permit.expires,,허가증 만료,유효기간 당일까지는 유효
-permit_origin,permit_origin,id_card.origin,,허가 대상 국적 아님,허가증은 origins.csv에서 permit이 yes인 출신지에만 발행된다 (임시 사유 이름)
+﻿rule,check,field_a,field_b,requires,reason,note
+all_documents,all_present,,,,서류 미비,세 서류를 모두 내야 한다
+same_name,same,application.name,id_card.name,,이름 불일치,
+same_origin,same,application.origin,id_card.origin,,출신지 불일치,
+id_card_valid,not_expired,id_card.expires,,,신분증 만료,유효기간 당일까지는 유효
+permit_valid,not_expired,permit.expires,,,허가증 만료,유효기간 당일까지는 유효
+permit_origin,permit_origin,id_card.origin,,permit,허가 대상 국적 아님,허가증은 origins.csv에서 permit이 yes인 출신지에만 발행된다 (임시 사유 이름)
