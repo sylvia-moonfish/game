@@ -2,13 +2,11 @@ class_name Snapshot
 extends RefCounted
 ## Snapshot, scenario and replay files all share one JSON format:
 ##   {
-##     "format": 1,
+##     "format": 2,
 ##     "meta": {"name": "...", "description": "..."},
 ##     "seed": 5,           optional: the new-game seed to start from (default 1)
 ##     "state": {...},      optional: GameState fields that replace the fresh game's values
 ##     "actions": [         optional: applied in order after loading
-##       {"type": "approve"},
-##       {"type": "hire", "args": {"role": "clerk"}},
 ##       {"type": "wait", "args": {"ticks": 30}}
 ##     ]
 ##   }
@@ -41,6 +39,9 @@ static func base_state(snap: Dictionary) -> Dictionary:
 	var format := int(snap.get("format", GameState.FORMAT))
 	if format > GameState.FORMAT:
 		return Sim.fail("Snapshot format %d is newer than this build (%d)." % [format, GameState.FORMAT])
+	if format < 2:
+		# Format 1 was the placeholder booth/office game; nothing in it carries over.
+		return Sim.fail("Snapshot format %d is from the placeholder game and can't be loaded." % format)
 	var s := Sim.new_game(int(snap.get("seed", 1)))
 	var warnings := PackedStringArray()
 	if snap.has("state"):

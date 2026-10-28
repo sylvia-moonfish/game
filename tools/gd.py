@@ -18,7 +18,7 @@
                                                 run the game in the foreground
   python tools/gd.py editor                     open the project in the Godot editor
 
-ACTION is TYPE or TYPE:key=value,key=value (e.g. hire:role=clerk). Godot is found from
+ACTION is TYPE or TYPE:key=value,key=value (e.g. wait:ticks=5). Godot is found from
 $GODOT_BIN, then tools/godot_path.txt, then PATH, then common install folders.
 """
 
@@ -362,7 +362,7 @@ def main():
         sp.add_argument("--screen", choices=["menu", "gameplay"],
                         help="screen to show (default: gameplay when a game state is set up, else menu)")
         sp.add_argument("-a", "--action", action="append", default=[], help="TYPE or TYPE:key=value,...")
-        sp.add_argument("-t", "--ticks", type=int, default=0, help="minutes to advance after the actions")
+        sp.add_argument("-t", "--ticks", type=int, default=0, help="ticks to advance after the actions")
         sp.add_argument("--seed", type=int)
         sp.add_argument("--timeout", type=float, default=120)
 

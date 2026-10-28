@@ -2,7 +2,7 @@ extends Node
 ## Dev-only startup, loaded by autoload/boot.gd in debug builds (dev/ is left out of release
 ## exports). Reads the flags after `--`, runs the requested steps in order, then either quits
 ## or starts the debug bridge. Example:
-##   godot --path . -- --scenario=day3_office --paused --action=deny --screenshot=out/a.png --quit
+##   godot --path . -- --scenario=new_game --paused --action=wait:ticks=5 --screenshot=out/a.png --quit
 ## Flag reference: CLAUDE.md. Relative paths are relative to the project folder.
 
 const Capture := preload("res://dev/capture.gd")
@@ -13,6 +13,22 @@ const DEFAULT_PORT := 7777
 
 func _ready() -> void:
 	_run.call_deferred()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
+		var r := reload_data()
+		print("[data] reloaded" if r["ok"] else "[data] not reloaded: %s" % "; ".join(r["errors"]))
+
+
+## Rereads data/*.csv and restarts today's intake with the new values. This is not an
+## action, so the replay restarts from the new state. On a file error nothing changes.
+static func reload_data() -> Dictionary:
+	var r := GameData.load_files()
+	if r["ok"]:
+		Sim.start_day(Game.state)
+		Game.rebase()
+	return r
 
 
 func _run() -> void:
@@ -109,7 +125,7 @@ static func parse_flags(raw: PackedStringArray) -> Dictionary:
 	return flags
 
 
-## "hire:role=clerk,count=2" -> {"type": "hire", "args": {"role": "clerk", "count": 2}}.
+## "wait:ticks=5" -> {"type": "wait", "args": {"ticks": 5}}.
 ## Numbers and true/false are converted.
 static func parse_action(spec: String) -> Dictionary:
 	var parts := spec.split(":", true, 1)

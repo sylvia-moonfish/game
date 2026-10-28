@@ -7,22 +7,17 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 1
+const FORMAT := 2
 const MAX_EVENTS := 50
-const SHIFT_START_MINUTE := 8 * 60
 
-var status: String = "playing" ## "playing" or "bankrupt".
-var screen: String = "booth" ## Which screen is showing. Kept in state so snapshots reproduce the view.
+var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
 var day: int = 1
-var minute: int = 0 ## Minutes since the shift opened. One tick is one minute.
-var shift_minutes: int = 480
+var phase: String = "intake" ## Part of the day showing: "intake" (오전 접수 심사).
+var slots: int = 0 ## 인력 슬롯: workers that can be taken on today.
+var counter: int = 0 ## 승인 확인 카운터 left today.
+var visitors: int = 0 ## 찾아오는 일꾼 today.
+var reputation: int = 0 ## 평판.
 var total_ticks: int = 0
-var money: int = 50
-var reputation: int = 0
-var allowed_nations: Array = ["Korvia", "Ulmark"]
-var queue: Array = [] ## Entrants waiting. queue[0] is at the booth.
-var processed: Array = [] ## Verdicts given today.
-var staff: Array = []
 var events: Array = [] ## Recent event lines, newest last.
 var next_id: int = 1
 var rng_seed: int = 0
@@ -90,14 +85,8 @@ func pick(options: Array) -> Variant:
 	return options[roll(0, options.size() - 1)]
 
 
-func clock_text() -> String:
-	var m := SHIFT_START_MINUTE + minute
-	@warning_ignore("integer_division")
-	return "%02d:%02d" % [m / 60, m % 60]
-
-
 func add_event(text: String) -> void:
-	events.append("Day %d %s  %s" % [day, clock_text(), text])
+	events.append("Day %d  %s" % [day, text])
 	if events.size() > MAX_EVENTS:
 		events = events.slice(events.size() - MAX_EVENTS)
 

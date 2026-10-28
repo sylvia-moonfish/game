@@ -9,7 +9,7 @@ extends RefCounted
 ## not allowed. Never read real time or global randomness (use GameState.roll()).
 
 ## Actions still allowed after the game has ended.
-const ALWAYS_ALLOWED := ["goto"]
+const ALWAYS_ALLOWED: Array = []
 
 
 func run(s: GameState, type: String, args: Dictionary = {}) -> Dictionary:
@@ -30,37 +30,10 @@ func names() -> PackedStringArray:
 	return out
 
 
-func act_approve(s: GameState, _args: Dictionary) -> Dictionary:
-	return Sim.judge(s, true)
-
-
-func act_deny(s: GameState, _args: Dictionary) -> Dictionary:
-	return Sim.judge(s, false)
-
-
-## {"ticks": n}: let n in-game minutes pass.
+## {"ticks": n}: let n ticks pass.
 func act_wait(s: GameState, args: Dictionary) -> Dictionary:
 	var ticks := int(args.get("ticks", 1))
 	if ticks < 1:
 		return Sim.fail("ticks must be at least 1.")
 	Sim.advance(s, ticks)
-	return Sim.ok({"minute": s.minute})
-
-
-func act_end_day(s: GameState, _args: Dictionary) -> Dictionary:
-	return Sim.end_day(s)
-
-
-## {"role": "clerk" | "guard"}
-func act_hire(s: GameState, args: Dictionary) -> Dictionary:
-	return Sim.hire(s, str(args.get("role", "")))
-
-
-## {"id": staff id}
-func act_fire(s: GameState, args: Dictionary) -> Dictionary:
-	return Sim.fire(s, int(args.get("id", -1)))
-
-
-## {"screen": "booth" | "office"}
-func act_goto(s: GameState, args: Dictionary) -> Dictionary:
-	return Sim.goto(s, str(args.get("screen", "")))
+	return Sim.ok({"total_ticks": s.total_ticks})

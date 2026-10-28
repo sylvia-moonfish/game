@@ -103,7 +103,7 @@ func cmd_goto(args: Dictionary) -> Dictionary:
 	return _from(await App.goto(str(args.get("screen", ""))))
 
 
-## {"path": "queue/0/name"} returns part of the state; no path returns all of it.
+## {"path": "day"} returns part of the state; no path returns all of it.
 func cmd_state(args: Dictionary) -> Dictionary:
 	var value: Variant = Game.state.to_dict()
 	var path := str(args.get("path", "")).replace(".", "/")
@@ -117,7 +117,7 @@ func cmd_state(args: Dictionary) -> Dictionary:
 	return _ok(value)
 
 
-## {"fields": {"money": 500}} overwrites state fields directly. This is not an action, so the
+## {"fields": {"reputation": -3}} overwrites state fields directly. This is not an action, so the
 ## replay restarts from the changed state.
 func cmd_set(args: Dictionary) -> Dictionary:
 	var fields: Variant = args.get("fields")
@@ -128,7 +128,13 @@ func cmd_set(args: Dictionary) -> Dictionary:
 	return _ok({"warnings": warnings})
 
 
-## {"type": "hire", "args": {"role": "clerk"}}
+## Rereads data/*.csv and restarts today's intake with the new values (same as F5).
+func cmd_reload_data(_args: Dictionary) -> Dictionary:
+	var r: Dictionary = load("res://dev/dev_tools.gd").reload_data()
+	return _ok({"day": Game.state.day}) if r["ok"] else _err("; ".join(r["errors"]))
+
+
+## {"type": "wait", "args": {"ticks": 30}}
 func cmd_action(args: Dictionary) -> Dictionary:
 	var action_args: Variant = args.get("args", {})
 	if typeof(action_args) != TYPE_DICTIONARY:
@@ -151,7 +157,7 @@ func cmd_resume(_args: Dictionary) -> Dictionary:
 	return _ok()
 
 
-## {"scenario": "day3_office" or a path} or {"snapshot": {...}}; optional "seed" overrides.
+## {"scenario": "new_game" or a path} or {"snapshot": {...}}; optional "seed" overrides.
 ## Shows the gameplay screen afterwards.
 func cmd_load(args: Dictionary) -> Dictionary:
 	var snap: Dictionary

@@ -2,13 +2,8 @@ extends "res://tests/_suite.gd"
 ## Snapshots, determinism and replays: the guarantees the dev tooling relies on.
 
 const STEPS := [
-	{"type": "approve"},
-	{"type": "deny"},
-	{"type": "hire", "args": {"role": "clerk"}},
 	{"type": "wait", "args": {"ticks": 45}},
-	{"type": "approve"},
-	{"type": "end_day"},
-	{"type": "deny"},
+	{"type": "wait", "args": {"ticks": 3}},
 ]
 
 
@@ -34,13 +29,9 @@ func test_same_seed_and_actions_give_same_state() -> void:
 	check_eq(state_json(_play(Sim.new_game(7))), state_json(_play(Sim.new_game(7))), "state")
 
 
-func test_different_seeds_differ() -> void:
-	check(state_json(Sim.new_game(1)) != state_json(Sim.new_game(2)), "seeds 1 and 2 made the same game")
-
-
 func test_replay_from_mid_run_snapshot() -> void:
 	var s := Sim.new_game(3)
-	act(s, "approve")
+	act(s, "wait")
 	var base := reload(s)
 	_play(s)
 	_play(base)
@@ -48,13 +39,17 @@ func test_replay_from_mid_run_snapshot() -> void:
 
 
 func test_unknown_and_mistyped_fields_warn() -> void:
-	var built := Snapshot.base_state({"state": {"monye": 5, "day": "three", "money": 99}})
+	var built := Snapshot.base_state({"state": {"reputaton": 5, "day": "three", "reputation": 99}})
 	check_eq(built["warnings"].size(), 2, "warnings")
-	check_eq((built["state"] as GameState).money, 99, "valid field still applied")
+	check_eq((built["state"] as GameState).reputation, 99, "valid field still applied")
 
 
 func test_newer_format_is_refused() -> void:
 	check_eq(Snapshot.base_state({"format": GameState.FORMAT + 1})["ok"], false, "ok")
+
+
+func test_placeholder_format_is_refused() -> void:
+	check_eq(Snapshot.base_state({"format": 1})["ok"], false, "ok")
 
 
 func test_every_scenario_loads() -> void:

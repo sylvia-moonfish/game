@@ -6,7 +6,8 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 **Built so far:**
 - **Main menu** (`scenes/main_menu.tscn`): New Game and Quit work. Continue and Settings are shown disabled.
-- **Placeholder gameplay screen** (`scenes/gameplay.tscn`): a booth and an office. It exists to prove the tooling and is not the real design.
+- **Morning intake skeleton** (`scenes/gameplay.tscn`, plan step A1): New Game opens day 1's 오전 접수 심사 as text only (slots, counter, visitors, reputation). The plan and the user's decisions are in `docs/plans/01-오전-접수-심사-프로토타입.md`.
+- **Tuning data** (`data/*.csv`, decided by the user): numbers the user tweaks by hand live in CSV files, not in code. See "Tuning data" below.
 
 - **Engine:** Godot 4.7.x, the standard build (not .NET). Typed GDScript only. Use Godot 4 APIs, never Godot 3 ones (`await` not `yield`, `FileAccess` not `File`, and so on).
 - **Rendering:** Compatibility renderer, 640×360 pixel-art base resolution (decided by the user), `viewport` stretch with integer scaling, nearest-neighbour filtering, 2D pixel snapping.
@@ -16,7 +17,9 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 | Path | What |
 |---|---|
-| `core/` | Simulation. `GameState` (all state as data), `Sim` (rules), `Actions` (named player actions), `Snapshot` (file format). No nodes. |
+| `core/` | Simulation. `GameState` (all state as data), `Sim` (rules), `Actions` (named player actions), `Snapshot` (file format), `GameData` (reads `data/*.csv`). No nodes. |
+| `data/` | Tuning values as CSV, edited by the user. |
+| `docs/plans/` | Build plans with the user's answers to open questions. |
 | `autoload/game.gd` | `Game` singleton: the live state, `do_action()`, the clock, the action log, snapshot loading. |
 | `autoload/app.gd` | `App` singleton: which top-level screen shows (`goto("menu" \| "gameplay")`, `start_new_game()`, `quit_game()`). |
 | `autoload/boot.gd` | Startup. Loads `dev/` tooling in debug builds only. |
@@ -31,7 +34,7 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 ## Architecture rules (these keep snapshots and replays working)
 
-1. **All state lives in `GameState`, as JSON-friendly data.** Every variable on it that doesn't start with `_` is saved automatically. Nodes never hold game state that matters, and that includes which screen is showing (`state.screen`).
+1. **All state lives in `GameState`, as JSON-friendly data.** Every variable on it that doesn't start with `_` is saved automatically. Nodes never hold game state that matters, and that includes which part of the day is showing (`state.phase`).
 2. **State changes only through actions.** UI, tests, scenarios and the bridge all call `Game.do_action(type, args)`. Add new player verbs as `act_<name>` in `core/actions.gd`, with the rules in `core/sim.gd`. An action validates first and returns `Sim.fail(msg)` without changing anything if it's refused.
 3. **Keep it deterministic.** Randomness comes only from `state.roll()`, `state.chance()` and `state.pick()`. Time moves only in ticks (`wait` action, or `Game.tick()`). Never use `randi()`, `randf()`, `Time` or `delta` inside rules.
 4. **Make visuals a function of state.** A scene must look right if it's built fresh from `Game.state` (refresh when `state_changed` fires). Transient animations are fine, but the resting picture comes from state.
@@ -43,13 +46,14 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 ```bash
 python tools/gd.py test                         # unit tests, then UI tests, headless (FILTER optional)
 python tools/gd.py shot                         # screenshot of the main menu -> out/screenshots/menu.png
-python tools/gd.py shot day3_office             # screenshot of a scenario -> out/screenshots/day3_office.png
-python tools/gd.py shot new_game -a deny -a goto:screen=office --scale 2
-python tools/gd.py state shift_ending --path queue/0
-python tools/gd.py start day3_office            # run the game in the background, clock paused, bridge on :7777
+python tools/gd.py shot new_game                # screenshot of a scenario -> out/screenshots/new_game.png
+python tools/gd.py shot new_game -a wait:ticks=5 --scale 2
+python tools/gd.py state new_game --path counter
+python tools/gd.py start new_game               # run the game in the background, clock paused, bridge on :7777
 python tools/gd.py cmd tree                     # scene tree with rects, text and visibility
-python tools/gd.py cmd click node=EndDayButton
-python tools/gd.py act hire role=guard
+python tools/gd.py cmd click node=NewGameButton
+python tools/gd.py cmd reload_data              # reread data/*.csv, restart today (F5 in a debug build)
+python tools/gd.py act wait ticks=5
 python tools/gd.py cmd screenshot scale=2       # prints SCREENSHOT <path>; open it with Read
 python tools/gd.py cmd save path=scenarios/my_case.json name="My case"
 python tools/gd.py stop
@@ -74,8 +78,8 @@ python tools/gd.py stop
 | `--test-ui[=FILTER]` | Run the UI tests and exit (use with `--headless`). |
 | `--seed=N` | Seed for the new game, or override the scenario's seed. |
 | `--paused` | Stop the clock. Time then moves only through actions or ticks. |
-| `--action=TYPE[:k=v,...]` | Apply an action. Repeatable, applied in order. Example: `--action=hire:role=clerk`. |
-| `--ticks=N` | Advance N in-game minutes after the actions. |
+| `--action=TYPE[:k=v,...]` | Apply an action. Repeatable, applied in order. Example: `--action=wait:ticks=5`. |
+| `--ticks=N` | Advance N ticks after the actions. |
 | `--settle-frames=N` | Frames to wait before capturing (default 2). |
 | `--screenshot=PATH` | Save a PNG of the game view and print `SCREENSHOT <path>`. |
 | `--shot-scale=N` | Nearest-neighbour upscale for the screenshot. |
@@ -88,14 +92,14 @@ Relative paths are relative to the project folder.
 
 ## Debug bridge commands (`gd.py cmd NAME key=value ...`)
 
-Values are parsed as JSON when possible, so `ticks=30` is a number and `fields={"money":500}` is an object.
+Values are parsed as JSON when possible, so `ticks=30` is a number and `fields={"reputation":-3}` is an object.
 
 | Command | Args |
 |---|---|
 | `help` | none; lists commands and actions |
 | `ping` | none; includes the current `screen` |
 | `goto` | `screen` (`menu` or `gameplay`); switches screens without touching the state |
-| `state` | `path` (optional), e.g. `queue/0/name` |
+| `state` | `path` (optional), e.g. `counter` |
 | `set` | `fields` object; writes state directly, not as an action, and restarts the replay log |
 | `action` | `type`, `args` (or use `gd.py act TYPE k=v`) |
 | `tick` | `ticks` |
@@ -111,9 +115,19 @@ Values are parsed as JSON when possible, so `ticks=30` is a number and `fields={
 | `key` | `key` (e.g. `Enter`) or `action` (an InputMap action) |
 | `wait` | `frames` |
 | `eval` | `expr`; GDScript expression with `Game`, `Sim`, `tree` and `scene` available |
+| `reload_data` | none; rereads `data/*.csv` and restarts today with the new values (F5 does the same) |
 | `quit` | none |
 
 The bridge listens on 127.0.0.1 only, and only in debug builds.
+
+## Tuning data (`data/*.csv`)
+
+The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `GameData` reads and validates them; on an error it keeps the old values and reports the line.
+
+- `days.csv`: `day,slots,counter,visitors,note`. A day without a row uses the closest earlier row.
+- `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`.
+
+Rules read the data only when a day starts and copy the values into `GameState`, so snapshots and replays don't change when the files do. Each new value goes in a CSV (with a `note` saying it is temporary) rather than a constant in code. The `.csv.import` files use `importer="keep"` so Godot doesn't treat the CSVs as translations; copy one for any new CSV.
 
 ## Snapshot / scenario / replay format
 

@@ -38,13 +38,13 @@ func test_menu_fits_the_screen() -> void:
 
 
 func test_new_game_starts_a_fresh_run() -> void:
-	Game.do_action("approve")
-	Game.do_action("hire", {"role": "clerk"})
+	Game.do_action("wait", {"ticks": 7})
+	Game.state.day = 3
 	await click("NewGameButton")
 	await expect_screen("gameplay")
 	check_eq(Game.state.day, 1, "day")
-	check_eq(Game.state.staff.size(), 0, "staff")
-	check_eq(Game.state.queue.size(), Sim.ENTRANTS_PER_DAY, "queue")
+	check_eq(Game.state.phase, "intake", "phase")
+	check_eq(Game.state.total_ticks, 0, "ticks")
 	check_eq(Game.action_log.size(), 0, "action log")
 
 

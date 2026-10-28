@@ -5,7 +5,7 @@ extends Node
 signal state_changed
 signal action_done(type: String, args: Dictionary, result: Dictionary)
 
-## Real seconds per simulation tick (one in-game minute) while the clock runs.
+## Real seconds per simulation tick while the clock runs.
 const SECONDS_PER_TICK := 0.25
 
 var state: GameState = Sim.new_game(1)
@@ -20,7 +20,7 @@ var _accum := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if paused or state.status != "playing" or state.minute >= state.shift_minutes:
+	if paused or state.status != "playing":
 		return
 	_accum += delta
 	var ticks := 0

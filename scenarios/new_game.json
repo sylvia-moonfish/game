@@ -1,8 +1,8 @@
 {
-	"format": 1,
+	"format": 2,
 	"meta": {
 		"name": "New game",
-		"description": "Day 1, start of shift, seed 1."
+		"description": "Day 1, start of the morning intake, seed 1."
 	},
 	"seed": 1
 }
