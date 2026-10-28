@@ -1,10 +1,15 @@
 class_name GameData
 extends RefCounted
-## Tuning values the user edits by hand, read from CSV files in res://data/.
+## Tuning values and puzzle content the user edits by hand, read from CSV files in res://data/.
 ##
-##   data/days.csv     one row per day: day, slots, counter, visitors. Days past the last row
-##                     use the last row.
-##   data/balance.csv  one value per row: key, value, note.
+##   data/days.csv       one row per day: day, slots, counter, visitors. Days past the last
+##                       row use the last row.
+##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
+##   data/documents.csv  one row per document field: document, document_name, field,
+##                       field_name, type (text | origin | date).
+##   data/rules.csv      the basic rules (기본 규칙): rule, check, field_a, field_b, reason.
+##                       Fields are written document.field. Checks are listed in CHECKS.
+##   data/origins.csv    the origins (출신지): origin, permit (yes | no).
 ##
 ## Rules read these only when a day starts, and copy what they use into GameState. A saved
 ## state therefore keeps the values it was played with, even after the files change.
@@ -13,31 +18,60 @@ extends RefCounted
 
 const DAYS_PATH := "res://data/days.csv"
 const BALANCE_PATH := "res://data/balance.csv"
+const DOCUMENTS_PATH := "res://data/documents.csv"
+const RULES_PATH := "res://data/rules.csv"
+const ORIGINS_PATH := "res://data/origins.csv"
 const DAY_COLUMNS := ["day", "slots", "counter", "visitors"]
 ## Every balance key the rules read, with the smallest value allowed.
-const BALANCE_KEYS := {"reputation_start": -1000000}
+const BALANCE_KEYS := {
+	"reputation_start": -1000000,
+	"calendar_start_year": 0,
+	"calendar_start_month": 1,
+	"calendar_start_day": 1,
+	"months_per_year": 1,
+	"days_per_month": 1,
+}
+const FIELD_TYPES := ["text", "origin", "date"]
+## Rule checks the code knows, and the field type each needs in field_a and field_b.
+## "" means the column stays empty; "any" takes any field; "same_as_a" must match field_a's type.
+const CHECKS := {
+	"all_present": ["", ""], ## Every document was handed in.
+	"same": ["any", "same_as_a"], ## The two fields hold the same value.
+	"not_expired": ["date", ""], ## The date is today or later.
+	"permit_origin": ["origin", ""], ## The origin has permit = yes in origins.csv.
+}
+## The denial reason that is always offered and never correct (사유 없음).
+const NO_REASON := "사유 없음"
 
 static var _days: Array = [] ## Rows as {"day": int, "slots": int, ...}, sorted by day.
 static var _balance: Dictionary = {}
+static var _documents: Array = [] ## [{"id", "name", "fields": [{"id", "name", "type"}]}] in file order.
+static var _rules: Array = [] ## [{"id", "check", "a", "b", "reason"}] in file order.
+static var _origins: Dictionary = {} ## origin -> {"permit": bool}, in file order.
 static var _loaded := false
 
 
-## Reads both files. On any error the previous values stay in use.
+## Reads every file. On any error the previous values stay in use.
 ## Returns {"ok", "errors": PackedStringArray}.
 static func load_files() -> Dictionary:
 	var days := parse_days(_read(DAYS_PATH))
 	var balance := parse_balance(_read(BALANCE_PATH))
+	var documents := parse_documents(_read(DOCUMENTS_PATH))
+	var origins := parse_origins(_read(ORIGINS_PATH))
+	var rules := parse_rules(_read(RULES_PATH), documents["documents"], origins["origins"])
 	var errors := PackedStringArray()
-	for e in days["errors"]:
-		errors.append("days.csv: " + e)
-	for e in balance["errors"]:
-		errors.append("balance.csv: " + e)
+	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["rules.csv", rules]]:
+		for e in part[1]["errors"]:
+			errors.append("%s: %s" % [part[0], e])
 	if not errors.is_empty():
 		for e in errors:
 			push_error("[data] " + e)
 		return {"ok": false, "errors": errors}
 	_days = days["rows"]
 	_balance = balance["values"]
+	_documents = documents["documents"]
+	_origins = origins["origins"]
+	_rules = rules["rules"]
 	_loaded = true
 	return {"ok": true, "errors": errors}
 
@@ -56,6 +90,53 @@ static func day_row(day: int) -> Dictionary:
 static func balance(key: String) -> int:
 	_ensure_loaded()
 	return int(_balance[key])
+
+
+static func documents() -> Array:
+	_ensure_loaded()
+	return _documents.duplicate(true)
+
+
+static func rules() -> Array:
+	_ensure_loaded()
+	return _rules.duplicate(true)
+
+
+static func origins() -> Dictionary:
+	_ensure_loaded()
+	return _origins.duplicate(true)
+
+
+## The denial reasons the player picks from: each rule's reason once, in file order, then
+## NO_REASON.
+static func reasons() -> PackedStringArray:
+	_ensure_loaded()
+	var out := PackedStringArray()
+	for r in _rules:
+		if r["reason"] not in out:
+			out.append(r["reason"])
+	out.append(NO_REASON)
+	return out
+
+
+## Game days are numbered from 1; a date field holds a game day number too (0 is the day
+## before day 1, and so on). This turns one into "312년 4월 10일" with the calendar in
+## balance.csv.
+static func date_text(game_day: int) -> String:
+	_ensure_loaded()
+	var d := calendar_date(game_day, _balance)
+	return "%d년 %d월 %d일" % [d["year"], d["month"], d["day"]]
+
+
+## {"year", "month", "day"} for a game day, with every month `days_per_month` long.
+static func calendar_date(game_day: int, cal: Dictionary) -> Dictionary:
+	var per_month: int = cal["days_per_month"]
+	var per_year: int = per_month * int(cal["months_per_year"])
+	var start: int = int(cal["calendar_start_year"]) * per_year + (int(cal["calendar_start_month"]) - 1) * per_month + int(cal["calendar_start_day"]) - 1
+	var n := start + game_day - 1
+	var in_year := posmod(n, per_year)
+	@warning_ignore("integer_division")
+	return {"year": _floor_div(n, per_year), "month": in_year / per_month + 1, "day": in_year % per_month + 1}
 
 
 static func parse_days(text: String) -> Dictionary:
@@ -103,13 +184,134 @@ static func parse_balance(text: String) -> Dictionary:
 		if key not in BALANCE_KEYS:
 			errors.append("line %d: unknown key '%s'." % [i + 1, key])
 		elif not cell.is_valid_int() or cell.to_int() < BALANCE_KEYS[key]:
-			errors.append("line %d: %s must be a whole number, got '%s'." % [i + 1, key, cell])
+			errors.append("line %d: %s must be a whole number of %d or more, got '%s'." % [i + 1, key, BALANCE_KEYS[key], cell])
 		else:
 			values[key] = cell.to_int()
 	for key in BALANCE_KEYS:
 		if key not in seen:
 			errors.append("missing key '%s'." % key)
+	if values.has("calendar_start_month") and values.has("months_per_year") and values["calendar_start_month"] > values["months_per_year"]:
+		errors.append("calendar_start_month is past months_per_year.")
+	if values.has("calendar_start_day") and values.has("days_per_month") and values["calendar_start_day"] > values["days_per_month"]:
+		errors.append("calendar_start_day is past days_per_month.")
 	return {"values": values, "errors": errors}
+
+
+static func parse_documents(text: String) -> Dictionary:
+	var t := parse_table(text, ["document", "document_name", "field", "field_name", "type"])
+	var errors: PackedStringArray = t["errors"]
+	var documents: Array = []
+	var by_id := {}
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		if row["document"] == "" or row["field"] == "" or row["document_name"] == "" or row["field_name"] == "":
+			errors.append(at + "document, document_name, field and field_name can't be empty.")
+			continue
+		if row["type"] not in FIELD_TYPES:
+			errors.append(at + "type must be one of %s, got '%s'." % [", ".join(FIELD_TYPES), row["type"]])
+			continue
+		if not by_id.has(row["document"]):
+			by_id[row["document"]] = {"id": row["document"], "name": row["document_name"], "fields": []}
+			documents.append(by_id[row["document"]])
+		var doc: Dictionary = by_id[row["document"]]
+		if doc["name"] != row["document_name"]:
+			errors.append(at + "%s is called '%s' on an earlier line, here '%s'." % [doc["id"], doc["name"], row["document_name"]])
+		if doc["fields"].any(func(f): return f["id"] == row["field"]):
+			errors.append(at + "%s.%s appears twice." % [doc["id"], row["field"]])
+			continue
+		doc["fields"].append({"id": row["field"], "name": row["field_name"], "type": row["type"]})
+	if documents.is_empty() and t["errors"].is_empty():
+		errors.append("there are no documents.")
+	return {"documents": documents, "errors": errors}
+
+
+static func parse_origins(text: String) -> Dictionary:
+	var t := parse_table(text, ["origin", "permit"])
+	var errors: PackedStringArray = t["errors"]
+	var origins := {}
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		if row["origin"] == "":
+			errors.append(at + "origin can't be empty.")
+		elif origins.has(row["origin"]):
+			errors.append(at + "'%s' appears twice." % row["origin"])
+		elif row["permit"] not in ["yes", "no"]:
+			errors.append(at + "permit must be yes or no, got '%s'." % row["permit"])
+		else:
+			origins[row["origin"]] = {"permit": row["permit"] == "yes"}
+	if origins.is_empty() and errors.is_empty():
+		errors.append("there are no origins.")
+	return {"origins": origins, "errors": errors}
+
+
+## `documents` and `origins` are what parse_documents() and parse_origins() returned, so
+## field references and the permit check can be validated.
+static func parse_rules(text: String, documents: Array, origins: Dictionary) -> Dictionary:
+	var t := parse_table(text, ["rule", "check", "field_a", "field_b", "reason"])
+	var errors: PackedStringArray = t["errors"]
+	var rules: Array = []
+	var field_types := {}
+	for doc in documents:
+		for f in doc["fields"]:
+			field_types["%s.%s" % [doc["id"], f["id"]]] = f["type"]
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		var problems := PackedStringArray()
+		if row["rule"] == "":
+			problems.append("rule can't be empty.")
+		elif rules.any(func(r): return r["id"] == row["rule"]):
+			problems.append("rule '%s' appears twice." % row["rule"])
+		if row["reason"] == "" or row["reason"] == NO_REASON:
+			problems.append("reason can't be empty or '%s'." % NO_REASON)
+		if row["check"] not in CHECKS:
+			problems.append("check must be one of %s, got '%s'." % [", ".join(PackedStringArray(CHECKS.keys())), row["check"]])
+		else:
+			var needs: Array = CHECKS[row["check"]]
+			for i in 2:
+				var column: String = ["field_a", "field_b"][i]
+				var ref: String = row[column]
+				var need: String = needs[i]
+				if need == "":
+					if ref != "":
+						problems.append("%s must be empty for %s." % [column, row["check"]])
+				elif not field_types.has(ref):
+					problems.append("%s '%s' is not a document.field in documents.csv." % [column, ref])
+				elif need == "same_as_a" and field_types.get(row["field_a"]) != field_types[ref]:
+					problems.append("field_a and field_b must have the same type.")
+				elif need not in ["any", "same_as_a"] and field_types[ref] != need:
+					problems.append("%s must be a %s field, '%s' is %s." % [column, need, ref, field_types[ref]])
+		if row["check"] == "permit_origin" and not origins.values().any(func(o): return o["permit"]):
+			problems.append("permit_origin needs at least one origin with permit = yes.")
+		for p in problems:
+			errors.append(at + p)
+		if problems.is_empty():
+			rules.append({"id": row["rule"], "check": row["check"], "a": row["field_a"], "b": row["field_b"], "reason": row["reason"]})
+	if rules.is_empty() and errors.is_empty():
+		errors.append("there are no rules.")
+	return {"rules": rules, "errors": errors}
+
+
+## A CSV with a header row to {"rows": [{column: cell, "_line": n}], "errors"}. Columns not
+## in `required` (like note) are kept but optional.
+static func parse_table(text: String, required: Array) -> Dictionary:
+	var table := parse_csv(text)
+	if table.is_empty():
+		return {"rows": [], "errors": PackedStringArray(["the file is empty."])}
+	var header: PackedStringArray = table[0]
+	var errors := PackedStringArray()
+	for col in required:
+		if col not in header:
+			errors.append("missing column '%s'." % col)
+	if not errors.is_empty():
+		return {"rows": [], "errors": errors}
+	var rows: Array = []
+	for i in range(1, table.size()):
+		var line: PackedStringArray = table[i]
+		var row := {"_line": i + 1}
+		for c in header.size():
+			row[header[c]] = line[c] if c < line.size() else ""
+		rows.append(row)
+	return {"rows": rows, "errors": errors}
 
 
 ## Comma-separated text to rows of trimmed cells. Handles "quoted, cells" and "" escapes,
@@ -148,6 +350,11 @@ static func parse_csv(text: String) -> Array:
 
 static func _read(path: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+static func _floor_div(a: int, b: int) -> int:
+	@warning_ignore("integer_division")
+	return (a - posmod(a, b)) / b
 
 
 static func _ensure_loaded() -> void:

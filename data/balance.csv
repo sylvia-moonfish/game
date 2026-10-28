@@ -1,2 +1,7 @@
 ﻿key,value,note
 reputation_start,0,새 게임의 평판 시작값 (임시)
+calendar_start_year,312,1일차의 연도
+calendar_start_month,4,1일차의 월
+calendar_start_day,10,1일차의 일
+months_per_year,12,한 해의 달 수 (임시)
+days_per_month,30,한 달의 날 수. 모든 달이 같다 (임시)

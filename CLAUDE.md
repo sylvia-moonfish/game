@@ -125,7 +125,10 @@ The bridge listens on 127.0.0.1 only, and only in debug builds.
 The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `GameData` reads and validates them; on an error it keeps the old values and reports the line.
 
 - `days.csv`: `day,slots,counter,visitors,note`. A day without a row uses the closest earlier row.
-- `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`.
+- `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`. It includes the in-world calendar: day 1 is 312년 4월 10일.
+- `documents.csv`: one row per document field (`document,document_name,field,field_name,type`). Types: `text`, `origin`, `date`. A date is a game day number shown with `GameData.date_text()`.
+- `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,reason`. Fields are `document.field`. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason; "사유 없음" is added in code.
+- `origins.csv`: `origin,permit` (yes/no). The origin names are placeholders.
 
 Rules read the data only when a day starts and copy the values into `GameState`, so snapshots and replays don't change when the files do. Each new value goes in a CSV (with a `note` saying it is temporary) rather than a constant in code. The `.csv.import` files use `importer="keep"` so Godot doesn't treat the CSVs as translations; copy one for any new CSV.
 
