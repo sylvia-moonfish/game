@@ -2,8 +2,8 @@ class_name GameData
 extends RefCounted
 ## Tuning values and puzzle content the user edits by hand, read from CSV files in res://data/.
 ##
-##   data/days.csv       one row per day: day, slots, counter, visitors. Days past the last
-##                       row use the last row.
+##   data/days.csv       one row per day: day, slots, counter, visitors, unqualified. Days
+##                       past the last row use the last row.
 ##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
 ##   data/documents.csv  one row per document field: document, document_name, field,
 ##                       field_name, type (text | origin | date).
@@ -12,6 +12,9 @@ extends RefCounted
 ##                       CHECKS. A rule is checked only when every document its fields name,
 ##                       and every document in `requires` (space-separated), was handed in.
 ##   data/origins.csv    the origins (출신지): origin, permit (yes | no).
+##   data/problems.csv   how often each rule is broken by an unqualified worker: rule, weight.
+##   data/names.csv      name parts for generated workers: part (given | family), name.
+##   data/species.csv    species for generated workers: species.
 ##
 ## Rules read these only when a day starts, and copy what they use into GameState. A saved
 ## state therefore keeps the values it was played with, even after the files change.
@@ -23,15 +26,27 @@ const BALANCE_PATH := "res://data/balance.csv"
 const DOCUMENTS_PATH := "res://data/documents.csv"
 const RULES_PATH := "res://data/rules.csv"
 const ORIGINS_PATH := "res://data/origins.csv"
-const DAY_COLUMNS := ["day", "slots", "counter", "visitors"]
-## Every balance key the rules read, with the smallest value allowed.
+const PROBLEMS_PATH := "res://data/problems.csv"
+const NAMES_PATH := "res://data/names.csv"
+const SPECIES_PATH := "res://data/species.csv"
+const DAY_COLUMNS := ["day", "slots", "counter", "visitors", "unqualified"]
+const BIG := 1000000
+## Every balance key the rules read, with the smallest and largest value allowed.
 const BALANCE_KEYS := {
-	"reputation_start": -1000000,
-	"calendar_start_year": 0,
-	"calendar_start_month": 1,
-	"calendar_start_day": 1,
-	"months_per_year": 1,
-	"days_per_month": 1,
+	"reputation_start": [-BIG, BIG],
+	"calendar_start_year": [0, BIG],
+	"calendar_start_month": [1, BIG],
+	"calendar_start_day": [1, BIG],
+	"months_per_year": [1, BIG],
+	"days_per_month": [1, BIG],
+	"valid_days_min": [1, BIG],
+	"valid_days_max": [1, BIG],
+	"expires_today_percent": [0, 100],
+	"expired_days_min": [1, BIG],
+	"expired_days_max": [1, BIG],
+	"name_typo_percent": [0, 100],
+	"missing_two_percent": [0, 100],
+	"multi_problem_percent": [0, 100],
 }
 const FIELD_TYPES := ["text", "origin", "date"]
 ## Rule checks the code knows, and the field type each needs in field_a and field_b.
@@ -50,6 +65,9 @@ static var _balance: Dictionary = {}
 static var _documents: Array = [] ## [{"id", "name", "fields": [{"id", "name", "type"}]}] in file order.
 static var _rules: Array = [] ## [{"id", "check", "a", "b", "requires": [doc ids], "reason"}] in file order.
 static var _origins: Dictionary = {} ## origin -> {"permit": bool}, in file order.
+static var _problems: Array = [] ## [{"rule", "weight"}] with weight > 0.
+static var _names: Dictionary = {} ## {"given": [...], "family": [...]}
+static var _species: Array = []
 static var _loaded := false
 
 
@@ -61,8 +79,11 @@ static func load_files() -> Dictionary:
 	var documents := parse_documents(_read(DOCUMENTS_PATH))
 	var origins := parse_origins(_read(ORIGINS_PATH))
 	var rules := parse_rules(_read(RULES_PATH), documents["documents"], origins["origins"])
+	var problems := parse_problems(_read(PROBLEMS_PATH), rules["rules"])
+	var names := parse_names(_read(NAMES_PATH))
+	var species := parse_species(_read(SPECIES_PATH))
 	var errors := PackedStringArray()
-	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["rules.csv", rules]]:
+	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["rules.csv", rules], ["problems.csv", problems], ["names.csv", names], ["species.csv", species]]:
 		for e in part[1]["errors"]:
 			errors.append("%s: %s" % [part[0], e])
 	if not errors.is_empty():
@@ -74,11 +95,14 @@ static func load_files() -> Dictionary:
 	_documents = documents["documents"]
 	_origins = origins["origins"]
 	_rules = rules["rules"]
+	_problems = problems["problems"]
+	_names = names["names"]
+	_species = species["species"]
 	_loaded = true
 	return {"ok": true, "errors": errors}
 
 
-## The values for `day`: {"day", "slots", "counter", "visitors"}. A day with no row of its
+## The values for `day`: {"day", "slots", "counter", "visitors", "unqualified"}. A day with no row of its
 ## own uses the closest earlier row.
 static func day_row(day: int) -> Dictionary:
 	_ensure_loaded()
@@ -107,6 +131,22 @@ static func rules() -> Array:
 static func origins() -> Dictionary:
 	_ensure_loaded()
 	return _origins.duplicate(true)
+
+
+static func problems() -> Array:
+	_ensure_loaded()
+	return _problems.duplicate(true)
+
+
+## part is "given" or "family".
+static func names(part: String) -> Array:
+	_ensure_loaded()
+	return _names[part].duplicate()
+
+
+static func species() -> Array:
+	_ensure_loaded()
+	return _species.duplicate()
 
 
 ## The denial reasons the player picks from: each rule's reason once, in file order, then
@@ -161,6 +201,8 @@ static func parse_days(text: String) -> Dictionary:
 			if not cell.is_valid_int() or cell.to_int() < (1 if col == "day" else 0):
 				errors.append("line %d: %s must be a whole number%s, got '%s'." % [i + 1, col, " of 1 or more" if col == "day" else " of 0 or more", cell])
 			row[col] = cell.to_int()
+		if row["unqualified"] > row["visitors"]:
+			errors.append("line %d: unqualified is more than visitors." % [i + 1])
 		rows.append(row)
 	rows.sort_custom(func(a, b): return a["day"] < b["day"])
 	for i in range(1, rows.size()):
@@ -185,8 +227,8 @@ static func parse_balance(text: String) -> Dictionary:
 		seen[key] = true
 		if key not in BALANCE_KEYS:
 			errors.append("line %d: unknown key '%s'." % [i + 1, key])
-		elif not cell.is_valid_int() or cell.to_int() < BALANCE_KEYS[key]:
-			errors.append("line %d: %s must be a whole number of %d or more, got '%s'." % [i + 1, key, BALANCE_KEYS[key], cell])
+		elif not cell.is_valid_int() or cell.to_int() < BALANCE_KEYS[key][0] or cell.to_int() > BALANCE_KEYS[key][1]:
+			errors.append("line %d: %s must be a whole number from %d to %d, got '%s'." % [i + 1, key, BALANCE_KEYS[key][0], BALANCE_KEYS[key][1], cell])
 		else:
 			values[key] = cell.to_int()
 	for key in BALANCE_KEYS:
@@ -196,6 +238,9 @@ static func parse_balance(text: String) -> Dictionary:
 		errors.append("calendar_start_month is past months_per_year.")
 	if values.has("calendar_start_day") and values.has("days_per_month") and values["calendar_start_day"] > values["days_per_month"]:
 		errors.append("calendar_start_day is past days_per_month.")
+	for pair in [["valid_days_min", "valid_days_max"], ["expired_days_min", "expired_days_max"]]:
+		if values.has(pair[0]) and values.has(pair[1]) and values[pair[0]] > values[pair[1]]:
+			errors.append("%s is more than %s." % pair)
 	return {"values": values, "errors": errors}
 
 
@@ -295,6 +340,60 @@ static func parse_rules(text: String, documents: Array, origins: Dictionary) -> 
 	if rules.is_empty() and errors.is_empty():
 		errors.append("there are no rules.")
 	return {"rules": rules, "errors": errors}
+
+
+## `rules` is what parse_rules() returned. Rows with weight 0 are dropped.
+static func parse_problems(text: String, rules: Array) -> Dictionary:
+	var t := parse_table(text, ["rule", "weight"])
+	var errors: PackedStringArray = t["errors"]
+	var problems: Array = []
+	var seen := {}
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		if not rules.any(func(r): return r["id"] == row["rule"]):
+			errors.append(at + "rule '%s' is not in rules.csv." % row["rule"])
+		elif seen.has(row["rule"]):
+			errors.append(at + "rule '%s' appears twice." % row["rule"])
+		elif not row["weight"].is_valid_int() or row["weight"].to_int() < 0:
+			errors.append(at + "weight must be a whole number of 0 or more, got '%s'." % row["weight"])
+		elif row["weight"].to_int() > 0:
+			problems.append({"rule": row["rule"], "weight": row["weight"].to_int()})
+		seen[row["rule"]] = true
+	if problems.is_empty() and errors.is_empty():
+		errors.append("every weight is 0; at least one problem must be possible.")
+	return {"problems": problems, "errors": errors}
+
+
+static func parse_names(text: String) -> Dictionary:
+	var t := parse_table(text, ["part", "name"])
+	var errors: PackedStringArray = t["errors"]
+	var names := {"given": [], "family": []}
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		if row["part"] not in names:
+			errors.append(at + "part must be given or family, got '%s'." % row["part"])
+		elif row["name"] == "":
+			errors.append(at + "name can't be empty.")
+		elif row["name"] not in names[row["part"]]:
+			names[row["part"]].append(row["name"])
+	for part in names:
+		if names[part].size() < 2 and t["errors"].is_empty():
+			errors.append("needs at least two %s names." % part)
+	return {"names": names, "errors": errors}
+
+
+static func parse_species(text: String) -> Dictionary:
+	var t := parse_table(text, ["species"])
+	var errors: PackedStringArray = t["errors"]
+	var species: Array = []
+	for row in t["rows"]:
+		if row["species"] == "":
+			errors.append("line %d: species can't be empty." % row["_line"])
+		elif row["species"] not in species:
+			species.append(row["species"])
+	if species.is_empty() and errors.is_empty():
+		errors.append("there are no species.")
+	return {"species": species, "errors": errors}
 
 
 ## A CSV with a header row to {"rows": [{column: cell, "_line": n}], "errors"}. Columns not

@@ -1,0 +1,7 @@
+﻿rule,weight,note
+all_documents,1,서류 미비. 비율은 weight끼리 비교한다 (0이면 나오지 않음)
+same_name,1,이름 불일치
+same_origin,1,출신지 불일치
+id_card_valid,1,신분증 만료
+permit_valid,1,허가증 만료
+permit_origin,1,허가 대상 국적 아님

@@ -28,13 +28,15 @@ static func new_game(seed_value: int) -> GameState:
 	return s
 
 
-## Opens the morning intake of s.day with that day's values from data/days.csv.
+## Opens the morning intake of s.day with that day's values from data/days.csv and a new
+## queue of workers.
 static func start_day(s: GameState) -> void:
 	var row := GameData.day_row(s.day)
 	s.phase = "intake"
 	s.slots = row["slots"]
 	s.counter = row["counter"]
 	s.visitors = row["visitors"]
+	s.queue = WorkerGen.make_queue(s, row["visitors"], row["unqualified"])
 	s.add_event("Intake opened: %d slots, counter %d, %d visitors." % [s.slots, s.counter, s.visitors])
 
 

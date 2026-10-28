@@ -15,7 +15,7 @@ func test_csv_handles_excel_output() -> void:
 
 
 func test_days_are_sorted() -> void:
-	var r := GameData.parse_days("day,slots,counter,visitors,note\n3,5,6,7,later\n1,6,8,9,first\n")
+	var r := GameData.parse_days("day,slots,counter,visitors,unqualified,note\n3,5,6,7,2,later\n1,6,8,9,3,first\n")
 	check_eq(r["errors"].size(), 0, "errors %s" % r["errors"])
 	check_eq(r["rows"].map(func(row): return row["day"]), [1, 3], "sorted by day")
 
@@ -30,11 +30,12 @@ func test_bad_days_are_reported() -> void:
 	var cases := {
 		"": "empty",
 		"day,slots,counter\n1,6,8\n": "missing column 'visitors'",
-		"day,slots,counter,visitors\n1,6,여덟,9\n": "counter must be a whole number",
-		"day,slots,counter,visitors\n1,-1,8,9\n": "slots must be a whole number",
-		"day,slots,counter,visitors\n2,6,8,9\n": "first row must be day 1",
-		"day,slots,counter,visitors\n1,6,8,9\n1,6,8,9\n": "appears twice",
-		"day,slots,counter,visitors\n": "no day rows",
+		"day,slots,counter,visitors,unqualified\n1,6,여덟,9,3\n": "counter must be a whole number",
+		"day,slots,counter,visitors,unqualified\n1,-1,8,9,3\n": "slots must be a whole number",
+		"day,slots,counter,visitors,unqualified\n2,6,8,9,3\n": "first row must be day 1",
+		"day,slots,counter,visitors,unqualified\n1,6,8,9,3\n1,6,8,9,3\n": "appears twice",
+		"day,slots,counter,visitors,unqualified\n": "no day rows",
+		"day,slots,counter,visitors,unqualified\n1,6,8,9,10\n": "unqualified is more than visitors",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_days(text)["errors"]
@@ -47,7 +48,7 @@ func test_bad_balance_is_reported() -> void:
 		"key,value,note\nreputation_start,abc,x\n": "reputation_start must be a whole number",
 		"key,value,note\nreputation_start,0,x\nreputaton,1,x\n": "unknown key 'reputaton'",
 		"key,value\nmonths_per_year,12\ncalendar_start_month,13\n": "calendar_start_month is past months_per_year",
-		"key,value\ndays_per_month,0\n": "days_per_month must be a whole number of 1 or more",
+		"key,value\ndays_per_month,0\n": "days_per_month must be a whole number from 1",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_balance(text)["errors"]

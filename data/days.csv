@@ -1,2 +1,2 @@
-﻿day,slots,counter,visitors,note
-1,6,8,9,임시 값. 승인 확인 카운터 - 인력 슬롯 = 하루에 허용되는 잘못된 승인 수
+﻿day,slots,counter,visitors,unqualified,note
+1,6,8,9,3,"임시 값. 승인 확인 카운터 - 인력 슬롯 = 하루에 허용되는 잘못된 승인 수. unqualified = 자격 없는 일꾼 수"

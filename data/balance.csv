@@ -5,3 +5,11 @@ calendar_start_month,4,1일차의 월
 calendar_start_day,10,1일차의 일
 months_per_year,12,한 해의 달 수 (임시)
 days_per_month,30,한 달의 날 수. 모든 달이 같다 (임시)
+valid_days_min,1,자격 있는 서류의 유효기간: 오늘부터 최소 며칠 뒤
+valid_days_max,60,자격 있는 서류의 유효기간: 오늘부터 최대 며칠 뒤
+expires_today_percent,10,유효한 서류가 바로 오늘까지인 비율 (%)
+expired_days_min,1,만료된 서류: 최소 며칠 전에 지났나
+expired_days_max,10,만료된 서류: 최대 며칠 전에 지났나
+name_typo_percent,80,이름 불일치 중 한 글자만 바꾼 비슷한 이름의 비율 (%). 나머지는 완전히 다른 이름
+missing_two_percent,20,서류 미비 중 두 장이 빠진 비율 (%). 나머지는 한 장
+multi_problem_percent,0,자격 없는 일꾼에게 문제가 두 개 있는 비율 (%)

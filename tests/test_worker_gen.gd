@@ -1,0 +1,95 @@
+extends "res://tests/_suite.gd"
+## The day's queue of workers, made from data/*.csv.
+
+const SEEDS := 60
+
+
+func _init() -> void:
+	GameData.load_files()
+
+
+func test_same_seed_same_queue() -> void:
+	check_eq(JSON.stringify(Sim.new_game(5).queue), JSON.stringify(Sim.new_game(5).queue), "queue")
+	check(JSON.stringify(Sim.new_game(5).queue) != JSON.stringify(Sim.new_game(6).queue), "seeds 5 and 6 made the same queue")
+
+
+func test_queue_size_and_unqualified_count() -> void:
+	var row := GameData.day_row(1)
+	for seed_value in SEEDS:
+		var s := Sim.new_game(seed_value)
+		check_eq(s.queue.size(), row["visitors"], "seed %d queue size" % seed_value)
+		var bad := s.queue.filter(func(w): return not w["answer"]["eligible"]).size()
+		check_eq(bad, row["unqualified"], "seed %d unqualified" % seed_value)
+
+
+func test_answers_match_the_rules() -> void:
+	for seed_value in SEEDS:
+		var s := Sim.new_game(seed_value)
+		for w in s.queue:
+			var again := Inspection.evaluate(w["documents"], s.day)
+			check_eq(w["answer"]["broken"], again["broken"], "seed %d worker %d" % [seed_value, w["id"]])
+			check_eq(w["answer"]["eligible"], again["eligible"], "seed %d worker %d eligible" % [seed_value, w["id"]])
+
+
+func test_unqualified_order_varies() -> void:
+	var patterns := {}
+	for seed_value in SEEDS:
+		var s := Sim.new_game(seed_value)
+		patterns[str(s.queue.map(func(w): return w["answer"]["eligible"]))] = true
+	check(patterns.size() > 5, "only %d different orders in %d seeds" % [patterns.size(), SEEDS])
+
+
+func test_ids_are_unique() -> void:
+	var s := Sim.new_game(3)
+	var ids := s.queue.map(func(w): return w["id"])
+	for i in ids.size():
+		check(ids.count(ids[i]) == 1, "id %d repeats" % ids[i])
+	check(s.next_id > ids.max(), "next_id is not past the queue")
+
+
+func test_each_problem_breaks_its_rule() -> void:
+	for p in GameData.problems():
+		var hits := 0
+		for seed_value in SEEDS:
+			var s := GameState.create(seed_value)
+			var docs := WorkerGen.valid_documents(s)
+			check(Inspection.evaluate(docs, s.day)["eligible"], "seed %d: valid documents broke a rule" % seed_value)
+			WorkerGen.break_rule(s, docs, p["rule"])
+			if p["rule"] in Inspection.evaluate(docs, s.day)["broken"]:
+				hits += 1
+		check_eq(hits, SEEDS, "%s broken" % p["rule"])
+
+
+func test_missing_documents_leave_at_least_one() -> void:
+	for seed_value in SEEDS:
+		var s := GameState.create(seed_value)
+		var docs := WorkerGen.valid_documents(s)
+		WorkerGen.break_rule(s, docs, "all_documents")
+		check(docs.size() >= 1 and docs.size() < GameData.documents().size(), "seed %d left %d documents" % [seed_value, docs.size()])
+
+
+func test_dates_stay_in_their_ranges() -> void:
+	var lo := GameData.balance("expired_days_min")
+	var hi := GameData.balance("expired_days_max")
+	for seed_value in SEEDS:
+		var s := GameState.create(seed_value)
+		s.day = 40
+		var valid := WorkerGen.valid_date(s)
+		check(valid == s.day or (valid >= s.day + GameData.balance("valid_days_min") and valid <= s.day + GameData.balance("valid_days_max")), "valid date %d" % valid)
+		var docs := WorkerGen.valid_documents(s)
+		WorkerGen.break_rule(s, docs, "id_card_valid")
+		var expired: int = docs["id_card"]["expires"]
+		check(expired >= s.day - hi and expired <= s.day - lo, "expired date %d on day %d" % [expired, s.day])
+
+
+func test_name_typo_changes_one_vowel() -> void:
+	for seed_value in SEEDS:
+		var s := GameState.create(seed_value)
+		var typo := WorkerGen.name_typo(s, "아렌 소")
+		check_eq(typo.length(), 4, "length of '%s'" % typo)
+		var diff := 0
+		for i in typo.length():
+			if typo[i] != "아렌 소"[i]:
+				diff += 1
+		check_eq(diff, 1, "'%s' differs in one place" % typo)
+	check_eq(WorkerGen.name_typo(GameState.create(1), "Aren"), "Aren", "no Hangul")

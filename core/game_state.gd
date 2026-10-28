@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 2
+const FORMAT := 3
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -17,6 +17,7 @@ var slots: int = 0 ## 인력 슬롯: workers that can be taken on today.
 var counter: int = 0 ## 승인 확인 카운터 left today.
 var visitors: int = 0 ## 찾아오는 일꾼 today.
 var reputation: int = 0 ## 평판.
+var queue: Array = [] ## Workers still to come today, front first. Shape in core/worker_gen.gd.
 var total_ticks: int = 0
 var events: Array = [] ## Recent event lines, newest last.
 var next_id: int = 1
