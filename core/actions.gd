@@ -30,6 +30,21 @@ func names() -> PackedStringArray:
 	return out
 
 
+## {"verdict": "approve" | "deny"}: stamps the front worker's application.
+func act_stamp(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.stamp(s, str(args.get("verdict", "")))
+
+
+## {"reason": "이름 불일치"}: picks the denial reason; "" or no reason clears it (사유 없음).
+func act_set_reason(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.set_reason(s, str(args.get("reason", "")))
+
+
+## Hands the stamped application over; the judgement is final.
+func act_hand_over(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.hand_over(s)
+
+
 ## {"ticks": n}: let n ticks pass.
 func act_wait(s: GameState, args: Dictionary) -> Dictionary:
 	var ticks := int(args.get("ticks", 1))

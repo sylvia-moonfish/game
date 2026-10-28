@@ -57,7 +57,7 @@ const CHECKS := {
 	"not_expired": ["date", ""], ## The date is today or later.
 	"permit_origin": ["origin", ""], ## The origin has permit = yes in origins.csv.
 }
-## The denial reason that is always offered and never correct (사유 없음).
+## How a denial with no reason picked (사유 없음) is shown. It is never a correct reason.
 const NO_REASON := "사유 없음"
 
 static var _days: Array = [] ## Rows as {"day": int, "slots": int, ...}, sorted by day.
@@ -149,15 +149,14 @@ static func species() -> Array:
 	return _species.duplicate()
 
 
-## The denial reasons the player picks from: each rule's reason once, in file order, then
-## NO_REASON.
+## The denial reasons the player picks from: each rule's reason once, in file order.
+## Leaving the reason empty means NO_REASON; it is not in this list.
 static func reasons() -> PackedStringArray:
 	_ensure_loaded()
 	var out := PackedStringArray()
 	for r in _rules:
 		if r["reason"] not in out:
 			out.append(r["reason"])
-	out.append(NO_REASON)
 	return out
 
 

@@ -127,7 +127,7 @@ The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `Ga
 - `days.csv`: `day,slots,counter,visitors,unqualified,note`. A day without a row uses the closest earlier row.
 - `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`. It includes the in-world calendar: day 1 is 312년 4월 10일.
 - `documents.csv`: one row per document field (`document,document_name,field,field_name,type`). Types: `text`, `origin`, `date`. A date is a game day number shown with `GameData.date_text()`.
-- `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,requires,reason`. Fields are `document.field`. A rule is skipped when a document it reads (its fields, plus the space-separated `requires`) wasn't handed in; then only "서류 미비" applies. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason; "사유 없음" is added in code.
+- `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,requires,reason`. Fields are `document.field`. A rule is skipped when a document it reads (its fields, plus the space-separated `requires`) wasn't handed in; then only "서류 미비" applies. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason. "사유 없음" is not in the list: a denial handed over with no reason picked counts as 사유 없음.
 - `origins.csv`: `origin,permit` (yes/no). The origin names are placeholders.
 - `problems.csv`: `rule,weight`: how often an unqualified worker breaks each rule.
 - `names.csv` (`part,name`, part is given or family) and `species.csv`: placeholder pools for generated workers.

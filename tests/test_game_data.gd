@@ -58,8 +58,8 @@ func test_bad_balance_is_reported() -> void:
 func test_reasons_come_from_rules() -> void:
 	GameData.load_files()
 	var reasons := GameData.reasons()
-	check_eq(reasons.size(), GameData.rules().size() + 1, "one reason per rule plus 사유 없음 (%s)" % reasons)
-	check_eq(reasons[-1], GameData.NO_REASON, "사유 없음 comes last")
+	check_eq(reasons.size(), GameData.rules().size(), "one reason per rule (%s)" % reasons)
+	check(GameData.NO_REASON not in reasons, "사유 없음 is not a reason to pick")
 	check(GameData.date_text(1).ends_with("일"), "date_text: %s" % GameData.date_text(1))
 
 
