@@ -51,9 +51,9 @@ func test_bell_calls_the_next_worker() -> void:
 	await click("CallBell")
 	await frames(1)
 	check_eq(state_json(Game.state), before, "a disabled bell does nothing")
-	var first: Panel = _icons("QueueIcons")[0]
-	var second: Panel = _icons("QueueIcons")[1]
-	check(first.get_theme_stylebox("panel").bg_color != second.get_theme_stylebox("panel").bg_color, "the called worker's icon is lit")
+	var first: TextureRect = _icons("QueueIcons")[0]
+	var second: TextureRect = _icons("QueueIcons")[1]
+	check(first.texture != second.texture, "the called worker's icon is lit")
 
 
 func test_icons_follow_judging() -> void:

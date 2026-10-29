@@ -76,6 +76,7 @@
 > Pixel art of a brass desk service bell (round dome bell with a small plunger on top, on a dark wooden base), seen slightly from above, warm golden brass with soft pastel highlights, 32x32 game pixels drawn as 4x4 pixel blocks (128x128 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
 
 ### 4. 작은 아이콘 (Claude가 직접 그리기 추천)
+- **결정 (10/28):** Claude가 직접 그렸다. `tools/pixel_icons.py`에 글자 지도로 있고, 다시 실행하면 `assets/art/icons/`에 PNG가 만들어진다. 색은 일꾼 상반신, 일력, 종 그림에서 가져왔다. AI 생성 에셋이 아니다.
 - 해당 아이콘:
   - 대기 일꾼 14×16
   - 인력 슬롯 14×16 (빈 칸과 채운 칸)

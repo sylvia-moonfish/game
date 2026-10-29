@@ -2,9 +2,8 @@ extends Control
 ## The day screen, laid out as plan steps B1 and B2 (안 B): the booth (창구) down the left
 ## with the called worker and the bell, the icon row along the top, and the desk with the
 ## tear-off calendar (일력) and the approval counter. The NPC feedback line runs along the
-## bottom. Apart from the worker's bust, the calendar and the bell, everything is a
-## placeholder box for now. It only reads Game.state and calls Game.do_action(); it never
-## changes state itself.
+## bottom. The areas themselves are still placeholder boxes. It only reads Game.state and
+## calls Game.do_action(); it never changes state itself.
 
 ## Each area's rect in game pixels. The UI test checks the scene matches these.
 const AREAS := {
@@ -13,13 +12,12 @@ const AREAS := {
 	"DeskArea": Rect2(180, 24, 460, 312),
 	"FeedbackBar": Rect2(0, 336, 640, 24),
 }
-const ICON_SIZE := Vector2(14, 16)
-const COUNTER_ICON_SIZE := Vector2(12, 16)
-
-const QUEUE_COLOR := Color(0.62, 0.72, 0.86)
-const CALLED_COLOR := Color(1.0, 0.92, 0.62)
-const SLOT_COLOR := Color(0.62, 0.86, 0.66)
-const COUNTER_COLOR := Color(0.95, 0.85, 0.55)
+## Icons drawn by tools/pixel_icons.py.
+const WAITING_ICON := preload("res://assets/art/icons/worker_waiting.png")
+const CALLED_ICON := preload("res://assets/art/icons/worker_called.png")
+const SLOT_EMPTY_ICON := preload("res://assets/art/icons/slot_empty.png")
+const SLOT_FILLED_ICON := preload("res://assets/art/icons/slot_filled.png")
+const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -42,17 +40,18 @@ func _ready() -> void:
 func _refresh() -> void:
 	var s := Game.state
 	# Waiting workers fill the row from the left; the one at the counter is first, lit up.
-	_sync_icons(_queue_icons, "QueueIcon", s.queue.size(), ICON_SIZE)
+	_sync_icons(_queue_icons, "QueueIcon", s.queue.size())
 	for i in s.queue.size():
-		_set_icon(_queue_icons.get_child(i), CALLED_COLOR if i == 0 and s.called else QUEUE_COLOR, true)
-	# Slots on the right: an outline while empty, filled once a worker is taken on.
-	_sync_icons(_slot_icons, "SlotIcon", s.slots, ICON_SIZE)
+		_set_icon(_queue_icons.get_child(i), CALLED_ICON if i == 0 and s.called else WAITING_ICON, true)
+	# Slots on the right: an empty frame until a worker is taken on.
+	_sync_icons(_slot_icons, "SlotIcon", s.slots)
 	for i in s.slots:
-		_set_icon(_slot_icons.get_child(i), SLOT_COLOR, i < s.hired.size())
+		var filled := i < s.hired.size()
+		_set_icon(_slot_icons.get_child(i), SLOT_FILLED_ICON if filled else SLOT_EMPTY_ICON, filled)
 	# Approvals left on the counter.
-	_sync_icons(_counter_icons, "CounterIcon", maxi(0, s.counter), COUNTER_ICON_SIZE)
+	_sync_icons(_counter_icons, "CounterIcon", maxi(0, s.counter))
 	for i in maxi(0, s.counter):
-		_set_icon(_counter_icons.get_child(i), COUNTER_COLOR, true)
+		_set_icon(_counter_icons.get_child(i), COUNTER_ICON, true)
 
 	var at_counter := s.phase == "intake" and s.called and not s.queue.is_empty()
 	# One shared bust for every worker for now; species and patience faces come later (B8).
@@ -74,23 +73,19 @@ func _on_bell_pressed() -> void:
 
 
 ## Keeps exactly `count` icons named prefix0, prefix1, ... in `box`.
-func _sync_icons(box: HBoxContainer, prefix: String, count: int, icon_size: Vector2) -> void:
+func _sync_icons(box: HBoxContainer, prefix: String, count: int) -> void:
 	while box.get_child_count() > count:
 		var last := box.get_child(box.get_child_count() - 1)
 		box.remove_child(last)
 		last.queue_free()
 	while box.get_child_count() < count:
-		var icon := Panel.new()
+		var icon := TextureRect.new()
 		icon.name = "%s%d" % [prefix, box.get_child_count()]
-		icon.custom_minimum_size = icon_size
+		icon.stretch_mode = TextureRect.STRETCH_KEEP
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
 
 
-func _set_icon(icon: Panel, color: Color, filled: bool) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color if filled else Color(color, 0.0)
-	style.set_border_width_all(1)
-	style.border_color = color
-	icon.add_theme_stylebox_override("panel", style)
+func _set_icon(icon: TextureRect, texture: Texture2D, filled: bool) -> void:
+	icon.texture = texture
 	icon.set_meta("filled", filled)
