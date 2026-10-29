@@ -7,6 +7,7 @@ extends RefCounted
 ##   {"id": 3,
 ##    "documents": {...},       what was handed in, in Inspection's format
 ##    "planned": ["same_name"], the rules the generator meant to break
+##    "patience": 750,          ticks of patience once called (Sim.TICKS_PER_SECOND a second)
 ##    "answer": {"eligible": false, "broken": [...], "reasons": [...]}}   from Inspection
 ## "answer" is what the judgement is graded against; "planned" is only for debugging.
 
@@ -58,6 +59,7 @@ static func make_worker(s: GameState, unqualified: bool) -> Dictionary:
 		"id": s.next_id,
 		"documents": docs,
 		"planned": planned,
+		"patience": s.roll(GameData.balance("patience_min_seconds") * Sim.TICKS_PER_SECOND, GameData.balance("patience_max_seconds") * Sim.TICKS_PER_SECOND),
 		"answer": {"eligible": answer["eligible"], "broken": answer["broken"], "reasons": Array(answer["reasons"])},
 	}
 	s.next_id += 1

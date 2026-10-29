@@ -11,6 +11,10 @@ extends RefCounted
 ## starts, so a saved state never depends on the current files.
 
 
+## Simulation ticks per second of real time. Patience is counted in ticks.
+const TICKS_PER_SECOND := 10
+
+
 static func ok(extra: Dictionary = {}) -> Dictionary:
 	var r := {"ok": true}
 	r.merge(extra)
@@ -37,6 +41,8 @@ static func start_day(s: GameState) -> void:
 	s.counter = row["counter"]
 	s.visitors = row["visitors"]
 	s.queue = WorkerGen.make_queue(s, row["visitors"], row["unqualified"])
+	s.called = false
+	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""
 	s.hired = []
@@ -47,8 +53,50 @@ static func start_day(s: GameState) -> void:
 	check_intake_end(s)
 
 
+## Lets `ticks` pass. Only the called worker's patience runs down; when it runs out, they leave.
 static func advance(s: GameState, ticks: int) -> void:
-	s.total_ticks += ticks
+	for _i in ticks:
+		s.total_ticks += 1
+		if s.phase == "intake" and s.called:
+			s.patience_left -= 1
+			if s.patience_left <= 0:
+				worker_leaves(s)
+
+
+## Calls the front worker to the counter (the bell). Their puzzle starts and their patience
+## starts running down.
+static func call_next(s: GameState) -> Dictionary:
+	if s.phase != "intake":
+		return fail("Calling happens only during the morning intake.")
+	if s.queue.is_empty():
+		return fail("No worker is waiting.")
+	if s.called:
+		return fail("Worker #%d is already at the counter." % s.queue[0]["id"])
+	s.called = true
+	s.patience_left = int(s.queue[0]["patience"])
+	return ok({"id": s.queue[0]["id"]})
+
+
+## The called worker ran out of patience (참지 못하고 떠남): graded like a denial with no reason,
+## whatever was stamped. The counter is untouched and nobody is hired.
+static func worker_leaves(s: GameState) -> void:
+	var w: Dictionary = s.queue.pop_front()
+	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": "left"})
+	s.add_event("Worker #%d ran out of patience and left." % w["id"])
+	_next_worker(s)
+
+
+## "calm", "nervous" or "angry" for the called worker (balance.csv nervous_percent and
+## angry_percent); "" when nobody is at the counter. The screen shows patience only this way.
+static func patience_stage(s: GameState) -> String:
+	if not s.called or s.queue.is_empty():
+		return ""
+	var left_percent := 100.0 * s.patience_left / maxi(1, int(s.queue[0]["patience"]))
+	if left_percent <= GameData.balance("angry_percent"):
+		return "angry"
+	if left_percent <= GameData.balance("nervous_percent"):
+		return "nervous"
+	return "calm"
 
 
 ## Stamps the front worker's application "approve" or "deny". Until it is handed over the
@@ -95,9 +143,7 @@ static func hand_over(s: GameState) -> Dictionary:
 		s.hired.append(w)
 	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": outcome})
 	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if s.reason == "" else " (%s)" % s.reason, outcome])
-	s.stamp = ""
-	s.reason = ""
-	check_intake_end(s)
+	_next_worker(s)
 	return ok({"outcome": outcome, "reasons": w["answer"]["reasons"].duplicate(), "phase": s.phase})
 
 
@@ -120,6 +166,8 @@ static func check_intake_end(s: GameState) -> void:
 	s.end_reasons = reasons
 	s.unseen = s.queue.size()
 	s.queue = []
+	s.called = false
+	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""
 	s.add_event("Intake over (%s). %d sent home unseen." % [", ".join(PackedStringArray(reasons)), s.unseen])
@@ -140,4 +188,15 @@ static func _check_judging(s: GameState) -> String:
 		return "Judging happens only during the morning intake."
 	if s.queue.is_empty():
 		return "No worker is waiting."
+	if not s.called:
+		return "Call the next worker to the counter first."
 	return ""
+
+
+## Clears the counter after a worker is done, then checks whether the intake is over.
+static func _next_worker(s: GameState) -> void:
+	s.called = false
+	s.patience_left = 0
+	s.stamp = ""
+	s.reason = ""
+	check_intake_end(s)

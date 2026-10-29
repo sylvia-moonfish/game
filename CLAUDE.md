@@ -36,7 +36,7 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 1. **All state lives in `GameState`, as JSON-friendly data.** Every variable on it that doesn't start with `_` is saved automatically. Nodes never hold game state that matters, and that includes which part of the day is showing (`state.phase`).
 2. **State changes only through actions.** UI, tests, scenarios and the bridge all call `Game.do_action(type, args)`. Add new player verbs as `act_<name>` in `core/actions.gd`, with the rules in `core/sim.gd`. An action validates first and returns `Sim.fail(msg)` without changing anything if it's refused.
-3. **Keep it deterministic.** Randomness comes only from `state.roll()`, `state.chance()` and `state.pick()`. Time moves only in ticks (`wait` action, or `Game.tick()`). Never use `randi()`, `randf()`, `Time` or `delta` inside rules.
+3. **Keep it deterministic.** Randomness comes only from `state.roll()`, `state.chance()` and `state.pick()`. Time moves only in ticks of 0.1 s (`Sim.TICKS_PER_SECOND`; `wait` action, or `Game.tick()`). Never use `randi()`, `randf()`, `Time` or `delta` inside rules.
 4. **Make visuals a function of state.** A scene must look right if it's built fresh from `Game.state` (refresh when `state_changed` fires). Transient animations are fine, but the resting picture comes from state.
 5. **Give clickable nodes stable, unique names** (`ApproveButton`, `PassportDoc`) so the bridge can find them.
 6. **When the state's shape changes**, bump `GameState.FORMAT` and migrate in `Snapshot.base_state()`. Player saves use the same snapshot format (`Game.make_snapshot()` into `user://saves/`).

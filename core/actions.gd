@@ -30,6 +30,11 @@ func names() -> PackedStringArray:
 	return out
 
 
+## Calls the front worker to the counter; their patience starts running down.
+func act_call_next(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.call_next(s)
+
+
 ## {"verdict": "approve" | "deny"}: stamps the front worker's application.
 func act_stamp(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.stamp(s, str(args.get("verdict", "")))
@@ -45,7 +50,7 @@ func act_hand_over(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.hand_over(s)
 
 
-## {"ticks": n}: let n ticks pass.
+## {"ticks": n}: let n ticks pass (Sim.TICKS_PER_SECOND a second).
 func act_wait(s: GameState, args: Dictionary) -> Dictionary:
 	var ticks := int(args.get("ticks", 1))
 	if ticks < 1:

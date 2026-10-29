@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 5
+const FORMAT := 6
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -18,10 +18,13 @@ var counter: int = 0 ## 승인 확인 카운터 left today.
 var visitors: int = 0 ## 찾아오는 일꾼 today.
 var reputation: int = 0 ## 평판.
 var queue: Array = [] ## Workers still to come today, front first. Shape in core/worker_gen.gd.
+var called: bool = false ## The front worker was called to the counter; their puzzle has started.
+var patience_left: int = 0 ## Ticks of patience the called worker has left.
 var stamp: String = "" ## Stamp on the front worker's application: "", "approve" or "deny".
 var reason: String = "" ## Denial reason picked for the front worker. "" is 사유 없음.
 var hired: Array = [] ## Workers correctly approved today (인력). Each fills a slot.
-var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}.
+var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}. A worker who
+## ran out of patience has outcome "left" and the stamp and reason they had when they left.
 var end_reasons: Array = [] ## Why today's intake ended: "slots_full", "counter_empty", "no_workers".
 var unseen: int = 0 ## Workers still in the queue when the intake ended. They went home.
 var total_ticks: int = 0

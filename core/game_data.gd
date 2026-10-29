@@ -47,6 +47,10 @@ const BALANCE_KEYS := {
 	"name_typo_percent": [0, 100],
 	"missing_two_percent": [0, 100],
 	"multi_problem_percent": [0, 100],
+	"patience_min_seconds": [1, BIG],
+	"patience_max_seconds": [1, BIG],
+	"nervous_percent": [0, 100],
+	"angry_percent": [0, 100],
 }
 const FIELD_TYPES := ["text", "origin", "date"]
 ## Rule checks the code knows, and the field type each needs in field_a and field_b.
@@ -237,7 +241,7 @@ static func parse_balance(text: String) -> Dictionary:
 		errors.append("calendar_start_month is past months_per_year.")
 	if values.has("calendar_start_day") and values.has("days_per_month") and values["calendar_start_day"] > values["days_per_month"]:
 		errors.append("calendar_start_day is past days_per_month.")
-	for pair in [["valid_days_min", "valid_days_max"], ["expired_days_min", "expired_days_max"]]:
+	for pair in [["valid_days_min", "valid_days_max"], ["expired_days_min", "expired_days_max"], ["patience_min_seconds", "patience_max_seconds"], ["angry_percent", "nervous_percent"]]:
 		if values.has(pair[0]) and values.has(pair[1]) and values[pair[0]] > values[pair[1]]:
 			errors.append("%s is more than %s." % pair)
 	return {"values": values, "errors": errors}

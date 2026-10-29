@@ -3,7 +3,7 @@ extends "res://tests/_suite.gd"
 
 
 func _worker(id: int, eligible: bool, reasons: Array = []) -> Dictionary:
-	return {"id": id, "documents": {}, "planned": [], "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": {}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
 ## A day-1 game whose queue is: qualified #101, then unqualified #102 (이름 불일치, 신분증 만료).
@@ -11,6 +11,15 @@ func _game() -> GameState:
 	var s := Sim.new_game(1)
 	s.queue = [_worker(101, true), _worker(102, false, ["이름 불일치", "신분증 만료"]), _worker(103, true)]
 	return s
+
+
+## Calls the front worker and judges them.
+func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
+	act(s, "call_next")
+	act(s, "stamp", {"verdict": verdict})
+	if reason != "":
+		act(s, "set_reason", {"reason": reason})
+	return act(s, "hand_over")
 
 
 func test_grade_table() -> void:
@@ -28,23 +37,20 @@ func test_grade_table() -> void:
 func test_correct_approval() -> void:
 	var s := _game()
 	var counter := s.counter
-	act(s, "stamp", {"verdict": "approve"})
-	var r := act(s, "hand_over")
+	var r := _judge(s, "approve")
 	check_eq(r.get("outcome"), "correct_approval", "outcome")
 	check_eq(s.counter, counter - 1, "counter")
 	check_eq(s.hired.map(func(w): return w["id"]), [101], "hired")
 	check_eq(s.queue[0]["id"], 102, "next worker")
-	check_eq([s.stamp, s.reason], ["", ""], "stamp and reason reset")
+	check_eq([s.called, s.stamp, s.reason], [false, "", ""], "counter cleared for the next worker")
 
 
 func test_wrong_approval_tells_why() -> void:
 	var s := _game()
-	act(s, "stamp", {"verdict": "approve"})
-	act(s, "hand_over")
+	_judge(s, "approve")
 	var counter := s.counter
 	var reputation := s.reputation
-	act(s, "stamp", {"verdict": "approve"})
-	var r := act(s, "hand_over")
+	var r := _judge(s, "approve")
 	check_eq(r.get("outcome"), "wrong_approval", "outcome")
 	check_eq(r.get("reasons"), ["이름 불일치", "신분증 만료"], "reasons the NPC gives")
 	check_eq(s.counter, counter - 1, "counter")
@@ -55,11 +61,8 @@ func test_wrong_approval_tells_why() -> void:
 func test_denials_keep_the_counter() -> void:
 	var s := _game()
 	var counter := s.counter
-	act(s, "stamp", {"verdict": "deny"})
-	check_eq(act(s, "hand_over").get("outcome"), "wrong_denial", "qualified worker denied with no reason")
-	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "신분증 만료"})
-	check_eq(act(s, "hand_over").get("outcome"), "correct_denial", "denied with a real reason")
+	check_eq(_judge(s, "deny").get("outcome"), "wrong_denial", "qualified worker denied with no reason")
+	check_eq(_judge(s, "deny", "신분증 만료").get("outcome"), "correct_denial", "denied with a real reason")
 	check_eq(s.counter, counter, "counter")
 	check_eq(s.hired.size(), 0, "hired")
 	check_eq(s.verdicts.map(func(v): return [v["worker"]["id"], v["stamp"], v["reason"], v["outcome"]]),
@@ -69,6 +72,7 @@ func test_denials_keep_the_counter() -> void:
 func test_stamp_and_reason_can_change_before_handing_over() -> void:
 	var s := _game()
 	s.queue.pop_front()
+	act(s, "call_next")
 	act(s, "stamp", {"verdict": "approve"})
 	act(s, "stamp", {"verdict": "deny"})
 	act(s, "set_reason", {"reason": "출신지 불일치"})
@@ -87,7 +91,12 @@ func test_stamp_and_reason_can_change_before_handing_over() -> void:
 func test_refusals_change_nothing() -> void:
 	var s := _game()
 	var before := state_json(s)
+	check_eq(act(s, "stamp", {"verdict": "approve"})["ok"], false, "stamp before calling the worker")
+	check_eq(state_json(s), before, "state")
+	act(s, "call_next")
+	before = state_json(s)
 	var steps := [
+		["call_next", {}, "calling a worker who is already at the counter"],
 		["hand_over", {}, "hand over without a stamp"],
 		["stamp", {"verdict": "maybe"}, "unknown verdict"],
 		["set_reason", {"reason": "이름 불일치"}, "reason without a deny stamp"],
@@ -107,7 +116,7 @@ func test_refusals_change_nothing() -> void:
 func test_nothing_to_judge_with_an_empty_queue() -> void:
 	var s := _game()
 	s.queue = []
-	for step in [["stamp", {"verdict": "approve"}], ["set_reason", {"reason": ""}], ["hand_over", {}]]:
+	for step in [["call_next", {}], ["stamp", {"verdict": "approve"}], ["set_reason", {"reason": ""}], ["hand_over", {}]]:
 		check_eq(act(s, step[0], step[1])["ok"], false, "%s with nobody waiting" % step[0])
 
 
@@ -115,11 +124,10 @@ func test_judging_a_generated_queue() -> void:
 	var s := Sim.new_game(1)
 	while not s.queue.is_empty():
 		var w: Dictionary = s.queue[0]
+		var r: Dictionary
 		if w["answer"]["eligible"]:
-			act(s, "stamp", {"verdict": "approve"})
+			r = _judge(s, "approve")
 		else:
-			act(s, "stamp", {"verdict": "deny"})
-			act(s, "set_reason", {"reason": w["answer"]["reasons"][0]})
-		var r := act(s, "hand_over")
+			r = _judge(s, "deny", w["answer"]["reasons"][0])
 		check(r.get("outcome", "").begins_with("correct"), "worker %d: %s" % [w["id"], r])
 	check_eq(s.hired.size(), GameData.day_row(1)["visitors"] - GameData.day_row(1)["unqualified"], "hired")

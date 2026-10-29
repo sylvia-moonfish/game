@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool) -> Dictionary:
 	var reasons := [] if eligible else ["이름 불일치"]
-	return {"id": id, "documents": {}, "planned": [], "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": {}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
 ## Day 1 with `slots`, `counter` and a queue of workers (true = qualified).
@@ -19,6 +19,7 @@ func _game(slots: int, counter: int, workers: Array) -> GameState:
 
 
 func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
+	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
 		act(s, "set_reason", {"reason": reason})

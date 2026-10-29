@@ -6,7 +6,7 @@ signal state_changed
 signal action_done(type: String, args: Dictionary, result: Dictionary)
 
 ## Real seconds per simulation tick while the clock runs.
-const SECONDS_PER_TICK := 0.25
+const SECONDS_PER_TICK := 1.0 / Sim.TICKS_PER_SECOND
 
 var state: GameState = Sim.new_game(1)
 var actions := Actions.new()
