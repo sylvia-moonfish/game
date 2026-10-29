@@ -13,6 +13,11 @@ extends RefCounted
 
 ## Simulation ticks per second of real time. Patience is counted in ticks.
 const TICKS_PER_SECOND := 10
+## The desk in pixels. Document positions are centres inside it. DeskArea in
+## scenes/gameplay.gd has this size.
+const DESK_SIZE := Vector2i(460, 312)
+## Where the handed-over pile lands, before balance.csv's pile_spread_x / pile_spread_y.
+const PILE_CENTER := Vector2i(230, 170)
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -50,6 +55,7 @@ static func start_day(s: GameState) -> void:
 	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""
+	s.desk = []
 	s.hired = []
 	s.verdicts = []
 	s.end_reasons = []
@@ -80,7 +86,7 @@ static func advance(s: GameState, ticks: int) -> void:
 
 
 ## Calls the front worker to the counter (the bell). Their puzzle starts and their patience
-## starts running down.
+## starts running down. They hand their documents over in a rough pile (pile_documents).
 static func call_next(s: GameState) -> Dictionary:
 	if s.phase != "intake":
 		return fail("Calling happens only during the morning intake.")
@@ -90,7 +96,50 @@ static func call_next(s: GameState) -> Dictionary:
 		return fail("Worker #%d is already at the counter." % s.queue[0]["id"])
 	s.called = true
 	s.patience_left = int(s.queue[0]["patience"])
+	pile_documents(s, true)
 	return ok({"id": s.queue[0]["id"]})
+
+
+## Puts the called worker's documents on the desk as a pile, as if tossed over: in a random
+## order, each a little off PILE_CENTER. With `random` false (old saves) they are stacked
+## in file order, slightly fanned out, without using the random stream.
+static func pile_documents(s: GameState, random: bool) -> void:
+	var ids: Array = []
+	for doc in GameData.documents():
+		if s.queue[0]["documents"].has(doc["id"]):
+			ids.append(doc["id"])
+	if random:
+		for i in range(ids.size() - 1, 0, -1):
+			var j := s.roll(0, i)
+			var t: Variant = ids[i]
+			ids[i] = ids[j]
+			ids[j] = t
+	var sx := GameData.balance("pile_spread_x")
+	var sy := GameData.balance("pile_spread_y")
+	s.desk = []
+	for i in ids.size():
+		var x := PILE_CENTER.x + (s.roll(-sx, sx) if random else (i - 1) * 12)
+		var y := PILE_CENTER.y + (s.roll(-sy, sy) if random else (i - 1) * 8)
+		s.desk.append({"doc": ids[i], "x": x, "y": y})
+
+
+## Moves a document on the desk to (x, y), its new centre in desk pixels, and puts it on top
+## of the others. The player drags documents around; where they end up is part of the state.
+static func move_document(s: GameState, doc: String, x: int, y: int) -> Dictionary:
+	var refused := _check_judging(s)
+	if refused != "":
+		return fail(refused)
+	var at := -1
+	for i in s.desk.size():
+		if s.desk[i]["doc"] == doc:
+			at = i
+	if at < 0:
+		return fail("'%s' is not on the desk." % doc)
+	if x < 0 or y < 0 or x > DESK_SIZE.x or y > DESK_SIZE.y:
+		return fail("(%d, %d) is off the desk (%d x %d)." % [x, y, DESK_SIZE.x, DESK_SIZE.y])
+	s.desk.remove_at(at)
+	s.desk.append({"doc": doc, "x": x, "y": y})
+	return ok()
 
 
 ## The called worker ran out of patience (참지 못하고 떠남): graded like a denial with no reason,
@@ -184,6 +233,7 @@ static func check_intake_end(s: GameState) -> void:
 	s.phase = "intake_over"
 	s.end_reasons = reasons
 	s.unseen = s.queue.size()
+	s.desk = []
 	s.queue = []
 	s.called = false
 	s.patience_left = 0
@@ -294,6 +344,7 @@ static func _check_judging(s: GameState) -> String:
 ## Clears the counter after a worker is done, then checks whether the intake is over.
 static func _next_worker(s: GameState) -> void:
 	s.called = false
+	s.desk = []
 	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""

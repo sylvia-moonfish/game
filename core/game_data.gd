@@ -57,6 +57,8 @@ const BALANCE_KEYS := {
 	"patience_max_seconds": [1, BIG],
 	"nervous_percent": [0, 100],
 	"angry_percent": [0, 100],
+	"pile_spread_x": [0, 200],
+	"pile_spread_y": [0, 150],
 }
 const FIELD_TYPES := ["text", "origin", "date"]
 ## Rule checks the code knows, and the field type each needs in field_a and field_b.

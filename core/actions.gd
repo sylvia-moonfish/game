@@ -45,6 +45,12 @@ func act_set_reason(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.set_reason(s, str(args.get("reason", "")))
 
 
+## {"doc": "id_card", "x": 120, "y": 80}: moves a document on the desk (its centre, in
+## desk pixels) and puts it on top.
+func act_move_document(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.move_document(s, str(args.get("doc", "")), int(args.get("x", -1)), int(args.get("y", -1)))
+
+
 ## Hands the stamped application over; the judgement is final.
 func act_hand_over(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.hand_over(s)

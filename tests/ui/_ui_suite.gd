@@ -18,6 +18,13 @@ func click(target: Variant) -> void:
 		failures.append("click %s: %s" % [target, r["error"]])
 
 
+## Drags with the left button from one node or [x, y] to another. Records a failure if it can't.
+func drag(from: Variant, to: Variant, steps: int = 8) -> void:
+	var r: Dictionary = await InputSim.drag(tree, from, to, steps)
+	if not r["ok"]:
+		failures.append("drag %s -> %s: %s" % [from, to, r["error"]])
+
+
 func frames(n: int = 1) -> void:
 	for _i in n:
 		await tree.process_frame

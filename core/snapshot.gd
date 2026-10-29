@@ -2,7 +2,7 @@ class_name Snapshot
 extends RefCounted
 ## Snapshot, scenario and replay files all share one JSON format:
 ##   {
-##     "format": 7,
+##     "format": 8,
 ##     "meta": {"name": "...", "description": "..."},
 ##     "seed": 5,           optional: the new-game seed to start from (default 1)
 ##     "state": {...},      optional: GameState fields that replace the fresh game's values
@@ -52,6 +52,10 @@ static func base_state(snap: Dictionary) -> Dictionary:
 		# reputation, start the day with the reputation they give.
 		if snap["state"].has("reputation") and not snap["state"].has("reputation_at_start"):
 			s.reputation_at_start = s.reputation
+		# Format 8 put the called worker's documents on the desk. Older saves with someone at
+		# the counter get them stacked in a fixed order, so loading uses no random numbers.
+		if format < 8 and s.called and not s.queue.is_empty() and s.desk.is_empty():
+			Sim.pile_documents(s, false)
 	return Sim.ok({"state": s, "warnings": warnings})
 
 

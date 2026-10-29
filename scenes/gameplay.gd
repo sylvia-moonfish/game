@@ -1,7 +1,8 @@
 extends Control
 ## The day screen, laid out as plan steps B1 and B2 (안 B): the booth (창구) down the left
 ## with the called worker and the bell, the icon row along the top, and the desk with the
-## tear-off calendar (일력) and the approval counter. The NPC feedback line runs along the
+## tear-off calendar (일력), the approval counter and the called worker's documents, which
+## the player drags around (scenes/desk_document.gd). The NPC feedback line runs along the
 ## bottom. The areas themselves are still placeholder boxes. It only reads Game.state and
 ## calls Game.do_action(); it never changes state itself.
 
@@ -18,6 +19,16 @@ const CALLED_ICON := preload("res://assets/art/icons/worker_called.png")
 const SLOT_EMPTY_ICON := preload("res://assets/art/icons/slot_empty.png")
 const SLOT_FILLED_ICON := preload("res://assets/art/icons/slot_filled.png")
 const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
+const DeskDocument := preload("res://scenes/desk_document.gd")
+
+## The hand-over: the worker passes the documents down (small, in the booth), then they
+## land on the desk from its top edge, growing to full size. Seconds.
+const PASS_TIME := 0.25
+const LAND_TIME := 0.3
+const LAND_STAGGER := 0.06
+## Size of the documents while the worker holds them, and where they start landing.
+const HELD_SCALE := 0.3
+const LANDING_SCALE := 0.45
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -29,6 +40,13 @@ const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 @onready var _month: Label = %CalendarMonth
 @onready var _day: Label = %CalendarDay
 @onready var _feedback: Label = %FeedbackLine
+@onready var _desk_docs: Control = %DeskDocs
+@onready var _hand_over: Control = %HandOver
+
+## Whose documents are on the desk right now (-1: nobody's). Only for noticing a new
+## worker, to play the hand-over; the documents themselves come from Game.state.desk.
+var _shown_worker := -1
+var _tween: Tween
 
 
 func _ready() -> void:
@@ -66,6 +84,103 @@ func _refresh() -> void:
 	_month.text = "%d월" % d["month"]
 	_day.text = str(d["day"])
 	_feedback.text = "(임시) 오전 심사 끝" if s.phase != "intake" else "NPC 피드백 줄 (임시)"
+	_refresh_desk(s)
+
+
+## Makes the documents on the desk match s.desk: a new worker's documents are built and
+## handed over; otherwise each is put where the state says, in the state's stacking order.
+func _refresh_desk(s: GameState) -> void:
+	var worker := int(s.queue[0]["id"]) if s.called and not s.queue.is_empty() else -1
+	if worker != _shown_worker or _desk_docs.get_child_count() != s.desk.size():
+		_build_documents(s)
+		if worker != -1 and worker != _shown_worker:
+			_play_hand_over()
+		_shown_worker = worker
+		return
+	if _tween and _tween.is_running():
+		return
+	var held: DeskDocument = null
+	for i in s.desk.size():
+		var entry: Dictionary = s.desk[i]
+		var node := _desk_docs.get_node_or_null("%sDoc" % str(entry["doc"]).to_pascal_case()) as DeskDocument
+		if node == null:
+			continue
+		if node.is_dragging():
+			held = node
+		else:
+			node.place(Vector2(entry["x"], entry["y"]))
+		_desk_docs.move_child(node, i)
+	# The document in the player's hand stays on top until it is dropped (then the state agrees).
+	if held:
+		held.move_to_front()
+
+
+func _build_documents(s: GameState) -> void:
+	finish_animations()
+	for child in _desk_docs.get_children():
+		_desk_docs.remove_child(child)
+		child.queue_free()
+	if s.desk.is_empty():
+		return
+	var defs := {}
+	for doc in GameData.documents():
+		defs[doc["id"]] = doc
+	var handed: Dictionary = s.queue[0]["documents"]
+	for entry in s.desk:
+		var node := DeskDocument.new()
+		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
+		_desk_docs.add_child(node)
+		node.place(Vector2(entry["x"], entry["y"]))
+		node.dropped.connect(_on_document_dropped)
+
+
+func _on_document_dropped(doc: String, center: Vector2i) -> void:
+	Game.do_action("move_document", {"doc": doc, "x": center.x, "y": center.y})
+
+
+## The worker passes the pile down in the booth, then it lands on the desk. Only for show:
+## the documents already rest where Game.state.desk says, and finish_animations() snaps there.
+func _play_hand_over() -> void:
+	var docs := _desk_docs.get_children()
+	_tween = create_tween().set_parallel(true)
+	for i in docs.size():
+		var doc := docs[i] as DeskDocument
+		var held := Panel.new()
+		held.add_theme_stylebox_override("panel", doc.get_theme_stylebox("panel"))
+		held.size = (doc.size * HELD_SCALE).round()
+		held.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		held.position = Vector2(90 - held.size.x / 2 + (i - 1) * 6, 196 + i * 3).round()
+		_hand_over.add_child(held)
+		_tween.tween_property(held, "position:y", _hand_over.size.y, PASS_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		var rest := doc.position
+		doc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		doc.scale = Vector2.ONE * LANDING_SCALE
+		doc.position = Vector2(rest.x, -doc.size.y * 0.5).round()
+		var delay := PASS_TIME + i * LAND_STAGGER
+		doc.visible = false
+		_tween.tween_callback(doc.show).set_delay(delay)
+		_tween.tween_property(doc, "position", rest, LAND_TIME).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_tween.tween_property(doc, "scale", Vector2.ONE, LAND_TIME).set_delay(delay).set_ease(Tween.EASE_OUT)
+	_tween.chain().tween_callback(finish_animations)
+
+
+## Ends any hand-over at once and leaves everything at rest, as Game.state has it.
+func finish_animations() -> void:
+	if _tween:
+		_tween.kill()
+		_tween = null
+	for child in _hand_over.get_children():
+		_hand_over.remove_child(child)
+		child.queue_free()
+	for doc in _desk_docs.get_children():
+		doc.visible = true
+		doc.scale = Vector2.ONE
+		doc.mouse_filter = Control.MOUSE_FILTER_STOP
+	var s := Game.state
+	for entry in s.desk:
+		var node := _desk_docs.get_node_or_null("%sDoc" % str(entry["doc"]).to_pascal_case()) as DeskDocument
+		if node:
+			node.place(Vector2(entry["x"], entry["y"]))
 
 
 func _on_bell_pressed() -> void:

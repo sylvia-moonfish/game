@@ -73,6 +73,12 @@ func _run() -> void:
 
 	for _i in int(flags.get("settle-frames", "2")):
 		await get_tree().process_frame
+	# A command-line capture shows the resting picture: any animation (such as a hand-over)
+	# jumps to its end.
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n.has_method("finish_animations"):
+			n.finish_animations()
+	await get_tree().process_frame
 
 	if flags.has("screenshot"):
 		var path := Snapshot.resolve_path(flags["screenshot"])

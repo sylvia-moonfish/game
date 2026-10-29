@@ -22,3 +22,5 @@ patience_min_seconds,60,일꾼의 참을성: 최소 몇 초 (임시)
 patience_max_seconds,90,일꾼의 참을성: 최대 몇 초 (임시)
 nervous_percent,50,참을성이 이만큼(%) 남으면 초조해한다
 angry_percent,20,참을성이 이만큼(%) 남으면 화낸다
+pile_spread_x,40,일꾼이 던진 서류 뭉치가 가운데에서 좌우로 최대 몇 픽셀 흩어지나 (임시)
+pile_spread_y,30,일꾼이 던진 서류 뭉치가 가운데에서 위아래로 최대 몇 픽셀 흩어지나 (임시)
