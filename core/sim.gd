@@ -33,14 +33,18 @@ static func new_game(seed_value: int) -> GameState:
 
 
 ## Opens the morning intake of s.day with that day's values from data/days.csv and a new
-## queue of workers.
+## queue of workers. The numbers of workers come from roll_visitors(); then low reputation
+## takes away qualified workers (lost_visitors), which may leave fewer than the slots.
 static func start_day(s: GameState) -> void:
 	var row := GameData.day_row(s.day)
+	var counts := roll_visitors(s, row)
+	var unqualified: int = counts["unqualified"]
+	var qualified := maxi(0, counts["visitors"] - unqualified - lost_visitors(s.reputation))
 	s.phase = "intake"
 	s.slots = row["slots"]
 	s.counter = row["counter"]
-	s.visitors = row["visitors"]
-	s.queue = WorkerGen.make_queue(s, row["visitors"], row["unqualified"])
+	s.visitors = qualified + unqualified
+	s.queue = WorkerGen.make_queue(s, s.visitors, unqualified)
 	s.called = false
 	s.patience_left = 0
 	s.stamp = ""
@@ -83,6 +87,7 @@ static func worker_leaves(s: GameState) -> void:
 	var w: Dictionary = s.queue.pop_front()
 	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": "left"})
 	s.add_event("Worker #%d ran out of patience and left." % w["id"])
+	change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
 
 
@@ -143,6 +148,8 @@ static func hand_over(s: GameState) -> Dictionary:
 		s.hired.append(w)
 	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": outcome})
 	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if s.reason == "" else " (%s)" % s.reason, outcome])
+	if outcome == "wrong_denial":
+		change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
 	return ok({"outcome": outcome, "reasons": w["answer"]["reasons"].duplicate(), "phase": s.phase})
 
@@ -171,6 +178,44 @@ static func check_intake_end(s: GameState) -> void:
 	s.stamp = ""
 	s.reason = ""
 	s.add_event("Intake over (%s). %d sent home unseen." % [", ".join(PackedStringArray(reasons)), s.unseen])
+	end_of_day_reputation(s)
+
+
+## Adds `amount` to the reputation, kept between reputation_min and reputation_max.
+static func change_reputation(s: GameState, amount: int) -> void:
+	s.reputation = clampi(s.reputation + amount, GameData.balance("reputation_min"), GameData.balance("reputation_max"))
+
+
+## The day is over (for now, right after the morning intake): a day with no wrong denial,
+## counting workers who left, recovers reputation_daily_recovery.
+static func end_of_day_reputation(s: GameState) -> void:
+	for v in s.verdicts:
+		if v["outcome"] in ["wrong_denial", "left"]:
+			return
+	var before := s.reputation
+	change_reputation(s, GameData.balance("reputation_daily_recovery"))
+	if s.reputation != before:
+		s.add_event("A day without wrong denials: reputation %d -> %d." % [before, s.reputation])
+
+
+## {"visitors", "unqualified"} for a day row: unqualified from its range, then visitors from
+## its range, raised so that the qualified workers (visitors - unqualified) are at least the
+## slots. GameData checks that visitors_max leaves room for that.
+static func roll_visitors(s: GameState, row: Dictionary) -> Dictionary:
+	var unqualified := s.roll(row["unqualified_min"], row["unqualified_max"])
+	var lowest := maxi(row["visitors_min"], row["slots"] + unqualified)
+	var visitors := s.roll(lowest, maxi(lowest, row["visitors_max"]))
+	return {"visitors": visitors, "unqualified": unqualified}
+
+
+## How many fewer qualified workers come when reputation is `reputation`: one for every
+## reputation_per_lost_visitor below reputation_start.
+static func lost_visitors(reputation: int) -> int:
+	var below := GameData.balance("reputation_start") - reputation
+	if below <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	return below / GameData.balance("reputation_per_lost_visitor")
 
 
 ## The 판정 결과 for a worker given a stamp and a reason ("" is 사유 없음):

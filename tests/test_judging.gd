@@ -122,6 +122,7 @@ func test_nothing_to_judge_with_an_empty_queue() -> void:
 
 func test_judging_a_generated_queue() -> void:
 	var s := Sim.new_game(1)
+	var qualified := s.queue.filter(func(w): return w["answer"]["eligible"]).size()
 	while not s.queue.is_empty():
 		var w: Dictionary = s.queue[0]
 		var r: Dictionary
@@ -130,4 +131,4 @@ func test_judging_a_generated_queue() -> void:
 		else:
 			r = _judge(s, "deny", w["answer"]["reasons"][0])
 		check(r.get("outcome", "").begins_with("correct"), "worker %d: %s" % [w["id"], r])
-	check_eq(s.hired.size(), GameData.day_row(1)["visitors"] - GameData.day_row(1)["unqualified"], "hired")
+	check_eq(s.hired.size(), mini(qualified, s.slots), "hired")

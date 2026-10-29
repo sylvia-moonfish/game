@@ -2,8 +2,9 @@ class_name GameData
 extends RefCounted
 ## Tuning values and puzzle content the user edits by hand, read from CSV files in res://data/.
 ##
-##   data/days.csv       one row per day: day, slots, counter, visitors, unqualified. Days
-##                       past the last row use the last row.
+##   data/days.csv       one row per day: day, slots, counter, visitors_min, visitors_max,
+##                       unqualified_min, unqualified_max. Days past the last row use the
+##                       last row.
 ##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
 ##   data/documents.csv  one row per document field: document, document_name, field,
 ##                       field_name, type (text | origin | date).
@@ -29,11 +30,16 @@ const ORIGINS_PATH := "res://data/origins.csv"
 const PROBLEMS_PATH := "res://data/problems.csv"
 const NAMES_PATH := "res://data/names.csv"
 const SPECIES_PATH := "res://data/species.csv"
-const DAY_COLUMNS := ["day", "slots", "counter", "visitors", "unqualified"]
+const DAY_COLUMNS := ["day", "slots", "counter", "visitors_min", "visitors_max", "unqualified_min", "unqualified_max"]
 const BIG := 1000000
 ## Every balance key the rules read, with the smallest and largest value allowed.
 const BALANCE_KEYS := {
 	"reputation_start": [-BIG, BIG],
+	"reputation_min": [-BIG, BIG],
+	"reputation_max": [-BIG, BIG],
+	"reputation_wrong_denial": [0, BIG],
+	"reputation_daily_recovery": [0, BIG],
+	"reputation_per_lost_visitor": [1, BIG],
 	"calendar_start_year": [0, BIG],
 	"calendar_start_month": [1, BIG],
 	"calendar_start_day": [1, BIG],
@@ -106,8 +112,8 @@ static func load_files() -> Dictionary:
 	return {"ok": true, "errors": errors}
 
 
-## The values for `day`: {"day", "slots", "counter", "visitors", "unqualified"}. A day with no row of its
-## own uses the closest earlier row.
+## The values for `day`, keyed by DAY_COLUMNS. A day with no row of its own uses the closest
+## earlier row.
 static func day_row(day: int) -> Dictionary:
 	_ensure_loaded()
 	var row: Dictionary = _days[0]
@@ -204,8 +210,11 @@ static func parse_days(text: String) -> Dictionary:
 			if not cell.is_valid_int() or cell.to_int() < (1 if col == "day" else 0):
 				errors.append("line %d: %s must be a whole number%s, got '%s'." % [i + 1, col, " of 1 or more" if col == "day" else " of 0 or more", cell])
 			row[col] = cell.to_int()
-		if row["unqualified"] > row["visitors"]:
-			errors.append("line %d: unqualified is more than visitors." % [i + 1])
+		for pair in [["visitors_min", "visitors_max"], ["unqualified_min", "unqualified_max"]]:
+			if row[pair[0]] > row[pair[1]]:
+				errors.append("line %d: %s is more than %s." % [i + 1, pair[0], pair[1]])
+		if row["visitors_max"] < row["slots"] + row["unqualified_max"]:
+			errors.append("line %d: visitors_max must be at least slots + unqualified_max (%d), so qualified workers never fall short of the slots." % [i + 1, row["slots"] + row["unqualified_max"]])
 		rows.append(row)
 	rows.sort_custom(func(a, b): return a["day"] < b["day"])
 	for i in range(1, rows.size()):
@@ -241,7 +250,7 @@ static func parse_balance(text: String) -> Dictionary:
 		errors.append("calendar_start_month is past months_per_year.")
 	if values.has("calendar_start_day") and values.has("days_per_month") and values["calendar_start_day"] > values["days_per_month"]:
 		errors.append("calendar_start_day is past days_per_month.")
-	for pair in [["valid_days_min", "valid_days_max"], ["expired_days_min", "expired_days_max"], ["patience_min_seconds", "patience_max_seconds"], ["angry_percent", "nervous_percent"]]:
+	for pair in [["valid_days_min", "valid_days_max"], ["expired_days_min", "expired_days_max"], ["patience_min_seconds", "patience_max_seconds"], ["angry_percent", "nervous_percent"], ["reputation_min", "reputation_start"], ["reputation_start", "reputation_max"]]:
 		if values.has(pair[0]) and values.has(pair[1]) and values[pair[0]] > values[pair[1]]:
 			errors.append("%s is more than %s." % pair)
 	return {"values": values, "errors": errors}

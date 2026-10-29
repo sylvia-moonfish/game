@@ -1,5 +1,10 @@
 ﻿key,value,note
-reputation_start,0,새 게임의 평판 시작값 (임시)
+reputation_start,0,새 게임의 평판 시작값이자 기준 (임시)
+reputation_min,-15,평판의 하한 (임시)
+reputation_max,0,평판의 상한. 기준보다 올라가게 하려면 기준보다 크게 (임시)
+reputation_wrong_denial,3,틀린 반려 한 번(참지 못하고 떠남 포함)에 내려가는 평판 (임시)
+reputation_daily_recovery,1,틀린 반려가 없는 날 하루가 끝날 때 오르는 평판 (임시)
+reputation_per_lost_visitor,6,평판이 기준보다 이만큼 낮을 때마다 다음 날 자격 있는 일꾼이 1명 줄어든다 (임시)
 calendar_start_year,312,1일차의 연도
 calendar_start_month,4,1일차의 월
 calendar_start_day,10,1일차의 일

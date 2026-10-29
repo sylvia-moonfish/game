@@ -124,7 +124,7 @@ The bridge listens on 127.0.0.1 only, and only in debug builds.
 
 The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `GameData` reads and validates them; on an error it keeps the old values and reports the line.
 
-- `days.csv`: `day,slots,counter,visitors,unqualified,note`. A day without a row uses the closest earlier row.
+- `days.csv`: `day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,note`. A day without a row uses the closest earlier row. `Sim.roll_visitors` rolls the unqualified count, then the visitors, never leaving fewer qualified workers than slots; low reputation then takes qualified workers away.
 - `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`. It includes the in-world calendar: day 1 is 312년 4월 10일.
 - `documents.csv`: one row per document field (`document,document_name,field,field_name,type`). Types: `text`, `origin`, `date`. A date is a game day number shown with `GameData.date_text()`.
 - `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,requires,reason`. Fields are `document.field`. A rule is skipped when a document it reads (its fields, plus the space-separated `requires`) wasn't handed in; then only "서류 미비" applies. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason. "사유 없음" is not in the list: a denial handed over with no reason picked counts as 사유 없음.
@@ -132,6 +132,7 @@ The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `Ga
 - `problems.csv`: `rule,weight`: how often an unqualified worker breaks each rule.
 - `names.csv` (`part,name`, part is given or family) and `species.csv`: placeholder pools for generated workers.
 - `balance.csv` also holds the generator's ranges and percentages (valid and expired days, name typos, missing documents, two problems).
+- `balance.csv`'s `reputation_*` keys: start (the baseline), limits, the drop per wrong denial or leaving, the recovery after a day with neither, and how many points below the baseline cost one qualified worker the next day (`Sim.lost_visitors`).
 
 Rules read the data only when a day starts and copy the values into `GameState`, so snapshots and replays don't change when the files do. Each new value goes in a CSV (with a `note` saying it is temporary) rather than a constant in code. The `.csv.import` files use `importer="keep"` so Godot doesn't treat the CSVs as translations; copy one for any new CSV.
 

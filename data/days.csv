@@ -1,2 +1,2 @@
-﻿day,slots,counter,visitors,unqualified,note
-1,6,8,9,3,"임시 값. 승인 확인 카운터 - 인력 슬롯 = 하루에 허용되는 잘못된 승인 수. unqualified = 자격 없는 일꾼 수"
+﻿day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,note
+1,6,8,9,12,3,4,"임시 값. 승인 확인 카운터 - 인력 슬롯 = 하루에 허용되는 잘못된 승인 수. visitors = 찾아오는 일꾼 수, unqualified = 그중 자격 없는 일꾼 수. 둘 다 최소~최대에서 무작위로 정하되 자격 있는 일꾼이 슬롯보다 적어지지 않는다. visitors_max는 slots + unqualified_max 이상이어야 한다"
