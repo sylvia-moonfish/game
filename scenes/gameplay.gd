@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	var s := Game.state
-	_title.text = "%d일차 · 오전 접수 심사" % s.day
+	_title.text = "%d일차 · %s" % [s.day, "오전 접수 심사" if s.phase == "intake" else "오전 심사 끝"]
 	_slots.text = "인력 슬롯: %d" % s.slots
 	_counter.text = "승인 확인 카운터: %d" % s.counter
 	_visitors.text = "찾아온 일꾼: %d명" % s.visitors

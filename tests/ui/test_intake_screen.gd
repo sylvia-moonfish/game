@@ -34,6 +34,10 @@ func test_labels_follow_state() -> void:
 	await frames(1)
 	check_eq(_text("PhaseTitle"), "4일차 · 오전 접수 심사", "title")
 	check_eq(_text("CounterLabel"), "승인 확인 카운터: 2", "counter")
+	Game.state.phase = "intake_over"
+	Game.state_changed.emit()
+	await frames(1)
+	check_eq(_text("PhaseTitle"), "4일차 · 오전 심사 끝", "title after the intake")
 
 
 func test_screen_fits() -> void:

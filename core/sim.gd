@@ -41,7 +41,10 @@ static func start_day(s: GameState) -> void:
 	s.reason = ""
 	s.hired = []
 	s.verdicts = []
+	s.end_reasons = []
+	s.unseen = 0
 	s.add_event("Intake opened: %d slots, counter %d, %d visitors." % [s.slots, s.counter, s.visitors])
+	check_intake_end(s)
 
 
 static func advance(s: GameState, ticks: int) -> void:
@@ -94,7 +97,32 @@ static func hand_over(s: GameState) -> Dictionary:
 	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if s.reason == "" else " (%s)" % s.reason, outcome])
 	s.stamp = ""
 	s.reason = ""
-	return ok({"outcome": outcome, "reasons": w["answer"]["reasons"].duplicate()})
+	check_intake_end(s)
+	return ok({"outcome": outcome, "reasons": w["answer"]["reasons"].duplicate(), "phase": s.phase})
+
+
+## Ends the morning intake at once if every slot is filled, the counter is used up or no
+## worker is left. All the reasons that hold are recorded. Workers still waiting go home
+## without a verdict and without touching reputation; only their number is kept.
+static func check_intake_end(s: GameState) -> void:
+	if s.phase != "intake":
+		return
+	var reasons: Array = []
+	if s.hired.size() >= s.slots:
+		reasons.append("slots_full")
+	if s.counter <= 0:
+		reasons.append("counter_empty")
+	if s.queue.is_empty():
+		reasons.append("no_workers")
+	if reasons.is_empty():
+		return
+	s.phase = "intake_over"
+	s.end_reasons = reasons
+	s.unseen = s.queue.size()
+	s.queue = []
+	s.stamp = ""
+	s.reason = ""
+	s.add_event("Intake over (%s). %d sent home unseen." % [", ".join(PackedStringArray(reasons)), s.unseen])
 
 
 ## The 판정 결과 for a worker given a stamp and a reason ("" is 사유 없음):

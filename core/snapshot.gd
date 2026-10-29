@@ -2,7 +2,7 @@ class_name Snapshot
 extends RefCounted
 ## Snapshot, scenario and replay files all share one JSON format:
 ##   {
-##     "format": 4,
+##     "format": 5,
 ##     "meta": {"name": "...", "description": "..."},
 ##     "seed": 5,           optional: the new-game seed to start from (default 1)
 ##     "state": {...},      optional: GameState fields that replace the fresh game's values

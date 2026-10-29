@@ -1,0 +1,15 @@
+{
+	"format": 5,
+	"meta": {
+		"name": "Day 1, counter used up",
+		"description": "Day 1 with one approval left on the counter. The first worker is approved and handed over, which ends the morning intake (counter_empty)."
+	},
+	"seed": 1,
+	"state": {
+		"counter": 1
+	},
+	"actions": [
+		{"type": "stamp", "args": {"verdict": "approve"}},
+		{"type": "hand_over"}
+	]
+}

@@ -7,12 +7,12 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 4
+const FORMAT := 5
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
 var day: int = 1
-var phase: String = "intake" ## Part of the day showing: "intake" (오전 접수 심사).
+var phase: String = "intake" ## Part of the day: "intake" (오전 접수 심사) or "intake_over".
 var slots: int = 0 ## 인력 슬롯: workers that can be taken on today.
 var counter: int = 0 ## 승인 확인 카운터 left today.
 var visitors: int = 0 ## 찾아오는 일꾼 today.
@@ -22,6 +22,8 @@ var stamp: String = "" ## Stamp on the front worker's application: "", "approve"
 var reason: String = "" ## Denial reason picked for the front worker. "" is 사유 없음.
 var hired: Array = [] ## Workers correctly approved today (인력). Each fills a slot.
 var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}.
+var end_reasons: Array = [] ## Why today's intake ended: "slots_full", "counter_empty", "no_workers".
+var unseen: int = 0 ## Workers still in the queue when the intake ended. They went home.
 var total_ticks: int = 0
 var events: Array = [] ## Recent event lines, newest last.
 var next_id: int = 1
