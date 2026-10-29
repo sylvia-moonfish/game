@@ -60,7 +60,7 @@ func _refresh() -> void:
 	var d := GameData.date_parts(s.day)
 	_year.text = "%d년" % d["year"]
 	_month.text = "%d월" % d["month"]
-	_day.text = "%d일" % d["day"]
+	_day.text = str(d["day"])
 	_feedback.text = "(임시) 오전 심사 끝" if s.phase != "intake" else "NPC 피드백 줄 (임시)"
 
 

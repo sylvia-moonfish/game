@@ -36,7 +36,7 @@ func test_morning_shows_everyone_waiting() -> void:
 	check_eq((node("WorkerPortrait") as Control).visible, false, "nobody at the counter")
 	check_eq((node("CallBell") as Button).disabled, false, "bell ready")
 	var d := GameData.date_parts(1)
-	check_eq([_text("CalendarYear"), _text("CalendarMonth"), _text("CalendarDay")], ["%d년" % d["year"], "%d월" % d["month"], "%d일" % d["day"]], "calendar")
+	check_eq([_text("CalendarYear"), _text("CalendarMonth"), _text("CalendarDay")], ["%d년" % d["year"], "%d월" % d["month"], str(d["day"])], "calendar")
 
 
 func test_bell_calls_the_next_worker() -> void:
@@ -102,7 +102,7 @@ func test_areas_are_laid_out() -> void:
 func test_items_fit_their_area_when_full() -> void:
 	await _open()
 	var s := Game.state
-	s.day = 299
+	s.day = 261 # 312년 12월 30일: the widest month and day
 	s.queue = []
 	for i in 14:
 		s.queue.append({"id": i, "documents": {}, "patience": 600, "answer": {"eligible": true, "reasons": []}})
@@ -129,4 +129,4 @@ func test_items_fit_their_area_when_full() -> void:
 	var calendar := node("DateCalendar") as Control
 	for n in ["CalendarYear", "CalendarMonth", "CalendarDay"]:
 		var l := node(n) as Label
-		check(l.get_minimum_size().x <= calendar.size.x, "%s '%s' is wider than the calendar" % [n, l.text])
+		check(l.get_minimum_size().x <= 48, "%s '%s' is wider than the calendar page (48 px)" % [n, l.text])

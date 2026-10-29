@@ -50,6 +50,21 @@
 
 > Pixel art of a small tear-off daily calendar pad lying on a wooden desk, seen from the front, a thick stack of cream-colored paper sheets bound at the top with a dusty red cloth strip and two small brass rings, the top sheet completely blank and plain (no numbers, no text, no lines), a few sheet edges visible at the bottom, 64x70 game pixels drawn as 4x4 pixel blocks (256x280 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
 
+#### 2-1. 수정 (10/28): 종이를 틀에 가득 채운다
+- **문제:** 첫 결과는 빈 종이가 약 38×30밖에 안 돼서 날짜 글자가 들어가지 않았다.
+  - 들어가야 하는 글자: "312년"(12px), "4월"(12px), "10일"(24px 굵게, 가로 약 48)
+  - 필요한 공간: 약 58×48
+- **목표 배치** (64×70 게임 픽셀 기준. 생성 이미지는 4배인 256×280이다)
+  - 고리: y 2–10
+  - 붉은 띠: y 8–16, 좌우 끝까지
+  - 빈 종이: x 3–60, y 16–63. 좌우 변은 곧게.
+  - 아래 종이 단면: y 63–69
+- 도구가 이미지 참고 입력을 받으면 첫 결과를 함께 넣고 "same style and colors"라고 덧붙인다.
+
+> Pixel art of a tear-off daily calendar pad seen straight from the front (no perspective, no tilt), filling almost the entire image edge to edge: two small brass rings at the very top, directly below them a dusty red cloth binding strip running the full width, then one large blank cream-colored page that takes up most of the image (about 90% of the width and 70% of the height) with perfectly straight vertical sides, and at the very bottom a thin band of 3-4 stacked sheet edges in slightly darker beige. The top page must be completely empty: no numbers, no text, no lines, no pattern, no shadow in the middle. Minimal transparent margin around the object. 64x70 game pixels drawn as 4x4 pixel blocks (256x280 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+- **리사이즈할 때:** 64×70으로 줄일 때는 "최근접 이웃(nearest neighbor)" 방식을 쓴다. 원본 큰 이미지를 그대로 보내 주셔도 된다. 그러면 Claude가 줄인다.
+
 ### 3. 종 (다음 분 부르기)
 - **파일:** `assets/art/booth/bell.png`
 - **게임 속 크기:** 32×32
@@ -76,3 +91,4 @@ Steam은 출시할 때 AI로 생성한 콘텐츠를 신고하게 되어 있다. 
 | 파일 | 만든 날 | 도구 | 비고 |
 |---|---|---|---|
 | `assets/art/workers/human_bust.png` | 10/28 | 작가님의 생성 도구 | 작가님이 160×190으로 줄이고 직접 보정. 16색, 투명 배경. 모든 일꾼이 같이 쓰는 임시 상반신. |
+| `assets/art/desk/calendar.png` | 10/28 | 작가님의 생성 도구 | 수정 프롬프트(2-1)로 다시 생성, 작가님이 60×76으로 보정. Claude가 종이 가운데를 14픽셀 늘려 60×90으로 만듦(글자 간격). 16색, 투명 배경. 빈 종이는 x 6–53, y 18–79. |

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/gameplay.gd" id="1_gameplay"]
 [ext_resource type="FontFile" path="res://assets/fonts/galmuri/Galmuri11-Bold.ttf" id="2_bold"]
 [ext_resource type="Texture2D" path="res://assets/art/workers/human_bust.png" id="3_bust"]
+[ext_resource type="Texture2D" path="res://assets/art/desk/calendar.png" id="4_calendar"]
 
 [sub_resource type="StyleBoxFlat" id="booth_box"]
 bg_color = Color(0.22, 0.26, 0.32, 1)
@@ -35,14 +36,6 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.35, 0.35, 0.38, 1)
-
-[sub_resource type="StyleBoxFlat" id="calendar_box"]
-bg_color = Color(0.95, 0.92, 0.84, 1)
-border_width_left = 1
-border_width_top = 4
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.72, 0.3, 0.3, 1)
 
 [node name="Gameplay" type="Control"]
 layout_mode = 3
@@ -140,21 +133,24 @@ offset_bottom = 306.0
 modulate = Color(1, 1, 1, 0.4)
 text = "책상 (임시): 서류 · 구인 신청서 · 수첩"
 
-[node name="DateCalendar" type="Panel" parent="DeskArea"]
+[node name="DateCalendar" type="TextureRect" parent="DeskArea"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 6.0
-offset_top = 6.0
-offset_right = 70.0
-offset_bottom = 76.0
-theme_override_styles/panel = SubResource("calendar_box")
+offset_top = 4.0
+offset_right = 66.0
+offset_bottom = 94.0
+mouse_filter = 2
+texture = ExtResource("4_calendar")
+stretch_mode = 2
 
 [node name="CalendarYear" type="Label" parent="DeskArea/DateCalendar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_top = 6.0
-offset_right = 64.0
-offset_bottom = 22.0
+offset_left = 6.0
+offset_top = 21.0
+offset_right = 54.0
+offset_bottom = 35.0
 theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
 text = "312년"
 horizontal_alignment = 1
@@ -162,9 +158,10 @@ horizontal_alignment = 1
 [node name="CalendarMonth" type="Label" parent="DeskArea/DateCalendar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_top = 22.0
-offset_right = 64.0
-offset_bottom = 38.0
+offset_left = 6.0
+offset_top = 37.0
+offset_right = 54.0
+offset_bottom = 51.0
 theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
 text = "4월"
 horizontal_alignment = 1
@@ -172,13 +169,14 @@ horizontal_alignment = 1
 [node name="CalendarDay" type="Label" parent="DeskArea/DateCalendar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_top = 38.0
-offset_right = 64.0
-offset_bottom = 66.0
+offset_left = 6.0
+offset_top = 52.0
+offset_right = 54.0
+offset_bottom = 78.0
 theme_override_colors/font_color = Color(0.72, 0.3, 0.3, 1)
 theme_override_fonts/font = ExtResource("2_bold")
 theme_override_font_sizes/font_size = 24
-text = "10일"
+text = "10"
 horizontal_alignment = 1
 
 [node name="CounterIcons" type="HBoxContainer" parent="DeskArea"]
