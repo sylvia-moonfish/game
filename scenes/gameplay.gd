@@ -2,8 +2,9 @@ extends Control
 ## The day screen, laid out as plan steps B1 and B2 (안 B): the booth (창구) down the left
 ## with the called worker and the bell, the icon row along the top, and the desk with the
 ## tear-off calendar (일력) and the approval counter. The NPC feedback line runs along the
-## bottom. Apart from the worker's bust, everything is a placeholder box for now. It only
-## reads Game.state and calls Game.do_action(); it never changes state itself.
+## bottom. Apart from the worker's bust, the calendar and the bell, everything is a
+## placeholder box for now. It only reads Game.state and calls Game.do_action(); it never
+## changes state itself.
 
 ## Each area's rect in game pixels. The UI test checks the scene matches these.
 const AREAS := {
@@ -24,7 +25,8 @@ const COUNTER_COLOR := Color(0.95, 0.85, 0.55)
 @onready var _slot_icons: HBoxContainer = %SlotIcons
 @onready var _counter_icons: HBoxContainer = %CounterIcons
 @onready var _portrait: TextureRect = %WorkerPortrait
-@onready var _bell: Button = %CallBell
+@onready var _bell: TextureButton = %CallBell
+@onready var _bell_label: Label = %BellLabel
 @onready var _year: Label = %CalendarYear
 @onready var _month: Label = %CalendarMonth
 @onready var _day: Label = %CalendarDay
@@ -56,6 +58,9 @@ func _refresh() -> void:
 	# One shared bust for every worker for now; species and patience faces come later (B8).
 	_portrait.visible = at_counter
 	_bell.disabled = s.phase != "intake" or s.called or s.queue.is_empty()
+	# Dimmed while it can't be rung.
+	_bell.modulate = Color(1, 1, 1, 0.35) if _bell.disabled else Color.WHITE
+	_bell_label.modulate = _bell.modulate
 
 	var d := GameData.date_parts(s.day)
 	_year.text = "%d년" % d["year"]

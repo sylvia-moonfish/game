@@ -34,7 +34,7 @@ func test_morning_shows_everyone_waiting() -> void:
 	check_eq(_filled(_icons("SlotIcons")), 0, "no slot filled yet")
 	check_eq(_icons("CounterIcons").size(), s.counter, "one icon per approval left")
 	check_eq((node("WorkerPortrait") as Control).visible, false, "nobody at the counter")
-	check_eq((node("CallBell") as Button).disabled, false, "bell ready")
+	check_eq((node("CallBell") as BaseButton).disabled, false, "bell ready")
 	var d := GameData.date_parts(1)
 	check_eq([_text("CalendarYear"), _text("CalendarMonth"), _text("CalendarDay")], ["%d년" % d["year"], "%d월" % d["month"], str(d["day"])], "calendar")
 
@@ -46,7 +46,7 @@ func test_bell_calls_the_next_worker() -> void:
 	var s := Game.state
 	check_eq(s.called, true, "called")
 	check_eq((node("WorkerPortrait") as Control).visible, true, "worker at the counter")
-	check_eq((node("CallBell") as Button).disabled, true, "bell off while someone is at the counter")
+	check_eq((node("CallBell") as BaseButton).disabled, true, "bell off while someone is at the counter")
 	var before := state_json(s)
 	await click("CallBell")
 	await frames(1)
@@ -69,7 +69,7 @@ func test_icons_follow_judging() -> void:
 	check_eq(_icons("CounterIcons").size(), counter - 1, "one approval used")
 	check_eq(_filled(_icons("SlotIcons")), s.hired.size(), "slots filled match the hired")
 	check_eq((node("WorkerPortrait") as Control).visible, false, "counter empty again")
-	check_eq((node("CallBell") as Button).disabled, false, "bell ready again")
+	check_eq((node("CallBell") as BaseButton).disabled, false, "bell ready again")
 
 
 func test_intake_over_turns_the_bell_off() -> void:
@@ -78,7 +78,7 @@ func test_intake_over_turns_the_bell_off() -> void:
 	Game.state.queue = []
 	Game.state_changed.emit()
 	await frames(1)
-	check_eq((node("CallBell") as Button).disabled, true, "bell")
+	check_eq((node("CallBell") as BaseButton).disabled, true, "bell")
 	check_eq(_icons("QueueIcons").size(), 0, "nobody waiting")
 	check_eq(_text("FeedbackLine"), "(임시) 오전 심사 끝", "end line")
 

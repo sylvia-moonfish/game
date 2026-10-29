@@ -4,6 +4,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/galmuri/Galmuri11-Bold.ttf" id="2_bold"]
 [ext_resource type="Texture2D" path="res://assets/art/workers/human_bust.png" id="3_bust"]
 [ext_resource type="Texture2D" path="res://assets/art/desk/calendar.png" id="4_calendar"]
+[ext_resource type="Texture2D" path="res://assets/art/booth/bell.png" id="5_bell"]
 
 [sub_resource type="StyleBoxFlat" id="booth_box"]
 bg_color = Color(0.22, 0.26, 0.32, 1)
@@ -73,14 +74,25 @@ mouse_filter = 2
 texture = ExtResource("3_bust")
 stretch_mode = 2
 
-[node name="CallBell" type="Button" parent="BoothArea"]
+[node name="CallBell" type="TextureButton" parent="BoothArea"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 74.0
+offset_top = 278.0
+offset_right = 106.0
+offset_bottom = 310.0
+tooltip_text = "다음 분"
+texture_normal = ExtResource("5_bell")
+
+[node name="BellLabel" type="Label" parent="BoothArea"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 30.0
-offset_top = 290.0
+offset_top = 312.0
 offset_right = 150.0
-offset_bottom = 322.0
-text = "다음 분 (종)"
+offset_bottom = 328.0
+text = "다음 분"
+horizontal_alignment = 1
 
 [node name="StatusBar" type="Panel" parent="."]
 unique_name_in_owner = true
