@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/gameplay.gd" id="1_gameplay"]
 [ext_resource type="FontFile" path="res://assets/fonts/galmuri/Galmuri11-Bold.ttf" id="2_bold"]
+[ext_resource type="Texture2D" path="res://assets/art/workers/human_bust.png" id="3_bust"]
 
 [sub_resource type="StyleBoxFlat" id="booth_box"]
 bg_color = Color(0.22, 0.26, 0.32, 1)
@@ -35,6 +36,14 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.35, 0.35, 0.38, 1)
 
+[sub_resource type="StyleBoxFlat" id="calendar_box"]
+bg_color = Color(0.95, 0.92, 0.84, 1)
+border_width_left = 1
+border_width_top = 4
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.3, 0.3, 1)
+
 [node name="Gameplay" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -60,57 +69,64 @@ offset_bottom = 20.0
 modulate = Color(1, 1, 1, 0.4)
 text = "창구 (임시)"
 
+[node name="WorkerPortrait" type="TextureRect" parent="BoothArea"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 24.0
+offset_right = 170.0
+offset_bottom = 214.0
+mouse_filter = 2
+texture = ExtResource("3_bust")
+stretch_mode = 2
+
+[node name="CallBell" type="Button" parent="BoothArea"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 290.0
+offset_right = 150.0
+offset_bottom = 322.0
+text = "다음 분 (종)"
+
 [node name="StatusBar" type="Panel" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 180.0
 offset_right = 640.0
-offset_bottom = 36.0
+offset_bottom = 24.0
 theme_override_styles/panel = SubResource("status_box")
 
-[node name="PhaseTitle" type="Label" parent="StatusBar"]
+[node name="IconRow" type="HBoxContainer" parent="StatusBar"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 6.0
-offset_top = 2.0
+offset_top = 4.0
 offset_right = 454.0
-offset_bottom = 18.0
-theme_override_fonts/font = ExtResource("2_bold")
-text = "1일차 · 312년 4월 10일 · 오전 접수 심사"
+offset_bottom = 20.0
+theme_override_constants/separation = 4
 
-[node name="Numbers" type="HBoxContainer" parent="StatusBar"]
-layout_mode = 0
-offset_left = 6.0
-offset_top = 18.0
-offset_right = 454.0
-offset_bottom = 34.0
-theme_override_constants/separation = 12
-
-[node name="SlotsLabel" type="Label" parent="StatusBar/Numbers"]
+[node name="QueueIcons" type="HBoxContainer" parent="StatusBar/IconRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "인력 슬롯 0/0"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="CounterLabel" type="Label" parent="StatusBar/Numbers"]
+[node name="IconDivider" type="ColorRect" parent="StatusBar/IconRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(1, 16)
+color = Color(0.4, 0.4, 0.44, 1)
+
+[node name="SlotIcons" type="HBoxContainer" parent="StatusBar/IconRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "카운터 0"
-
-[node name="VisitorsLabel" type="Label" parent="StatusBar/Numbers"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "찾아온 일꾼 0명"
-
-[node name="ReputationLabel" type="Label" parent="StatusBar/Numbers"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "평판 0"
+theme_override_constants/separation = 4
 
 [node name="DeskArea" type="Panel" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 180.0
-offset_top = 36.0
+offset_top = 24.0
 offset_right = 640.0
 offset_bottom = 336.0
 theme_override_styles/panel = SubResource("desk_box")
@@ -118,11 +134,62 @@ theme_override_styles/panel = SubResource("desk_box")
 [node name="DeskTag" type="Label" parent="DeskArea"]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 4.0
+offset_top = 290.0
 offset_right = 454.0
-offset_bottom = 20.0
+offset_bottom = 306.0
 modulate = Color(1, 1, 1, 0.4)
 text = "책상 (임시): 서류 · 구인 신청서 · 수첩"
+
+[node name="DateCalendar" type="Panel" parent="DeskArea"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 70.0
+offset_bottom = 76.0
+theme_override_styles/panel = SubResource("calendar_box")
+
+[node name="CalendarYear" type="Label" parent="DeskArea/DateCalendar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 6.0
+offset_right = 64.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
+text = "312년"
+horizontal_alignment = 1
+
+[node name="CalendarMonth" type="Label" parent="DeskArea/DateCalendar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 22.0
+offset_right = 64.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
+text = "4월"
+horizontal_alignment = 1
+
+[node name="CalendarDay" type="Label" parent="DeskArea/DateCalendar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 38.0
+offset_right = 64.0
+offset_bottom = 66.0
+theme_override_colors/font_color = Color(0.72, 0.3, 0.3, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 24
+text = "10일"
+horizontal_alignment = 1
+
+[node name="CounterIcons" type="HBoxContainer" parent="DeskArea"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 334.0
+offset_top = 6.0
+offset_right = 454.0
+offset_bottom = 22.0
+theme_override_constants/separation = 2
+alignment = 2
 
 [node name="FeedbackBar" type="Panel" parent="."]
 unique_name_in_owner = true

@@ -175,8 +175,14 @@ static func reasons() -> PackedStringArray:
 ## balance.csv.
 static func date_text(game_day: int) -> String:
 	_ensure_loaded()
-	var d := calendar_date(game_day, _balance)
+	var d := date_parts(game_day)
 	return "%d년 %d월 %d일" % [d["year"], d["month"], d["day"]]
+
+
+## {"year", "month", "day"} for a game day, with the calendar in balance.csv.
+static func date_parts(game_day: int) -> Dictionary:
+	_ensure_loaded()
+	return calendar_date(game_day, _balance)
 
 
 ## {"year", "month", "day"} for a game day, with every month `days_per_month` long.

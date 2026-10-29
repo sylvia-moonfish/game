@@ -1,9 +1,9 @@
 extends "res://tests/ui/_ui_suite.gd"
-## The day screen during the morning intake: the B1 layout (placeholder areas) and the numbers
-## in the status bar.
+## The day screen during the morning intake: the layout, the icon row (waiting workers and
+## slots), the bell, the called worker, the calendar and the approval counter.
 
-const LABELS := ["PhaseTitle", "SlotsLabel", "CounterLabel", "VisitorsLabel", "ReputationLabel", "FeedbackLine"]
 const GAMEPLAY := preload("res://scenes/gameplay.gd")
+const ITEMS := ["WorkerPortrait", "CallBell", "DateCalendar", "CounterIcons", "IconRow", "FeedbackLine"]
 
 
 func _open() -> void:
@@ -12,36 +12,75 @@ func _open() -> void:
 	await frames(2)
 
 
+func _icons(box_name: String) -> Array:
+	var box := node(box_name)
+	return box.get_children() if box else []
+
+
+func _filled(icons: Array) -> int:
+	return icons.filter(func(i): return i.get_meta("filled", false)).size()
+
+
 func _text(node_name: String) -> String:
 	var l := node(node_name) as Label
-	check(l != null and l.is_visible_in_tree(), "%s missing or hidden" % node_name)
 	return l.text if l else ""
 
 
-func test_new_game_shows_day_one_numbers() -> void:
+func test_morning_shows_everyone_waiting() -> void:
 	await _open()
 	var s := Game.state
-	check_eq(_text("PhaseTitle"), "1일차 · %s · 오전 접수 심사" % GameData.date_text(1), "title")
-	check_eq(_text("SlotsLabel"), "인력 슬롯 0/%d" % s.slots, "slots")
-	check_eq(_text("CounterLabel"), "카운터 %d" % s.counter, "counter")
-	check_eq(_text("VisitorsLabel"), "찾아온 일꾼 %d명" % s.visitors, "visitors")
-	check_eq(_text("ReputationLabel"), "평판 %d" % s.reputation, "reputation")
+	check_eq(_icons("QueueIcons").size(), s.visitors, "one icon per waiting worker")
+	check_eq(_icons("SlotIcons").size(), s.slots, "one icon per slot")
+	check_eq(_filled(_icons("SlotIcons")), 0, "no slot filled yet")
+	check_eq(_icons("CounterIcons").size(), s.counter, "one icon per approval left")
+	check_eq((node("WorkerPortrait") as Control).visible, false, "nobody at the counter")
+	check_eq((node("CallBell") as Button).disabled, false, "bell ready")
+	var d := GameData.date_parts(1)
+	check_eq([_text("CalendarYear"), _text("CalendarMonth"), _text("CalendarDay")], ["%d년" % d["year"], "%d월" % d["month"], "%d일" % d["day"]], "calendar")
 
 
-func test_labels_follow_state() -> void:
+func test_bell_calls_the_next_worker() -> void:
 	await _open()
-	Game.state.day = 4
-	Game.state.counter = 2
-	Game.state.hired = [{}, {}]
-	Game.state_changed.emit()
+	await click("CallBell")
 	await frames(1)
-	check_eq(_text("PhaseTitle"), "4일차 · %s · 오전 접수 심사" % GameData.date_text(4), "title")
-	check_eq(_text("CounterLabel"), "카운터 2", "counter")
-	check_eq(_text("SlotsLabel"), "인력 슬롯 2/%d" % Game.state.slots, "slots filled")
+	var s := Game.state
+	check_eq(s.called, true, "called")
+	check_eq((node("WorkerPortrait") as Control).visible, true, "worker at the counter")
+	check_eq((node("CallBell") as Button).disabled, true, "bell off while someone is at the counter")
+	var before := state_json(s)
+	await click("CallBell")
+	await frames(1)
+	check_eq(state_json(Game.state), before, "a disabled bell does nothing")
+	var first: Panel = _icons("QueueIcons")[0]
+	var second: Panel = _icons("QueueIcons")[1]
+	check(first.get_theme_stylebox("panel").bg_color != second.get_theme_stylebox("panel").bg_color, "the called worker's icon is lit")
+
+
+func test_icons_follow_judging() -> void:
+	await _open()
+	var s := Game.state
+	var visitors := s.visitors
+	var counter := s.counter
+	await click("CallBell")
+	Game.do_action("stamp", {"verdict": "approve"})
+	Game.do_action("hand_over")
+	await frames(1)
+	check_eq(_icons("QueueIcons").size(), visitors - 1, "one fewer waiting")
+	check_eq(_icons("CounterIcons").size(), counter - 1, "one approval used")
+	check_eq(_filled(_icons("SlotIcons")), s.hired.size(), "slots filled match the hired")
+	check_eq((node("WorkerPortrait") as Control).visible, false, "counter empty again")
+	check_eq((node("CallBell") as Button).disabled, false, "bell ready again")
+
+
+func test_intake_over_turns_the_bell_off() -> void:
+	await _open()
 	Game.state.phase = "intake_over"
+	Game.state.queue = []
 	Game.state_changed.emit()
 	await frames(1)
-	check(_text("PhaseTitle").ends_with("오전 심사 끝"), "title after the intake")
+	check_eq((node("CallBell") as Button).disabled, true, "bell")
+	check_eq(_icons("QueueIcons").size(), 0, "nobody waiting")
+	check_eq(_text("FeedbackLine"), "(임시) 오전 심사 끝", "end line")
 
 
 func test_areas_are_laid_out() -> void:
@@ -60,24 +99,34 @@ func test_areas_are_laid_out() -> void:
 	check_eq(total, 640.0 * 360.0, "the areas cover the whole screen")
 
 
-func test_text_fits_its_area() -> void:
+func test_items_fit_their_area_when_full() -> void:
 	await _open()
-	Game.state.day = 300
-	Game.state.reputation = -15
-	Game.state.visitors = 12
-	Game.state.phase = "intake_over"
+	var s := Game.state
+	s.day = 299
+	s.queue = []
+	for i in 14:
+		s.queue.append({"id": i, "documents": {}, "patience": 600, "answer": {"eligible": true, "reasons": []}})
+	s.visitors = 14
+	s.slots = 8
+	s.counter = 8
+	s.called = true
+	s.patience_left = 600
 	Game.state_changed.emit()
 	await frames(2)
-	var screen := Rect2(Vector2.ZERO, Vector2(640, 360))
-	for n in LABELS:
+	for n in ITEMS:
 		var c := node(n) as Control
-		if c:
-			check(screen.encloses(c.get_global_rect()), "%s is outside the screen: %s" % [n, c.get_global_rect()])
-			var parent := c.get_parent() as Control
-			while parent and not GAMEPLAY.AREAS.has(str(parent.name)):
-				parent = parent.get_parent() as Control
-			if parent:
-				check(parent.get_global_rect().encloses(c.get_global_rect()), "%s spills out of %s: %s" % [n, parent.name, c.get_global_rect()])
-			var l := c as Label
-			if l:
-				check(l.get_minimum_size().x <= l.size.x + 0.5, "%s text is cut off: needs %s, has %s" % [n, l.get_minimum_size().x, l.size.x])
+		check(c != null, "%s missing" % n)
+		if c == null:
+			continue
+		var parent := c.get_parent() as Control
+		while parent and not GAMEPLAY.AREAS.has(str(parent.name)):
+			parent = parent.get_parent() as Control
+		check(parent != null and parent.get_global_rect().encloses(c.get_global_rect()), "%s spills out of its area: %s" % [n, c.get_global_rect()])
+	var row := node("IconRow") as Control
+	for box in ["QueueIcons", "SlotIcons"]:
+		for icon in _icons(box):
+			check(row.get_global_rect().encloses(icon.get_global_rect()), "%s spills out of the icon row" % icon.name)
+	var calendar := node("DateCalendar") as Control
+	for n in ["CalendarYear", "CalendarMonth", "CalendarDay"]:
+		var l := node(n) as Label
+		check(l.get_minimum_size().x <= calendar.size.x, "%s '%s' is wider than the calendar" % [n, l.text])

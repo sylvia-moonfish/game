@@ -6,8 +6,8 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 **Built so far:**
 - **Main menu** (`scenes/main_menu.tscn`): New Game and Quit work. Continue and Settings are shown disabled.
-- **Morning intake screen** (`scenes/gameplay.tscn`, plan steps A1 and B1): New Game opens day 1's 오전 접수 심사. Layout 안 B with placeholder boxes: the booth (`BoothArea`, left), `StatusBar` (date, phase and numbers) and `DeskArea` on the right, `FeedbackBar` along the bottom. The rects are `AREAS` in `scenes/gameplay.gd`. The plan and the user's decisions are in `docs/plans/01-오전-접수-심사-프로토타입.md`.
-- **Art:** the user generates images with their own tool. Build with placeholder boxes first, then hand the user an image-generation prompt for each asset (exact pixel size, transparency, shared style).
+- **Morning intake screen** (`scenes/gameplay.tscn`, plan steps A1, B1, B2): New Game opens day 1's 오전 접수 심사. Layout 안 B with placeholder boxes: the booth (`BoothArea`, left: the called worker `WorkerPortrait` and the bell `CallBell`), the icon row (`StatusBar`: waiting workers left, slots right) and `DeskArea` (calendar `DateCalendar`, approval `CounterIcons`) on the right, `FeedbackBar` along the bottom. No numbers on screen; reputation is hidden. The rects are `AREAS` in `scenes/gameplay.gd`. The plan and the user's decisions are in `docs/plans/01-오전-접수-심사-프로토타입.md`.
+- **Art:** the user generates images with their own tool. Build with placeholder boxes first, then hand the user an image-generation prompt for each asset (exact pixel size, transparency, shared style). Prompts, the style and the list of AI-generated assets (for Steam's disclosure) live in `docs/art/prompts.md`.
 - **Tuning data** (`data/*.csv`, decided by the user): numbers the user tweaks by hand live in CSV files, not in code. See "Tuning data" below.
 
 - **Engine:** Godot 4.7.x, the standard build (not .NET). Typed GDScript only. Use Godot 4 APIs, never Godot 3 ones (`await` not `yield`, `FileAccess` not `File`, and so on).

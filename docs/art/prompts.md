@@ -1,0 +1,78 @@
+# 이미지 에셋 프롬프트
+
+작가님이 다른 도구로 이미지를 만들고, Claude가 받아서 게임에 넣는다.
+
+**진행 순서**
+1. 화면은 먼저 임시 상자로 만든다.
+2. 상자마다 아래에 프롬프트를 적는다.
+3. 작가님이 생성한 이미지를 보내 주시면, Claude가 크기, 픽셀 격자, 색을 다듬어 `assets/art/`에 넣는다.
+4. 다듬어도 안 되는 문제가 있으면 수정 프롬프트를 이 문서에 덧붙인다.
+
+## 공통 스타일
+
+작가님이 보내 주신 참고 그림(해파리 모습의 여성, 10/28)이 기준이다.
+- 파스텔 톤의 애니메이션풍 픽셀아트
+- 검정이 아닌 색 있는 외곽선
+- 2–3단계의 평면 음영
+- 큰 픽셀 블록
+
+모든 프롬프트 끝에 아래 문장을 붙인다.
+
+> Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+**크기 규칙**
+- 게임 화면은 640×360이다.
+- 아래의 "게임 속 크기"는 게임 픽셀 기준이다.
+- 생성은 그 크기의 4배 정도로 하고, 한 게임 픽셀이 4×4 블록이 되게 그려 달라고 한다. Claude가 1/4로 줄여 격자에 맞춘다.
+- 도구가 투명 배경을 못 만들면 단색 배경(예: 순수한 초록 #00FF00)으로 만든다. 배경은 Claude가 뺀다.
+
+## B2: 창구, 일력, 종
+
+### 1. 창구의 일꾼 (상반신)
+- **파일:** `assets/art/workers/human_bust.png`
+- **게임 속 크기:** 160×190
+- **생성 크기:** 640×760
+- **배경:** 투명
+- **용도:** 창구에서 플레이어를 마주 보는 일꾼. 가슴 위만 보인다.
+  - 지금은 공용 일꾼(인간) 한 명만 만든다.
+  - 스타일이 정해지면 종족별로 늘리고, 참을성 단계 표정(보통, 초조, 화남)도 따로 만든다(B8).
+
+> Pixel art bust portrait of a fantasy job seeker standing at an office counter window, facing the viewer, visible from the chest up, a young adult human laborer in simple, slightly worn travel clothes (linen shirt, cloth vest, small satchel strap across the chest), neutral polite expression, hands not visible, 160x190 game pixels drawn as 4x4 pixel blocks (640x760 image), head near the top third, shoulders reaching the bottom edge. Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+### 2. 일력 (책상 위 달력 종이)
+- **파일:** `assets/art/desk/calendar.png`
+- **게임 속 크기:** 64×70
+- **생성 크기:** 256×280
+- **배경:** 투명
+- **용도:** 하루에 한 장씩 뜯는 달력 묶음.
+  - 날짜 글자(연, 월, 일)는 게임이 위에 쓰므로, 종이는 비워 둔다.
+  - 글자가 들어갈 가운데는 밝고 무늬 없이 둔다.
+
+> Pixel art of a small tear-off daily calendar pad lying on a wooden desk, seen from the front, a thick stack of cream-colored paper sheets bound at the top with a dusty red cloth strip and two small brass rings, the top sheet completely blank and plain (no numbers, no text, no lines), a few sheet edges visible at the bottom, 64x70 game pixels drawn as 4x4 pixel blocks (256x280 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+### 3. 종 (다음 분 부르기)
+- **파일:** `assets/art/booth/bell.png`
+- **게임 속 크기:** 32×32
+- **생성 크기:** 128×128
+- **배경:** 투명
+- **용도:** 누르면 다음 일꾼을 부르는 탁상 종이다.
+  - 일꾼이 창구에 있는 동안에는 게임이 흐리게 표시하므로, 그림은 한 장이면 된다.
+
+> Pixel art of a brass desk service bell (round dome bell with a small plunger on top, on a dark wooden base), seen slightly from above, warm golden brass with soft pastel highlights, 32x32 game pixels drawn as 4x4 pixel blocks (128x128 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+### 4. 작은 아이콘 (Claude가 직접 그리기 추천)
+- 해당 아이콘:
+  - 대기 일꾼 14×16
+  - 인력 슬롯 14×16 (빈 칸과 채운 칸)
+  - 승인 확인 카운터 12×16
+- 아이콘이 너무 작아서 생성 도구로는 형태가 잘 나오지 않는다. 그래서 Claude가 위 그림들의 팔레트를 뽑아 한 픽셀씩 직접 그리는 쪽을 추천한다.
+- 생성 도구로 만들고 싶으시면 아래 프롬프트를 쓴다. 각각 따로 만든다.
+
+> Pixel art icon set on a transparent background, each icon 16x16 game pixels drawn as 8x8 pixel blocks (128x128 image per icon), very simple readable silhouettes: (a) a small person silhouette, head and shoulders, soft blue; (b) an empty dashed picture-frame slot, soft green outline only; (c) the same slot filled with a small person silhouette, soft green; (d) a small cream-colored approval ticket with a red seal mark. Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), crisp hard-edged pixels, no anti-aliasing, no text.
+
+## AI 생성 에셋 목록 (Steam 신고용)
+Steam은 출시할 때 AI로 생성한 콘텐츠를 신고하게 되어 있다. 게임에 넣은 생성 이미지는 여기에 적는다.
+
+| 파일 | 만든 날 | 도구 | 비고 |
+|---|---|---|---|
+| `assets/art/workers/human_bust.png` | 10/28 | 작가님의 생성 도구 | 작가님이 160×190으로 줄이고 직접 보정. 16색, 투명 배경. 모든 일꾼이 같이 쓰는 임시 상반신. |
