@@ -50,6 +50,11 @@ func act_hand_over(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.hand_over(s)
 
 
+## Closes the 하루 끝 알림 and opens the next day's morning intake.
+func act_next_day(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.next_day(s)
+
+
 ## {"ticks": n}: let n ticks pass (Sim.TICKS_PER_SECOND a second).
 func act_wait(s: GameState, args: Dictionary) -> Dictionary:
 	var ticks := int(args.get("ticks", 1))

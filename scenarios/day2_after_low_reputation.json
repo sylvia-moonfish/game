@@ -1,0 +1,18 @@
+{
+	"format": 7,
+	"meta": {
+		"name": "Day 2 after low reputation",
+		"description": "Day 1 ends at reputation -15 (with one approval left, the first worker is approved). The day had no wrong denials, so it recovers to -14, and day 2 opens with 2 fewer qualified workers."
+	},
+	"seed": 1,
+	"state": {
+		"counter": 1,
+		"reputation": -15
+	},
+	"actions": [
+		{"type": "call_next"},
+		{"type": "stamp", "args": {"verdict": "approve"}},
+		{"type": "hand_over"},
+		{"type": "next_day"}
+	]
+}

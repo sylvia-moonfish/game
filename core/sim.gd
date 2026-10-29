@@ -58,6 +58,17 @@ static func start_day(s: GameState) -> void:
 	check_intake_end(s)
 
 
+## Moves on from the 하루 끝 알림 (phase "intake_over") to the next day's morning intake.
+## Days never run out; days past the last row of days.csv use that row. The day's records
+## (verdicts, hired) are not kept.
+static func next_day(s: GameState) -> Dictionary:
+	if s.phase != "intake_over":
+		return fail("The day is not over yet; finish the morning intake first.")
+	s.day += 1
+	start_day(s)
+	return ok({"day": s.day, "visitors": s.visitors, "phase": s.phase})
+
+
 ## Lets `ticks` pass. Only the called worker's patience runs down; when it runs out, they leave.
 static func advance(s: GameState, ticks: int) -> void:
 	for _i in ticks:

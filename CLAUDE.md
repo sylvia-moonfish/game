@@ -54,6 +54,7 @@ python tools/gd.py cmd tree                     # scene tree with rects, text an
 python tools/gd.py cmd click node=NewGameButton
 python tools/gd.py cmd reload_data              # reread data/*.csv, restart today (F5 in a debug build)
 python tools/gd.py act wait ticks=5
+python tools/gd.py act next_day                 # after the intake is over: open the next morning
 python tools/gd.py cmd screenshot scale=2       # prints SCREENSHOT <path>; open it with Read
 python tools/gd.py cmd save path=scenarios/my_case.json name="My case"
 python tools/gd.py stop
