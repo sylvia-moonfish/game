@@ -41,6 +41,7 @@ static func start_day(s: GameState) -> void:
 	var unqualified: int = counts["unqualified"]
 	var qualified := maxi(0, counts["visitors"] - unqualified - lost_visitors(s.reputation))
 	s.phase = "intake"
+	s.reputation_at_start = s.reputation
 	s.slots = row["slots"]
 	s.counter = row["counter"]
 	s.visitors = qualified + unqualified
@@ -216,6 +217,47 @@ static func lost_visitors(reputation: int) -> int:
 		return 0
 	@warning_ignore("integer_division")
 	return below / GameData.balance("reputation_per_lost_visitor")
+
+
+## What the 하루 끝 알림 shows, as data (a temporary form; the screen is B10):
+##   {"day", "hired", "reputation_before", "reputation_after",
+##    "wrong_denials": [{"id", "name",
+##      "kind",        "wrong_reason", "no_reason" (사유 없음) or "left" (참지 못하고 떠남)
+##      "reason",      the reason the player picked, "" if none
+##      "eligible",    true if the worker was qualified
+##      "reasons"}]}   the worker's real problems; empty when eligible
+static func day_report(s: GameState) -> Dictionary:
+	var wrong: Array = []
+	for v in s.verdicts:
+		if v["outcome"] not in ["wrong_denial", "left"]:
+			continue
+		var w: Dictionary = v["worker"]
+		var kind := "left" if v["outcome"] == "left" else ("no_reason" if v["reason"] == "" else "wrong_reason")
+		wrong.append({
+			"id": w["id"],
+			"name": worker_name(w),
+			"kind": kind,
+			"reason": "" if kind == "left" else v["reason"],
+			"eligible": w["answer"]["eligible"],
+			"reasons": Array(w["answer"]["reasons"]).duplicate(),
+		})
+	return {
+		"day": s.day,
+		"hired": s.hired.size(),
+		"reputation_before": s.reputation_at_start,
+		"reputation_after": s.reputation,
+		"wrong_denials": wrong,
+	}
+
+
+## The name a worker gave: the application's, else the ID card's, else "#id" when both
+## documents are missing.
+static func worker_name(w: Dictionary) -> String:
+	for doc_id in ["application", "id_card"]:
+		var doc: Dictionary = w["documents"].get(doc_id, {})
+		if doc.get("name", "") != "":
+			return doc["name"]
+	return "#%d" % w["id"]
 
 
 ## The 판정 결과 for a worker given a stamp and a reason ("" is 사유 없음):

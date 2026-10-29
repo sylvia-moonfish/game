@@ -2,7 +2,7 @@ class_name Snapshot
 extends RefCounted
 ## Snapshot, scenario and replay files all share one JSON format:
 ##   {
-##     "format": 6,
+##     "format": 7,
 ##     "meta": {"name": "...", "description": "..."},
 ##     "seed": 5,           optional: the new-game seed to start from (default 1)
 ##     "state": {...},      optional: GameState fields that replace the fresh game's values
@@ -48,6 +48,10 @@ static func base_state(snap: Dictionary) -> Dictionary:
 		if typeof(snap["state"]) != TYPE_DICTIONARY:
 			return Sim.fail("\"state\" must be an object.")
 		warnings = s.apply_dict(snap["state"])
+		# Format 7 added reputation_at_start. Older saves, and scenarios that only set the
+		# reputation, start the day with the reputation they give.
+		if snap["state"].has("reputation") and not snap["state"].has("reputation_at_start"):
+			s.reputation_at_start = s.reputation
 	return Sim.ok({"state": s, "warnings": warnings})
 
 
