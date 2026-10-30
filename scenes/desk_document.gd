@@ -7,6 +7,8 @@ extends Panel
 signal dropped(doc: String, center: Vector2i)
 ## Pressed and released without moving (less than CLICK_SLOP pixels).
 signal clicked(doc: String)
+## Held and moved; `cursor` is where the mouse is (global).
+signal dragged(doc: String, cursor: Vector2)
 
 const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)
@@ -36,6 +38,8 @@ var _dragging := false
 var _lifted := false
 var _grab := Vector2.ZERO
 var _pressed_at := Vector2.ZERO
+## Where the mouse let go (global), for whoever hears `dropped`.
+var released_at := Vector2.ZERO
 
 
 ## Fills in the title and fields of `doc` (a GameData.documents() entry) from `values`.
@@ -236,6 +240,7 @@ func _gui_input(event: InputEvent) -> void:
 				move_to_front()
 		elif _dragging:
 			_dragging = false
+			released_at = button.global_position
 			dropped.emit(doc_id, center())
 			if button.global_position.distance_to(_pressed_at) < CLICK_SLOP:
 				clicked.emit(doc_id)
@@ -247,6 +252,7 @@ func _gui_input(event: InputEvent) -> void:
 			move_to_front()
 		position = _keep_on_desk(position + motion.position - _grab)
 		accept_event()
+		dragged.emit(doc_id, motion.global_position)
 
 
 ## `top_left` moved just enough to leave Sim.KEEP_ON_DESK pixels of the document on the

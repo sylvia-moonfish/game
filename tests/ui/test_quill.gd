@@ -64,7 +64,8 @@ func test_finding_a_name_mismatch() -> void:
 	await click("StampDeny")
 	check(node("HeldQuill") == null, "picking up a stamp puts the quill back")
 	await click([DESK_ORIGIN.x + 200, DESK_ORIGIN.y + 80 + Sim.STAMP_BOX.get_center().y])
-	await click("HandOverButton")
+	await drag(_line("application", "Title"), [90, 150])
+	await frames(1)
 	check_eq(Game.state.verdicts[-1]["outcome"], "correct_denial", "denied with the evidence")
 
 

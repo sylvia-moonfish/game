@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 15
+const FORMAT := 16
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -28,7 +28,9 @@ var findings: Array = [] ## Rules the player has shown broken with the quill (ì¦
 ## as rule ids, in the order found. A denial needs one; the first gives its reason.
 var reply: String = "" ## The called worker's answer to a document request, for the screen until the next
 ## call: "", "provided" (handed over what they forgot), "sent_away" (had none; sent away) or
-## "all_there" (nothing was missing).
+## "all_there" (nothing was missing). After handing over: "approved_ok", "approved_wrong" (the
+## officer's answers) or "denied" (the worker's). It stays until the next call.
+var reply_reasons: Array = [] ## With "approved_wrong": the worker's real problems, as reason ids.
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
 ## centre in desk pixels (Sim.DESK_SIZE; it may be off the desk, see Sim.KEEP_ON_DESK). The called worker's documents, plus the notebook
 ## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.

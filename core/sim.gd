@@ -69,6 +69,8 @@ static func start_day(s: GameState) -> void:
 	s.queue = WorkerGen.make_queue(s, s.visitors, unqualified)
 	s.called = false
 	s.patience_left = 0
+	s.reply = ""
+	s.reply_reasons = []
 	_clear_judgement(s)
 	_clear_documents(s)
 	s.hired = []
@@ -112,6 +114,7 @@ static func call_next(s: GameState) -> Dictionary:
 	s.called = true
 	s.patience_left = int(s.queue[0]["patience"])
 	s.reply = ""
+	s.reply_reasons = []
 	pile_documents(s)
 	return ok({"id": s.queue[0]["id"]})
 
@@ -359,15 +362,20 @@ static func finding_reason(s: GameState) -> String:
 	return ""
 
 
-## Hands the stamped application to the NPC: the judgement is final and graded (판정 결과).
-## Returns ok({"outcome", "reasons"}); "reasons" are the real problems, which the NPC tells
-## the player right away after a wrong approval.
-static func hand_over(s: GameState) -> Dictionary:
+## Hands the stamped application over: an approved one to the officer (담당자), a denied one
+## back to the worker. `to` is "officer" or "worker"; left out, it follows the stamp. The
+## judgement is final and graded (판정 결과), and the worker's other documents go back with
+## them. Returns ok({"outcome", "reasons"}); "reasons" are the real problems, which the officer
+## tells the player right away after a wrong approval.
+static func hand_over(s: GameState, to: String = "") -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
 	if s.stamp == "":
 		return fail("Stamp the application before handing it over.")
+	var due := "officer" if s.stamp == "approve" else "worker"
+	if to != "" and to != due:
+		return fail("An application stamped '%s' goes to the %s, not the %s." % [s.stamp, due, to])
 	var w: Dictionary = s.queue.pop_front()
 	var reason := finding_reason(s) if s.stamp == "deny" else ""
 	var outcome := grade(w, s.stamp, reason)
@@ -380,6 +388,8 @@ static func hand_over(s: GameState) -> Dictionary:
 	if outcome == "wrong_denial":
 		change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
+	s.reply = {"correct_approval": "approved_ok", "wrong_approval": "approved_wrong"}.get(outcome, "denied")
+	s.reply_reasons = w["answer"]["reasons"].duplicate() if outcome == "wrong_approval" else []
 	return ok({"outcome": outcome, "reasons": w["answer"]["reasons"].duplicate(), "phase": s.phase})
 
 
@@ -538,5 +548,6 @@ static func _next_worker(s: GameState) -> void:
 	_clear_documents(s)
 	s.patience_left = 0
 	s.reply = ""
+	s.reply_reasons = []
 	_clear_judgement(s)
 	check_intake_end(s)

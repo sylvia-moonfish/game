@@ -98,7 +98,7 @@ static func missing_ids(s: GameState) -> PackedStringArray:
 	for id in s.findings:
 		if not GameData.rules().any(func(r): return r["id"] == id):
 			note.call("rules.csv", id)
-	for r in s.verdicts.map(func(v): return v["reason"]):
+	for r in s.reply_reasons + s.verdicts.map(func(v): return v["reason"]):
 		if r != "" and r not in reasons:
 			note.call("reasons.csv", r)
 	return missing

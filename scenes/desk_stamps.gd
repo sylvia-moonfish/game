@@ -1,11 +1,10 @@
 extends Control
-## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps and a
-## temporary hand-over button below (B6 replaces it with handing the documents back). The
+## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps. The
 ## quill (점검 깃펜) for pointing out evidence sits under the stamps.
 ##
 ## Clicking a stamp or the quill picks it up (the desk, scenes/gameplay.gd, carries it on the
 ## cursor: a stamp stamps the application where the player clicks, the quill points at two
-## spots). Handing over is an action.
+## spots).
 ## Placeholder boxes until there is art.
 
 ## The player picked up a stamp: "approve" or "deny".
@@ -54,24 +53,14 @@ func _ready() -> void:
 	quill.pressed.connect(func(): quill_picked.emit())
 	add_child(quill)
 
-	var hand_over := Button.new()
-	hand_over.name = "HandOverButton"
-	hand_over.text = "desk.hand_over"
-	hand_over.focus_mode = Control.FOCUS_NONE
-	hand_over.position = Vector2(0, tray.size.y + GAP * 2 + 20)
-	hand_over.pressed.connect(func(): Game.do_action("hand_over"))
-	add_child(hand_over)
 
-
-## Shows what `s` says: stamps usable while a worker is at the counter, handing over once
-## there is a verdict.
+## Shows what `s` says: the tools are usable while a worker is at the counter.
 func refresh(s: GameState) -> void:
 	var judging := s.phase == "intake" and s.called
 	for verdict in ["approve", "deny"]:
 		var b := get_node("Stamp" + verdict.capitalize()) as Button
 		b.disabled = not judging
 		b.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == verdict else 1.0))
-	(get_node("HandOverButton") as Button).disabled = not judging or s.stamp == ""
 	var quill := get_node("QuillButton") as Button
 	quill.disabled = not judging
 	quill.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == "quill" else 1.0))

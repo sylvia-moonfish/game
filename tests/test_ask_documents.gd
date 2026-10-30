@@ -41,7 +41,7 @@ func test_a_forgetful_worker_hands_it_over() -> void:
 	if not w["answer"]["eligible"]:
 		point_out_reason(s, w["answer"]["reasons"][0])
 	check(act(s, "hand_over")["outcome"].begins_with("correct"), "judged right after asking")
-	check_eq(s.reply, "", "the reply goes with the worker")
+	check(s.reply not in ["", "provided"], "the worker's reply gives way to the answer to the hand-over")
 
 
 func test_approving_without_asking_is_wrong() -> void:

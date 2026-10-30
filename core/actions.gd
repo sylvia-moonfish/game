@@ -82,9 +82,10 @@ func act_close_notebook(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.close_notebook(s)
 
 
-## Hands the stamped application over; the judgement is final.
-func act_hand_over(s: GameState, _args: Dictionary) -> Dictionary:
-	return Sim.hand_over(s)
+## {"to": "officer" | "worker"}: hands the stamped application over; see Sim.hand_over. Left
+## out, it goes where the stamp says.
+func act_hand_over(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.hand_over(s, str(args.get("to", "")))
 
 
 ## Closes the 하루 끝 알림 and opens the next day's morning intake.

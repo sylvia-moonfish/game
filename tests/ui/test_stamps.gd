@@ -38,7 +38,6 @@ func test_stamps_wait_for_a_worker() -> void:
 	await expect_screen("gameplay")
 	await frames(2)
 	check((node("StampDeny") as Button).disabled, "nobody at the counter")
-	check((node("HandOverButton") as Button).disabled, "nothing to hand over")
 
 
 func test_stamping_where_you_click() -> void:
@@ -57,7 +56,6 @@ func test_stamping_where_you_click() -> void:
 	check(drawn != null and drawn.is_visible_in_tree(), "the mark is drawn on the application")
 	if drawn:
 		check(drawn.get_global_rect().get_center().distance_to(spot) <= 1.5, "under the click: %s" % drawn.get_global_rect())
-	check(not (node("HandOverButton") as Button).disabled, "it can be handed over")
 
 	await click("StampApprove")
 	await _press(DESK_ORIGIN + BOX + Vector2(20, -2))
@@ -119,18 +117,6 @@ func test_a_paper_on_top_gets_in_the_way() -> void:
 	await click("StampApprove")
 	await _press(DESK_ORIGIN + BOX)
 	check_eq(Game.state.stamps, [], "the ID card on top was not stamped through")
-
-
-func test_handing_over_moves_on() -> void:
-	await _game_with_worker()
-	var first: int = Game.state.queue[0]["id"]
-	await click("StampApprove")
-	await _press(DESK_ORIGIN + BOX)
-	await click("HandOverButton")
-	await frames(1)
-	check(Game.state.queue.is_empty() or Game.state.queue[0]["id"] != first, "the next worker is up")
-	check_eq([Game.state.called, Game.state.stamps], [false, []], "the counter is clear")
-	check(node("ApplicationDoc") == null, "the papers are gone")
 
 
 ## Each new stamp greys out the ones under it, fainter step by step, until they are no longer

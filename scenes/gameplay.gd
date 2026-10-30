@@ -36,6 +36,15 @@ const LANDING_SCALE := 0.45
 const FLASH_TIME := 1.2
 ## Each step of the quill's shake (a wrong pick, or a click on no spot), in seconds.
 const SHAKE_STEP := 0.05
+## The officer (담당자), who takes approved applications, reaches in from the desk's right edge,
+## below the stamp tray. In desk pixels: where the arm can be seen, which is also where holding
+## an approved application brings it out; the arm's size; and how near the hand a held
+## application's centre must come to snap onto it. Placeholder boxes until there is art.
+const OFFICER_SLOT := Rect2(300, 196, 160, 112)
+const OFFICER_ARM := Vector2(130, 40)
+const OFFICER_HAND_WIDTH := 44.0
+const OFFICER_SNAP := 60.0
+const ARM_TIME := 0.15
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
 
@@ -64,6 +73,12 @@ var _held_stamp := ""
 var _held_face: Panel
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
+## The officer's arm, its tween, and whether the held application has snapped onto the hand.
+## Only on screen; being taken is the hand_over action.
+var _arm: Panel
+var _arm_tween: Tween
+var _arm_out := false
+var _snapped := false
 ## The quill (점검 깃펜) is in hand: the player points at two spots to show a rule broken.
 ## Only on screen; a pair pointed at is the point_out action.
 var _quill_held := false
@@ -86,6 +101,7 @@ func _ready() -> void:
 	_desk_docs.get_parent().add_child(_stamps)
 	_stamps.stamp_picked.connect(_pick_stamp)
 	_stamps.quill_picked.connect(_pick_quill)
+	_build_officer()
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -126,13 +142,7 @@ func _refresh() -> void:
 	_year.text = Locale.text("calendar.year", {"year": d["year"]})
 	_month.text = Locale.text("calendar.month", {"month": d["month"]})
 	_day.text = str(d["day"])
-	# The worker's reply to a document request stays until the next call (placeholder lines).
-	if s.phase != "intake":
-		_feedback.text = Locale.text("feedback.intake_over")
-	elif s.reply != "":
-		_feedback.text = Locale.text("reply." + s.reply)
-	else:
-		_feedback.text = Locale.text("feedback.placeholder")
+	_feedback.text = _feedback_text(s)
 	_refresh_desk(s)
 	_stamps.refresh(s)
 	var application := _desk_node(GameData.STAMPED_DOCUMENT)
@@ -142,6 +152,7 @@ func _refresh() -> void:
 	if not (s.phase == "intake" and s.called):
 		_put_down_stamp()
 		_put_down_quill()
+		_hide_arm()
 
 
 ## The language changed: scene labels translate themselves, but text built here, on the
@@ -236,6 +247,7 @@ func _build_documents(s: GameState) -> void:
 		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
 		_desk_docs.add_child(node)
 		node.dropped.connect(_on_document_dropped)
+		node.dragged.connect(_on_document_dragged)
 	_place_all(s)
 
 
@@ -262,8 +274,135 @@ func _on_notebook_clicked(_doc: String) -> void:
 		Game.do_action("open_notebook")
 
 
+## Let go: an approved application on the officer's hand is taken; a denied one over the booth
+## goes back to the worker. (Deferred: the papers are rebuilt, and this one is still handling
+## its input.) An application with any other stamp over the booth shakes and stays on the desk.
 func _on_document_dropped(doc: String, center: Vector2i) -> void:
+	var node := _desk_node(doc)
+	if doc == GameData.STAMPED_DOCUMENT:
+		if _snapped:
+			_snapped = false
+			_take_application.call_deferred()
+			return
+		_hide_arm()
+		if _booth().get_global_rect().has_point(node.released_at):
+			if Game.state.stamp == "deny":
+				Game.do_action.call_deferred("hand_over", {"to": "worker"})
+				return
+			_shake(node, node.size / 2)
 	Game.do_action("move_document", {"doc": doc, "x": center.x, "y": center.y})
+
+
+func _booth() -> Control:
+	return _bell.get_parent() as Control
+
+
+## While an application stamped approve is held in the officer's corner, the arm is out, and
+## near the hand the paper snaps onto it.
+func _on_document_dragged(doc: String, cursor: Vector2) -> void:
+	if doc != GameData.STAMPED_DOCUMENT or Game.state.stamp != "approve":
+		return
+	var desk_origin := _desk_docs.get_global_rect().position
+	if not OFFICER_SLOT.has_point(cursor - desk_origin):
+		_snapped = false
+		_hide_arm()
+		return
+	_show_arm()
+	var paper := _desk_node(doc)
+	var hand := _hand_center()
+	_snapped = Vector2(paper.center()).distance_to(hand) <= OFFICER_SNAP
+	if _snapped:
+		paper.place(hand)
+
+
+## The middle of the officer's hand when the arm is out, in desk pixels.
+func _hand_center() -> Vector2:
+	return OFFICER_SLOT.position + Vector2(OFFICER_SLOT.size.x - OFFICER_ARM.x + OFFICER_HAND_WIDTH / 2, _arm_y() + OFFICER_ARM.y / 2)
+
+
+func _arm_y() -> float:
+	return (OFFICER_SLOT.size.y - OFFICER_ARM.y) / 2
+
+
+func _build_officer() -> void:
+	var slot := Control.new()
+	slot.name = "OfficerSlot"
+	slot.clip_contents = true
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.position = OFFICER_SLOT.position
+	slot.size = OFFICER_SLOT.size
+	_desk_docs.get_parent().add_child(slot)
+	_desk_docs.get_parent().move_child(slot, _desk_docs.get_index())
+	_arm = Panel.new()
+	_arm.name = "OfficerArm"
+	_arm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arm.size = OFFICER_ARM
+	_arm.position = Vector2(OFFICER_SLOT.size.x, _arm_y())
+	_arm.visible = false
+	slot.add_child(_arm)
+	var hand := Panel.new()
+	hand.name = "OfficerHand"
+	hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand.size = Vector2(OFFICER_HAND_WIDTH, OFFICER_ARM.y)
+	_arm.add_child(hand)
+	var word := Label.new()
+	word.text = "officer.arm"
+	word.position = Vector2(OFFICER_HAND_WIDTH + 4, 10)
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arm.add_child(word)
+
+
+func _slide_arm(x: float) -> Tween:
+	if _arm_tween:
+		_arm_tween.kill()
+	_arm_tween = create_tween()
+	_arm_tween.tween_property(_arm, "position:x", x, ARM_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	return _arm_tween
+
+
+func _show_arm() -> void:
+	if _arm_out:
+		return
+	_arm_out = true
+	_arm.visible = true
+	_slide_arm(OFFICER_SLOT.size.x - OFFICER_ARM.x)
+
+
+func _hide_arm() -> void:
+	if not _arm_out:
+		return
+	_arm_out = false
+	_snapped = false
+	_slide_arm(OFFICER_SLOT.size.x).tween_callback(_arm.hide)
+
+
+## The officer takes the application: a paper in the hand leaves with the arm, as the verdict
+## is handed over.
+func _take_application() -> void:
+	var paper := Panel.new()
+	paper.name = "OfficerPaper"
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.add_theme_stylebox_override("panel", _desk_node(GameData.STAMPED_DOCUMENT).get_theme_stylebox("panel"))
+	paper.size = Vector2(Sim.APPLICATION_SIZE)
+	paper.position = Vector2(OFFICER_HAND_WIDTH / 2, OFFICER_ARM.y / 2) - paper.size / 2
+	_arm.add_child(paper)
+	Game.do_action("hand_over", {"to": "officer"})
+	_arm_out = false
+	_slide_arm(OFFICER_SLOT.size.x + paper.size.x).tween_callback(func():
+		_arm.hide()
+		_arm.position.x = OFFICER_SLOT.size.x
+		paper.queue_free())
+
+
+## The bottom line: the latest reply (placeholder lines), and that the morning is over.
+func _feedback_text(s: GameState) -> String:
+	var lines := PackedStringArray()
+	if s.reply != "":
+		var reasons := PackedStringArray(s.reply_reasons.map(func(r): return GameData.reason_name(r)))
+		lines.append(Locale.text("reply." + s.reply, {"reasons": ", ".join(reasons)}))
+	if s.phase != "intake":
+		lines.append(Locale.text("feedback.intake_over"))
+	return "  ".join(lines) if not lines.is_empty() else Locale.text("feedback.placeholder")
 
 
 ## The worker passes the pile down in the booth, then it lands on the desk. Only for show:
