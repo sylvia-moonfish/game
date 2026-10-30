@@ -1,0 +1,97 @@
+{
+  "locale": ["locale/ui.csv", "locale/content.csv", "locale/names.csv"],
+  "tables": {
+    "rules": {
+      "label": "규칙",
+      "file": "data/rules.csv",
+      "key": ["rule"],
+      "columns": {
+        "check": {"label": "검사 종류", "enum": ["all_present", "same", "not_expired", "permit_origin"]},
+        "field_a": {"label": "대상 칸 A", "ref": "documents", "optional": true},
+        "field_b": {"label": "대상 칸 B", "ref": "documents", "optional": true},
+        "requires": {"label": "필요한 서류 (띄어쓰기로 구분)", "ref_list": "document", "optional": true},
+        "reason": {"label": "반려 사유", "ref": "reasons"},
+        "notebook": {"label": "수첩 문장 (비우면 수첩에 안 적음)", "ref": "notebook_rules", "optional": true}
+      },
+      "extras": [{"table": "problems", "on": "rule", "column": "weight", "label": "출현 가중치"}],
+      "evidence": {
+        "same": ["field_a", "field_b"],
+        "not_expired": ["field_a", "@달력"],
+        "permit_origin": ["field_a", "@수첩의 허가 대상 국적 쪽"]
+      }
+    },
+    "reasons": {
+      "label": "반려 사유",
+      "file": "data/reasons.csv",
+      "key": ["id"],
+      "columns": {},
+      "texts": [{"prefix": "reason.", "column": "id", "label": "이름"}]
+    },
+    "notebook_rules": {
+      "label": "수첩 문장",
+      "file": "data/notebook_rules.csv",
+      "key": ["id"],
+      "columns": {},
+      "texts": [{"prefix": "notebook_rule.", "column": "id", "label": "문장"}]
+    },
+    "notebook": {
+      "label": "수첩 쪽",
+      "file": "data/notebook.csv",
+      "key": ["page"],
+      "columns": {"shows": {"label": "보여 주는 내용", "enum": ["rules", "permit_origins"]}},
+      "texts": [{"prefix": "notebook_page.", "column": "page", "label": "쪽 제목"}]
+    },
+    "documents": {
+      "label": "서류 칸",
+      "file": "data/documents.csv",
+      "key": ["document", "field"],
+      "columns": {"type": {"label": "칸 종류", "enum": ["text", "name", "species", "origin", "date"]}},
+      "texts": [
+        {"prefix": "document.", "column": "document", "label": "서류 이름"},
+        {"prefix": "field.", "column": "field", "label": "칸 이름"}
+      ]
+    },
+    "origins": {
+      "label": "출신지",
+      "file": "data/origins.csv",
+      "key": ["id"],
+      "columns": {"permit": {"label": "허가증 발행", "enum": ["yes", "no"]}},
+      "texts": [{"prefix": "origin.", "column": "id", "label": "이름"}]
+    },
+    "species": {
+      "label": "종족",
+      "file": "data/species.csv",
+      "key": ["id"],
+      "columns": {},
+      "texts": [{"prefix": "species.", "column": "id", "label": "이름"}]
+    },
+    "names": {
+      "label": "이름 조각",
+      "file": "data/names.csv",
+      "key": ["id"],
+      "columns": {"part": {"label": "이름 / 성", "enum": ["given", "family"]}},
+      "texts": [{"prefix": "name.", "column": "id", "label": "표기"}]
+    },
+    "problems": {
+      "label": "문제 가중치",
+      "file": "data/problems.csv",
+      "key": ["rule"],
+      "hidden": true,
+      "columns": {"rule": {"ref": "rules"}, "weight": {"label": "출현 가중치"}}
+    },
+    "days": {
+      "label": "날짜별 값",
+      "file": "data/days.csv",
+      "key": ["day"],
+      "hidden": true,
+      "columns": {"slots": {}, "counter": {}, "visitors_min": {}, "visitors_max": {}, "unqualified_min": {}, "unqualified_max": {}}
+    },
+    "balance": {
+      "label": "수치",
+      "file": "data/balance.csv",
+      "key": ["key"],
+      "hidden": true,
+      "columns": {"value": {}}
+    }
+  }
+}

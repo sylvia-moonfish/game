@@ -4,6 +4,7 @@
   python tools/gd.py which                      show the Godot binary in use
   python tools/gd.py import                     import assets and rebuild the class cache
   python tools/gd.py test [FILTER]              run the headless unit and UI tests
+  python tools/gd.py check-data                 run the game's checks on data/*.csv and locale/*.csv
   python tools/gd.py shot [SCENARIO] [-a ACTION]... [-t TICKS] [--screen S] [-o OUT.png] [--scale N]
                                                 one-shot screenshot (no scenario: the main menu)
   python tools/gd.py state [SCENARIO] [-a ACTION]... [--path queue/0]
@@ -206,8 +207,23 @@ def cmd_import(_a):
     ensure_imported(force=True)
 
 
+def cmd_check_data(_a):
+    # Only the first run needs an import: this reads the CSVs itself, and importing after every
+    # edit would make the Data Desk slow.
+    if not IMPORT_STAMP.exists():
+        ensure_imported()
+    code, _ = run_checked(godot_cmd(["--headless", "--script", "res://tools/check_data.gd"]), 180)
+    sys.exit(code)
+
+
+def run_desk_tests():
+    print("[gd] Data Desk tests", flush=True)
+    return subprocess.run([sys.executable, str(ROOT / "tools" / "data_desk" / "test_desk.py")]).returncode
+
+
 def cmd_test(a):
     ensure_imported()
+    desk = run_desk_tests() if not a.filter or a.filter in "data_desk" else 0
     print("[gd] unit tests", flush=True)
     unit, _ = run_checked(godot_cmd(["--headless", "--script", "res://tests/run_tests.gd"],
                                     [a.filter] if a.filter else []), a.timeout)
@@ -217,7 +233,7 @@ def cmd_test(a):
     # A filter that matches only one suite leaves the other with no tests, which is not a failure.
     if a.filter:
         sys.exit(0 if (unit == 0 or ui == 0) else 1)
-    sys.exit(unit or ui)
+    sys.exit(unit or ui or desk)
 
 
 def cmd_shot(a):
@@ -373,6 +389,7 @@ def main():
 
     sub.add_parser("which").set_defaults(fn=cmd_which)
     sub.add_parser("import").set_defaults(fn=cmd_import)
+    sub.add_parser("check-data").set_defaults(fn=cmd_check_data)
 
     sp = sub.add_parser("test")
     sp.add_argument("filter", nargs="?")

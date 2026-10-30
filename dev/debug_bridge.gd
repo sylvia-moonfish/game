@@ -134,6 +134,12 @@ func cmd_reload_data(_args: Dictionary) -> Dictionary:
 	return _ok({"day": Game.state.day}) if r["ok"] else _err("; ".join(r["errors"]))
 
 
+## Rereads locale/*.csv only: the screen's words change, and the game goes on where it is.
+func cmd_reload_texts(_args: Dictionary) -> Dictionary:
+	var r := Locale.load_files()
+	return _ok() if r["ok"] else _err("; ".join(r["errors"]))
+
+
 ## {"type": "wait", "args": {"ticks": 30}}
 func cmd_action(args: Dictionary) -> Dictionary:
 	var action_args: Variant = args.get("args", {})

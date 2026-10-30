@@ -1,5 +1,5 @@
 ﻿rule,check,field_a,field_b,requires,reason,notebook,note
-all_documents,all_present,,,,missing_documents,documents,세 서류를 모두 내야 한다
+all_documents,all_present,,,,missing_documents,documents,서류를 모두 내야 한다
 same_name,same,application.name,id_card.name,,name_mismatch,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
 same_origin,same,application.origin,id_card.origin,,origin_mismatch,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
 id_card_valid,not_expired,id_card.expires,,,id_card_expired,in_date,유효기간 당일까지는 유효

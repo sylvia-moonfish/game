@@ -481,10 +481,11 @@ static func day_report(s: GameState) -> Dictionary:
 ## The name a worker gave: the application's, else the ID card's, else "#id" when both
 ## documents are missing.
 static func worker_name(w: Dictionary) -> String:
-	for doc_id in ["application", "id_card"]:
-		var doc: Dictionary = w["documents"].get(doc_id, {})
-		if doc.get("name") is Dictionary:
-			return GameData.name_text(doc["name"])
+	for doc in GameData.documents():
+		var values: Dictionary = w["documents"].get(doc["id"], {})
+		for f in doc["fields"]:
+			if f["type"] == "name" and values.get(f["id"]) is Dictionary:
+				return GameData.name_text(values[f["id"]])
 	return "#%d" % w["id"]
 
 
