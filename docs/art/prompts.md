@@ -107,23 +107,37 @@
 ### 6. 닫힌 수첩 (표지)
 - **파일:** `assets/art/desk/notebook_cover.png`
 - **게임 속 크기:** 168×196 (펼친 쪽과 같은 크기)
-- **생성 크기:** 864×1088
+- **생성 크기:** 672×784
 - **배경:** 투명
 - **용도:** 받침대 칸에서 책상으로 꺼낸 닫힌 수첩이다. 클릭하면 펼쳐진다. 받침대 칸에서는 이 그림을 40×52로 줄여 쓴다.
   - 표지 가운데에 게임이 "수첩"이라고 쓰므로, 가운데는 무늬 없이 어두운 단색으로 둔다.
 
-> Pixel art of a closed pocket notebook lying flat on a desk, seen straight from above, a worn dark reddish-brown leather cover with stitched edges, rounded corners and a thin cream page edge visible on one side, a small elastic band or ribbon bookmark, the middle of the cover completely plain (no emblem, no text), 216x272 game pixels drawn as 4x4 pixel blocks (864x1088 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+> Pixel art of a closed pocket notebook lying flat on a desk, seen straight from above, a worn dark reddish-brown leather cover with stitched edges, rounded corners and a thin cream page edge visible on one side, a small elastic band or ribbon bookmark, the middle of the cover completely plain (no emblem, no text), 168x196 game pixels drawn as 4x4 pixel blocks (672x784 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
 
 ### 7. 펼친 수첩 (한 쪽)
 - **파일:** `assets/art/desk/notebook_page.png`
 - **게임 속 크기:** 168×196
-- **생성 크기:** 864×1088
+- **생성 크기:** 672×784
 - **배경:** 투명
 - **용도:** 펼친 수첩의 한 쪽이다. 게임이 위에 그 쪽의 내용을 쓰고, 오른쪽 위에 "닫기", 아래쪽에 "이전", 쪽 번호, "다음"을 둔다.
   - 글자가 들어갈 안쪽은 밝고 무늬 없이 둔다(옅은 줄도 넣지 않는다).
   - 모든 쪽이 같은 그림을 쓴다.
 
-> Pixel art of a single open notebook page seen straight from above (no perspective), a tall cream-colored paper page with a slightly darker worn edge, a dark reddish-brown leather binding strip along the left side with small stitches, a thin ribbon bookmark hanging from the top, the writing area of the page completely blank and plain (no lines, no grid, no text, no stains) so text can be printed on it later, 216x272 game pixels drawn as 4x4 pixel blocks (864x1088 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+> Pixel art of a single open notebook page seen straight from above (no perspective), a tall cream-colored paper page with a slightly darker worn edge, a dark reddish-brown leather binding strip along the left side with small stitches, a thin ribbon bookmark hanging from the top, the writing area of the page completely blank and plain (no lines, no grid, no text, no stains) so text can be printed on it later, 168x196 game pixels drawn as 4x4 pixel blocks (672x784 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+## B6: 담당자의 팔
+
+### 8. 담당자의 팔
+- **파일:** `assets/art/desk/officer_arm.png`
+- **게임 속 크기:** 160×160
+- **생성 크기:** 640×640
+- **배경:** 투명
+- **용도:** 오른쪽 옆에 앉은 담당자가 서류를 건네 달라고 내민 팔이다. 승인한 신청서를 책상 오른쪽으로 가져가면 오른쪽 아래 구석에서 비스듬히 들어온다.
+  - 그림 전체를 돌리지 않고 대각선으로 미끄러뜨리므로, 팔의 기울기(45도)는 그림 안에 그려져 있어야 한다.
+  - 손바닥 가운데가 왼쪽 위에서 약 (40, 40) 게임 픽셀 자리에 온다. 서류가 그 위에 놓인다.
+  - 소매는 오른쪽 아래 구석까지 끊기지 않고 이어져야 한다.
+
+> Pixel art of a human forearm and open hand reaching across a desk, seen straight from above, the arm running diagonally at 45 degrees from the bottom-right corner of the image up to the hand in the upper left, the hand palm-up and relaxed with fingers slightly spread and pointing to the upper left, as if waiting to be handed a paper, the palm centered about one quarter of the way across and down the image, a bare forearm with a cream knitted sweater sleeve with a ribbed cuff, the sleeve running off the bottom-right corner of the image with no end visible, no shadow on the ground, 160x160 game pixels drawn as 4x4 pixel blocks (640x640 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, no text.
 
 ## AI 생성 에셋 목록 (Steam 신고용)
 Steam은 출시할 때 AI로 생성한 콘텐츠를 신고하게 되어 있다. 게임에 넣은 생성 이미지는 여기에 적는다.

@@ -7,7 +7,7 @@ const Gameplay := preload("res://scenes/gameplay.gd")
 ## Where the test puts the application, in desk pixels, and where it grabs it.
 const APP_AT := Vector2(150, 100)
 ## The hand's middle with the arm out, and spots in the corner: by the hand, and far from it.
-const HAND := Vector2(352, 252)
+const HAND := Gameplay.OFFICER_HAND_AT
 const CORNER_FAR := Vector2(445, 205)
 
 
@@ -51,7 +51,7 @@ func _let_go(desk: Vector2) -> void:
 
 func _arm_shown() -> bool:
 	var arm := node("OfficerArm") as Control
-	return arm != null and arm.visible and arm.global_position.x < DESK_ORIGIN.x + Gameplay.OFFICER_SLOT.end.x
+	return arm != null and arm.visible and arm.position.distance_to(HAND) < 2.0
 
 
 func test_no_arm_without_an_approval() -> void:

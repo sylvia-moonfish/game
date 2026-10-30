@@ -39,14 +39,22 @@ const SHAKE_STEP := 0.05
 ## A stamp in hand: how faint the mark it will leave, and how far above it the stamp is held.
 const HELD_MARK_ALPHA := 0.5
 const HELD_LIFT := 4.0
-## The officer (담당자), who takes approved applications, reaches in from the desk's right edge,
-## bottom corner. In desk pixels: where the arm can be seen, which is also where holding
-## an approved application brings it out; the arm's size; and how near the hand a held
-## application's centre must come to snap onto it. Placeholder boxes until there is art.
-const OFFICER_SLOT := Rect2(300, 196, 160, 112)
-const OFFICER_ARM := Vector2(130, 40)
-const OFFICER_HAND_WIDTH := 44.0
+## The officer (담당자), who sits to the player's right and takes approved applications, reaches
+## in diagonally from the desk's bottom right corner, palm up. In desk pixels: where holding an
+## approved application brings the arm out; where the middle of the hand rests; the way the arm
+## runs from the hand back to the corner; how far along that it slides out of sight; and how
+## near the hand a held application's centre must come to snap onto it. Placeholder boxes until
+## there is art.
+const OFFICER_SLOT := Rect2(300, 90, 160, 222)
+const OFFICER_HAND_AT := Vector2(352, 200)
+const OFFICER_ARM_ANGLE := PI / 4
+const OFFICER_REACH := 210.0
 const OFFICER_SNAP := 60.0
+const OFFICER_HAND := Vector2(44, 36)
+const OFFICER_FOREARM := Vector2(110, 28)
+const OFFICER_SLEEVE := Vector2(200, 36)
+const OFFICER_SKIN := Color(0.85, 0.65, 0.5)
+const OFFICER_CLOTH := Color(0.9, 0.87, 0.78)
 const ARM_TIME := 0.15
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
@@ -78,7 +86,7 @@ var _held_face: Control
 var _ask: Button
 ## The officer's arm, its tween, and whether the held application has snapped onto the hand.
 ## Only on screen; being taken is the hand_over action.
-var _arm: Panel
+var _arm: Control
 var _arm_tween: Tween
 var _arm_out := false
 var _snapped := false
@@ -312,19 +320,14 @@ func _on_document_dragged(doc: String, cursor: Vector2) -> void:
 		return
 	_show_arm()
 	var paper := _desk_node(doc)
-	var hand := _hand_center()
-	_snapped = Vector2(paper.center()).distance_to(hand) <= OFFICER_SNAP
+	_snapped = Vector2(paper.center()).distance_to(OFFICER_HAND_AT) <= OFFICER_SNAP
 	if _snapped:
-		paper.place(hand)
+		paper.place(OFFICER_HAND_AT)
 
 
-## The middle of the officer's hand when the arm is out, in desk pixels.
-func _hand_center() -> Vector2:
-	return OFFICER_SLOT.position + Vector2(OFFICER_SLOT.size.x - OFFICER_ARM.x + OFFICER_HAND_WIDTH / 2, _arm_y() + OFFICER_ARM.y / 2)
-
-
-func _arm_y() -> float:
-	return (OFFICER_SLOT.size.y - OFFICER_ARM.y) / 2
+## Where the arm's hand is when it is out of sight.
+func _arm_away(extra: float = 0.0) -> Vector2:
+	return OFFICER_HAND_AT + Vector2.from_angle(OFFICER_ARM_ANGLE) * (OFFICER_REACH + extra)
 
 
 func _build_officer() -> void:
@@ -332,34 +335,41 @@ func _build_officer() -> void:
 	slot.name = "OfficerSlot"
 	slot.clip_contents = true
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.position = OFFICER_SLOT.position
-	slot.size = OFFICER_SLOT.size
+	slot.size = Vector2(Sim.DESK_SIZE)
 	_desk_docs.get_parent().add_child(slot)
 	_desk_docs.get_parent().move_child(slot, _desk_docs.get_index())
-	_arm = Panel.new()
+	# The arm's origin is the middle of the hand, and it runs along its own +x.
+	_arm = Control.new()
 	_arm.name = "OfficerArm"
 	_arm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arm.size = OFFICER_ARM
-	_arm.position = Vector2(OFFICER_SLOT.size.x, _arm_y())
+	_arm.rotation = OFFICER_ARM_ANGLE
+	_arm.position = _arm_away()
 	_arm.visible = false
 	slot.add_child(_arm)
-	var hand := Panel.new()
-	hand.name = "OfficerHand"
-	hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand.size = Vector2(OFFICER_HAND_WIDTH, OFFICER_ARM.y)
-	_arm.add_child(hand)
-	var word := Label.new()
-	word.text = "officer.arm"
-	word.position = Vector2(OFFICER_HAND_WIDTH + 4, 10)
-	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arm.add_child(word)
+	var x := OFFICER_HAND.x / 2
+	_arm.add_child(_arm_part("OfficerForearm", x, OFFICER_FOREARM, OFFICER_SKIN))
+	_arm.add_child(_arm_part("OfficerSleeve", x + OFFICER_FOREARM.x, OFFICER_SLEEVE, OFFICER_CLOTH))
+	_arm.add_child(_arm_part("OfficerHand", -x, OFFICER_HAND, OFFICER_SKIN))
 
 
-func _slide_arm(x: float) -> Tween:
+## A box of the arm, starting `x` along it, centred on the arm's line.
+func _arm_part(part_name: String, x: float, part_size: Vector2, color: Color) -> Panel:
+	var part := Panel.new()
+	part.name = part_name
+	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	part.add_theme_stylebox_override("panel", style)
+	part.position = Vector2(x, -part_size.y / 2)
+	part.size = part_size
+	return part
+
+
+func _slide_arm(to: Vector2) -> Tween:
 	if _arm_tween:
 		_arm_tween.kill()
 	_arm_tween = create_tween()
-	_arm_tween.tween_property(_arm, "position:x", x, ARM_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_arm_tween.tween_property(_arm, "position", to, ARM_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	return _arm_tween
 
 
@@ -368,7 +378,7 @@ func _show_arm() -> void:
 		return
 	_arm_out = true
 	_arm.visible = true
-	_slide_arm(OFFICER_SLOT.size.x - OFFICER_ARM.x)
+	_slide_arm(OFFICER_HAND_AT)
 
 
 func _hide_arm() -> void:
@@ -376,24 +386,26 @@ func _hide_arm() -> void:
 		return
 	_arm_out = false
 	_snapped = false
-	_slide_arm(OFFICER_SLOT.size.x).tween_callback(_arm.hide)
+	_slide_arm(_arm_away()).tween_callback(_arm.hide)
 
 
-## The officer takes the application: a paper in the hand leaves with the arm, as the verdict
-## is handed over.
+## The officer takes the application: a paper lying flat in the hand leaves with the arm, as
+## the verdict is handed over.
 func _take_application() -> void:
 	var paper := Panel.new()
 	paper.name = "OfficerPaper"
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paper.add_theme_stylebox_override("panel", _desk_node(GameData.STAMPED_DOCUMENT).get_theme_stylebox("panel"))
 	paper.size = Vector2(Sim.APPLICATION_SIZE)
-	paper.position = Vector2(OFFICER_HAND_WIDTH / 2, OFFICER_ARM.y / 2) - paper.size / 2
+	paper.pivot_offset = paper.size / 2
+	paper.position = -paper.size / 2
+	paper.rotation = -OFFICER_ARM_ANGLE
 	_arm.add_child(paper)
 	Game.do_action("hand_over", {"to": "officer"})
 	_arm_out = false
-	_slide_arm(OFFICER_SLOT.size.x + paper.size.x).tween_callback(func():
+	_slide_arm(_arm_away(paper.size.length() / 2)).tween_callback(func():
 		_arm.hide()
-		_arm.position.x = OFFICER_SLOT.size.x
+		_arm.position = _arm_away()
 		paper.queue_free())
 
 
