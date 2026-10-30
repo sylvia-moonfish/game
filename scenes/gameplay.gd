@@ -23,6 +23,7 @@ const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
+const DeskReport := preload("res://scenes/desk_report.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -72,6 +73,8 @@ const LEAVE_DROP := 40.0
 const LEAVE_TIME := 0.3
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
+## Where the button that ends the day sits, above that (placeholder; later a lever).
+const DAY_BUTTON_AT := Vector2(46, 216)
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -98,6 +101,12 @@ var _held_stamp := ""
 var _held_face: Control
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
+## Closes the booth, and then opens the next day (placeholder).
+var _close_booth: Button
+var _next_day: Button
+## The 하루 끝 알림 lying on the desk, and what cuts it off at the desk's edges.
+var _report_clip: Control
+var _report: Panel
 ## The denied application being carried to the booth, the frame that shows where it goes, and
 ## the small paper shown while the cursor is over the booth. Only on screen; giving it back is
 ## the hand_over action.
@@ -134,6 +143,8 @@ func _ready() -> void:
 	_ask.position = ASK_AT
 	_ask.pressed.connect(func(): Game.do_action("ask_documents"))
 	_bell.get_parent().add_child(_ask)
+	_close_booth = _day_button("CloseBoothButton", "booth.close", "close_booth")
+	_next_day = _day_button("NextDayButton", "booth.next_day", "next_day")
 	_build_patience_mark()
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
@@ -141,6 +152,12 @@ func _ready() -> void:
 	_stamps.quill_picked.connect(_pick_quill)
 	_build_officer()
 	_build_booth_hint()
+	_report_clip = Control.new()
+	_report_clip.name = "ReportClip"
+	_report_clip.clip_contents = true
+	_report_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_report_clip.size = Vector2(Sim.DESK_SIZE)
+	_desk_docs.get_parent().add_child(_report_clip)
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -175,6 +192,10 @@ func _refresh() -> void:
 	_bell.modulate = Color(1, 1, 1, 0.35) if _bell.disabled else Color.WHITE
 	_bell_label.modulate = _bell.modulate
 	_ask.disabled = not at_counter
+	_close_booth.visible = s.phase != "report"
+	_close_booth.disabled = s.phase != "intake_over"
+	_next_day.visible = s.phase == "report"
+	_refresh_report(s)
 
 	var d := GameData.date_parts(s.day)
 	_year.text = Locale.text("calendar.year", {"year": d["year"]})
@@ -194,6 +215,34 @@ func _refresh() -> void:
 		_put_down_quill()
 		_hide_arm()
 		_end_return()
+
+
+func _day_button(button_name: String, key: String, action: String) -> Button:
+	var b := Button.new()
+	b.name = button_name
+	b.text = key
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = DAY_BUTTON_AT
+	b.pressed.connect(func(): Game.do_action(action))
+	_bell.get_parent().add_child(b)
+	return b
+
+
+## The report lies on the desk as long as the booth is closed.
+func _refresh_report(s: GameState) -> void:
+	if s.phase != "report":
+		_clear_report()
+	elif _report == null:
+		_report = DeskReport.new()
+		_report_clip.add_child(_report)
+		_report.setup(Sim.day_report(s), s.slots)
+
+
+func _clear_report() -> void:
+	if _report:
+		_report_clip.remove_child(_report)
+		_report.queue_free()
+		_report = null
 
 
 ## Shows the worker's face and patience. When the worker goes, their face leaves the counter.
@@ -267,6 +316,7 @@ func _notification(what: int) -> void:
 func _relabel() -> void:
 	_build_documents(Game.state)
 	_notebook.relabel()
+	_clear_report()
 	_refresh()
 
 
@@ -563,6 +613,8 @@ func _take_application() -> void:
 ## The bottom line: the latest reply (placeholder lines), and that the morning is over.
 func _feedback_text(s: GameState) -> String:
 	var lines := PackedStringArray()
+	if s.phase == "report":
+		return Locale.text("feedback.placeholder")
 	if s.reply != "":
 		var reasons := PackedStringArray(s.reply_reasons.map(func(r): return GameData.reason_name(r)))
 		lines.append(Locale.text("reply." + s.reply, {"reasons": ", ".join(reasons)}))

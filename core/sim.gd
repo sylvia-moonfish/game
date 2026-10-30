@@ -81,11 +81,20 @@ static func start_day(s: GameState) -> void:
 	check_intake_end(s)
 
 
-## Moves on from the 하루 끝 알림 (phase "intake_over") to the next day's morning intake.
+## Closes the booth once the day's work is over, and the 하루 끝 알림 is on the desk.
+static func close_booth(s: GameState) -> Dictionary:
+	if s.phase != "intake_over":
+		return fail("The booth can close only when the morning intake is over.")
+	s.phase = "report"
+	return ok({"phase": s.phase})
+
+
+## Moves on from the 하루 끝 알림 (phase "report", or "intake_over" to skip it) to the next day's
+## morning intake.
 ## Days never run out; days past the last row of days.csv use that row. The day's records
 ## (verdicts, hired) are not kept.
 static func next_day(s: GameState) -> Dictionary:
-	if s.phase != "intake_over":
+	if s.phase not in ["intake_over", "report"]:
 		return fail("The day is not over yet; finish the morning intake first.")
 	s.day += 1
 	start_day(s)
@@ -471,14 +480,17 @@ static func day_report(s: GameState) -> Dictionary:
 		if v["outcome"] not in ["wrong_denial", "left"]:
 			continue
 		var w: Dictionary = v["worker"]
+		# A worker who forgot a paper and was never asked: the truth is what they really had.
+		var all: Dictionary = w.get("answer_all", {})
+		var truth: Dictionary = all if not all.is_empty() else w["answer"]
 		var kind := "left" if v["outcome"] == "left" else ("no_reason" if v["reason"] == "" else "wrong_reason")
 		wrong.append({
 			"id": w["id"],
 			"name": worker_name(w),
 			"kind": kind,
 			"reason": "" if kind == "left" else v["reason"],
-			"eligible": w["answer"]["eligible"],
-			"reasons": Array(w["answer"]["reasons"]).duplicate(),
+			"eligible": truth["eligible"],
+			"reasons": Array(truth["reasons"]).duplicate(),
 		})
 	return {
 		"day": s.day,

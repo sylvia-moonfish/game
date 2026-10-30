@@ -12,7 +12,7 @@ const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
 var day: int = 1
-var phase: String = "intake" ## Part of the day: "intake" (오전 접수 심사) or "intake_over".
+var phase: String = "intake" ## Part of the day: "intake" (오전 접수 심사), "intake_over" (the work is done, the booth still open) or "report" (the booth closed, 하루 끝 알림 on the desk).
 var slots: int = 0 ## 인력 슬롯: workers that can be taken on today.
 var counter: int = 0 ## 승인 확인 카운터 left today.
 var visitors: int = 0 ## 찾아오는 일꾼 today.

@@ -32,3 +32,14 @@ reply.denied,(임시) 일꾼: …알겠습니다.,(temp) Worker: ...I see.,반�
 patience.nervous,(임시) 일꾼: 저기… 아직 멀었나요?,(temp) Worker: Um... will this take much longer?,참을성 단계: 초조 (임시 대사). en 임시 번역
 patience.angry,(임시) 일꾼: 더는 못 기다리겠는데요!,(temp) Worker: I can't wait much longer!,참을성 단계: 화남 (임시 대사). en 임시 번역
 reply.left,(임시) 일꾼: 됐어요! 다른 데 알아볼게요.,(temp) Worker: Forget it! I'll go elsewhere.,참지 못하고 떠남 (임시 대사). en 임시 번역
+booth.close,창구 닫기,Close Booth,하루 업무가 끝나면 누른다 (임시. 나중에 레버). en 임시 번역
+booth.next_day,다음 날,Next Day,en 임시 번역
+report.title,하루 끝 보고: {date},End of Day: {date},en 임시 번역
+report.slots,채운 슬롯: {hired} / {slots},Slots filled: {hired} / {slots},en 임시 번역
+report.reputation,평판: {before} → {after},Reputation: {before} → {after},임시로 숫자를 보여 줌. en 임시 번역
+report.wrong_heading,틀린 반려,Wrong Denials,en 임시 번역
+report.wrong_none,틀린 반려 없음,No wrong denials,en 임시 번역
+report.left,참지 못하고 떠남,Ran out of patience,en 임시 번역
+report.picked,내가 고른 사유: {reason},Reason given: {reason},en 임시 번역
+report.truth_eligible,실제: 자격 있는 일꾼,Actually: a qualified worker,en 임시 번역
+report.truth_problems,실제 문제: {reasons},Actual problems: {reasons},en 임시 번역
