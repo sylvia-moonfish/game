@@ -1,0 +1,27 @@
+﻿key,ko,en,note
+document.application,구인 신청서,Job Application,서류 이름. en 임시 번역
+field.name,이름,Name,서류 항목 이름. en 임시 번역
+field.origin,출신지,Origin,서류 항목 이름. en 임시 번역
+document.id_card,신분증,ID Card,서류 이름. en 임시 번역
+field.species,종족,Species,서류 항목 이름. en 임시 번역
+field.expires,유효기간,Expires,서류 항목 이름. en 임시 번역
+document.permit,허가증,Work Permit,서류 이름. en 임시 번역
+reason.none,사유 없음,No reason,반려 사유를 고르지 않았을 때. en 임시 번역
+reason.missing_documents,서류 미비,Missing documents,en 임시 번역
+reason.name_mismatch,이름 불일치,Name mismatch,en 임시 번역
+reason.origin_mismatch,출신지 불일치,Origin mismatch,en 임시 번역
+reason.id_card_expired,신분증 만료,ID card expired,en 임시 번역
+reason.permit_expired,허가증 만료,Permit expired,en 임시 번역
+reason.origin_not_permitted,허가 대상 국적 아님,Origin not eligible,임시 사유 이름. en 임시 번역
+origin.philonia,필로니아,Philonia,출신지. en 임시 번역
+origin.kairen,카이렌,Kairen,출신지. en 임시 번역
+origin.soldia,솔디아,Soldia,출신지. en 임시 번역
+species.human,인간,Human,종족. en 임시 번역
+species.elf,엘프,Elf,종족. en 임시 번역
+species.dwarf,드워프,Dwarf,종족. en 임시 번역
+species.halfling,하플링,Halfling,종족. en 임시 번역
+notebook_page.1,기본 규칙,Basic Rules,수첩 쪽 제목. en 임시 번역
+notebook_page.2,허가 대상 국적,Permitted Origins,수첩 쪽 제목. en 임시 번역
+notebook_rule.documents,필요한 서류를 모두 제출해야 함.,All required documents must be handed in.,수첩 기본 규칙 문장. en 임시 번역
+notebook_rule.in_date,모든 서류는 유효기간이 지나지 않아야 함.,No document may be past its expiry date.,수첩 기본 규칙 문장. en 임시 번역
+notebook_rule.permit_origin,허가증은 필로니아 시민에게만 유효함.,Permits are valid only for citizens of Philonia.,수첩 기본 규칙 문장. en 임시 번역

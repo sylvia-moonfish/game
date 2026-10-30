@@ -1,3 +1,3 @@
-﻿page,title,shows,note
-1,기본 규칙,rules,notebook_rules.csv의 문장을 한 줄씩
-2,허가 대상 국적,permit_origins,origins.csv에서 permit이 yes인 출신지
+﻿page,shows,note
+1,rules,규칙들이 가리키는 수첩 문장(notebook_rules.csv)을 한 줄씩
+2,permit_origins,origins.csv에서 permit이 yes인 출신지

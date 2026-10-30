@@ -94,18 +94,36 @@ func test_name_typo_changes_one_vowel() -> void:
 				diff += 1
 		check_eq(diff, 1, "'%s' differs in one place" % typo)
 		check_eq(GameData.name_typo("아렌 소", seed_value), typo, "seed %d gives the same typo every time" % seed_value)
-	check(GameData.name_typo("Aren", 5) != "Aren", "no Hangul still differs")
+	check_eq(GameData.name_typo("ナギ", 5), "ナギ?", "writing without a rule of its own still differs")
+
+
+func test_latin_typo_changes_one_vowel_keeping_its_case() -> void:
+	var vowels := "aeiouAEIOU"
+	for text in ["Aren", "Lowell", "Ibel", "So"]:
+		for seed_value in range(1, 100):
+			var typo := GameData.name_typo(text, seed_value)
+			check_eq(typo.length(), text.length(), "length of '%s'" % typo)
+			var diff := 0
+			for i in typo.length():
+				if typo[i] != text[i]:
+					diff += 1
+					check(vowels.contains(text[i]) and vowels.contains(typo[i]), "%s → %s changes a vowel" % [text, typo])
+					check_eq(typo[i] == typo[i].to_upper(), text[i] == text[i].to_upper(), "%s → %s keeps the case" % [text, typo])
+			check_eq(diff, 1, "'%s' → '%s' differs in one place" % [text, typo])
 
 
 func test_every_name_part_can_be_misspelt() -> void:
-	for part in ["given", "family"]:
-		for id in GameData.names(part):
-			for seed_value in [1, 2, 777, 999999]:
-				var plain := {"given": GameData.names("given")[0], "family": GameData.names("family")[0]}
-				plain[part] = id
-				var typo := plain.duplicate()
-				typo["typo"] = {"part": part, "seed": seed_value}
-				check(GameData.name_text(typo) != GameData.name_text(plain), "%s with seed %d: %s" % [id, seed_value, GameData.name_text(typo)])
+	for language in Locale.languages():
+		Locale.set_language(language)
+		for part in ["given", "family"]:
+			for id in GameData.names(part):
+				for seed_value in [1, 2, 777, 999999]:
+					var plain := {"given": GameData.names("given")[0], "family": GameData.names("family")[0]}
+					plain[part] = id
+					var typo := plain.duplicate()
+					typo["typo"] = {"part": part, "seed": seed_value}
+					check(GameData.name_text(typo) != GameData.name_text(plain), "%s in %s with seed %d: %s" % [id, language, seed_value, GameData.name_text(typo)])
+	Locale.set_language("ko")
 
 
 func test_misspelt_names_store_a_seed_not_text() -> void:

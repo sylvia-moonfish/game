@@ -38,6 +38,13 @@ func test_intake_screen_changes_language() -> void:
 	expires = (node("IdCardDoc") as Control).find_child("ExpiresDate", true, false) as Label
 	check(expires.text.begins_with("Valid until "), "document rebuilt in English: %s" % expires.text)
 	check_eq(_shown("NotebookClose"), "Close", "notebook button")
+	var doc_title := (node("IdCardDoc") as Control).find_child("Title", true, false) as Label
+	check_eq(doc_title.text, Locale.text("document.id_card"), "document title from locale/")
+	var name_line := (node("IdCardDoc") as Control).find_child("Name", true, false) as Label
+	check(name_line.text.begins_with("Name: "), "field name in English: %s" % name_line.text)
+	check(not name_line.text.contains("벤") and not name_line.text.contains("카엘"), "the worker's name in English: %s" % name_line.text)
+	var page_title := node("Notebook").get_node("Page1/Title") as Label
+	check_eq(page_title.text, Locale.text("notebook_page.1"), "notebook page rewritten in English")
 	var notebook := node("Notebook") as Control
 	var close := node("NotebookClose") as Control
 	check(Rect2(Vector2.ZERO, notebook.size).encloses(Rect2(close.position, close.size)), "the wider button is laid out again inside the page")

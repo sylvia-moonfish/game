@@ -1,4 +1,4 @@
-﻿id,origin,permit,note
-philonia,필로니아,yes,임시 이름
-kairen,카이렌,no,임시 이름
-soldia,솔디아,no,임시 이름
+﻿id,permit,note
+philonia,yes,임시 이름
+kairen,no,임시 이름
+soldia,no,임시 이름

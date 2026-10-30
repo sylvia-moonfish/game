@@ -25,7 +25,7 @@ const TODAY := 10
 
 var _documents: Array
 var _origins: Dictionary
-var _reasons: Dictionary
+var _reasons: Array
 var _rules: Array
 
 

@@ -122,12 +122,11 @@ func test_lines_come_from_the_rules_in_play() -> void:
 
 func test_bad_notebook_data_is_reported() -> void:
 	var cases := {
-		"page,title\n1,a\n": "missing column 'shows'",
-		"page,title,shows\n1,a,recipes\n": "shows must be one of",
-		"page,title,shows\n1,a,rules\n3,b,rules\n": "page 2 is missing",
-		"page,title,shows\n1,a,rules\n1,b,rules\n": "page 1 appears twice",
-		"page,title,shows\n0,a,rules\n": "page must be a whole number",
-		"page,title,shows\n1,,rules\n": "title can't be empty",
+		"page\n1\n": "missing column 'shows'",
+		"page,shows\n1,recipes\n": "shows must be one of",
+		"page,shows\n1,rules\n3,rules\n": "page 2 is missing",
+		"page,shows\n1,rules\n1,rules\n": "page 1 appears twice",
+		"page,shows\n0,rules\n": "page must be a whole number",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_notebook(text)["errors"]
@@ -136,24 +135,23 @@ func test_bad_notebook_data_is_reported() -> void:
 
 func test_bad_notebook_rules_are_reported() -> void:
 	var cases := {
-		"id\na\n": "missing column 'text'",
-		"id,text\n,a\n": "line 2: id can't be empty",
-		"id,text\na,x\na,y\n": "line 3: id 'a' appears twice",
-		"id,text\na,\n": "line 2: text can't be empty",
+		"note\na\n": "missing column 'id'",
+		"id,note\n,a\n": "line 2: id can't be empty",
+		"id,note\na,x\na,y\n": "line 3: id 'a' appears twice",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_notebook_rules(text)["errors"]
 		check(" ".join(errors).contains(cases[text]), "%s: expected '%s', got %s" % [JSON.stringify(text), cases[text], errors])
-	var good := GameData.parse_notebook_rules("id,text\nin_date,모든 서류는 유효기간이 지나지 않아야 한다.\nunused,아직 아무 규칙도 가리키지 않는 문장\n")
+	var good := GameData.parse_notebook_rules("id,note\nin_date,\nunused,no rule uses it yet\n")
 	check_eq(good["errors"].size(), 0, "a good file, with a line no rule uses yet: %s" % [good["errors"]])
-	check_eq(good["lines"], [{"id": "in_date", "text": "모든 서류는 유효기간이 지나지 않아야 한다."}, {"id": "unused", "text": "아직 아무 규칙도 가리키지 않는 문장"}], "lines in order")
+	check_eq(good["lines"], [{"id": "in_date"}, {"id": "unused"}], "lines in order")
 
 
 func test_rules_point_at_real_lines() -> void:
 	var lines := [{"id": "in_date", "text": "x"}]
 	var head := "rule,check,field_a,field_b,requires,reason,notebook\n"
-	var bad := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,indate\n", GameData.documents(), GameData.origins(), GameData.parse_reasons("id,reason\nid_card_expired,만료\npermit_expired,만료2\n")["reasons"], lines)
+	var bad := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,indate\n", GameData.documents(), GameData.origins(), ["id_card_expired", "permit_expired"], lines)
 	check(" ".join(bad["errors"]).contains("line 2: notebook 'indate' is not an id in notebook_rules.csv"), "typo caught: %s" % [bad["errors"]])
-	var good := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,in_date\ns,not_expired,permit.expires,,,permit_expired,\n", GameData.documents(), GameData.origins(), GameData.parse_reasons("id,reason\nid_card_expired,만료\npermit_expired,만료2\n")["reasons"], lines)
+	var good := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,in_date\ns,not_expired,permit.expires,,,permit_expired,\n", GameData.documents(), GameData.origins(), ["id_card_expired", "permit_expired"], lines)
 	check_eq(good["errors"].size(), 0, "a line id or empty: %s" % [good["errors"]])
 	check_eq(good["rules"].map(func(r): return r["notebook"]), ["in_date", ""], "kept on each rule")

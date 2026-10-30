@@ -1,7 +1,7 @@
-﻿id,reason,note
-missing_documents,서류 미비,
-name_mismatch,이름 불일치,
-origin_mismatch,출신지 불일치,
-id_card_expired,신분증 만료,
-permit_expired,허가증 만료,
-origin_not_permitted,허가 대상 국적 아님,임시 사유 이름
+﻿id,note
+missing_documents,
+name_mismatch,
+origin_mismatch,
+id_card_expired,
+permit_expired,
+origin_not_permitted,임시 사유 이름

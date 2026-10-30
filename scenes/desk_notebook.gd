@@ -37,26 +37,7 @@ func setup_notebook() -> void:
 	cover.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cover)
-
-	var pages := GameData.notebook_pages()
-	for i in pages.size():
-		var lines := VBoxContainer.new()
-		lines.name = "Page%d" % (i + 1)
-		lines.position = Vector2(PADDING, PADDING - 2)
-		lines.add_theme_constant_override("separation", 0)
-		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(lines)
-		_add_line(lines, "Title", pages[i]["title"], true)
-		match pages[i]["shows"]:
-			"rules":
-				for line in GameData.notebook_lines(GameData.rules()):
-					_wrap(_add_line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false))
-			"permit_origins":
-				var origins := GameData.origins()
-				for o in origins:
-					if origins[o]["permit"]:
-						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
-
+	_build_pages()
 	_add_button("NotebookClose", "notebook.close", func(): close_requested.emit())
 	_add_button("NotebookPrev", "notebook.prev", func(): turn_requested.emit(page - 1))
 	_add_button("NotebookNext", "notebook.next", func(): turn_requested.emit(page + 1))
@@ -67,6 +48,40 @@ func setup_notebook() -> void:
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(number)
 	show_form("tray", 0)
+
+
+## Writes the pages again in the current language (after the language changes).
+func relabel() -> void:
+	_build_pages()
+	show_form(form, page)
+
+
+## One VBoxContainer per page (Page1, Page2, ...), behind the buttons, from the data and
+## locale/ in the current language. Old pages are replaced.
+func _build_pages() -> void:
+	for child in get_children():
+		if child.name.begins_with("Page") and child is VBoxContainer:
+			remove_child(child)
+			child.queue_free()
+	var pages := GameData.notebook_pages()
+	for i in pages.size():
+		var lines := VBoxContainer.new()
+		lines.name = "Page%d" % (i + 1)
+		lines.position = Vector2(PADDING, PADDING - 2)
+		lines.add_theme_constant_override("separation", 0)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(lines)
+		move_child(lines, 1 + i)
+		_add_line(lines, "Title", pages[i]["title"], true)
+		match pages[i]["shows"]:
+			"rules":
+				for line in GameData.notebook_lines(GameData.rules()):
+					_wrap(_add_line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false))
+			"permit_origins":
+				var origins := GameData.origins()
+				for o in origins:
+					if origins[o]["permit"]:
+						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
 
 
 ## Shows the notebook as "tray", "cover" or "open" at `page_index` (0 is page 1).

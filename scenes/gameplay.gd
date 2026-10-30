@@ -107,7 +107,7 @@ func _notification(what: int) -> void:
 
 func _relabel() -> void:
 	_build_documents(Game.state)
-	_notebook.show_form(_notebook.form, _notebook.page)
+	_notebook.relabel()
 	_refresh()
 
 

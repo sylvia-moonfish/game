@@ -78,8 +78,8 @@ func test_every_key_in_code_exists() -> void:
 	var literal := RegEx.create_from_string("\"((%s)\\.[a-z0-9_.]+)\"" % "|".join(PackedStringArray(areas.keys())))
 	var used := 0
 	for path in _sources():
-		var text := FileAccess.get_file_as_string(path)
-		for m in literal.search_all(text):
+		var code := Array(FileAccess.get_file_as_string(path).split("\n")).filter(func(l): return not l.strip_edges().begins_with("#"))
+		for m in literal.search_all("\n".join(PackedStringArray(code))):
 			if m.get_string(1).get_extension() in ["csv", "gd", "png", "tscn", "json"]:
 				continue # a file name, like "notebook.csv"
 			used += 1
@@ -87,18 +87,30 @@ func test_every_key_in_code_exists() -> void:
 	check(used > 10, "found the keys in code (%d)" % used)
 
 
-## Scenes and their scripts show no Korean of their own: it all comes from locale/ or data/.
-## Comment lines don't count.
-func test_no_korean_in_scenes() -> void:
+## Scenes and scripts hold no Korean of their own: everything shown comes from locale/.
+## Comments (whole lines, or after ##) don't count.
+func test_no_korean_in_code() -> void:
 	var hangul := RegEx.create_from_string("[가-힣]")
 	for path in _sources():
-		if not (path.begins_with("res://scenes/") or path.begins_with("res://autoload/")):
-			continue
 		var lines := FileAccess.get_file_as_string(path).split("\n")
 		for i in lines.size():
 			if lines[i].strip_edges().begins_with("#"):
 				continue
-			check(hangul.search(lines[i]) == null, "%s:%d has Korean text: %s" % [path, i + 1, lines[i].strip_edges()])
+			check(hangul.search(lines[i].get_slice("##", 0)) == null, "%s:%d has Korean text: %s" % [path, i + 1, lines[i].strip_edges()])
+
+
+## data/*.csv holds ids, numbers and rules; its words live in locale/. Notes may be Korean.
+func test_no_korean_in_data_tables() -> void:
+	var hangul := RegEx.create_from_string("[가-힣]")
+	for file in DirAccess.get_files_at("res://data/"):
+		if not file.ends_with(".csv"):
+			continue
+		var table := GameData.parse_csv(FileAccess.get_file_as_string("res://data/" + file))
+		var header: PackedStringArray = table[0]
+		for r in range(1, table.size()):
+			for c in mini(header.size(), table[r].size()):
+				if header[c] != "note":
+					check(hangul.search(table[r][c]) == null, "data/%s line %d, %s: '%s' belongs in locale/" % [file, r + 1, header[c], table[r][c]])
 
 
 func _sources() -> PackedStringArray:

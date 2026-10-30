@@ -1,8 +1,8 @@
-﻿document,document_name,field,field_name,type,note
-application,구인 신청서,name,이름,name,
-application,구인 신청서,origin,출신지,origin,
-id_card,신분증,name,이름,name,
-id_card,신분증,species,종족,species,아직 어떤 규칙에도 쓰지 않음
-id_card,신분증,origin,출신지,origin,
-id_card,신분증,expires,유효기간,date,"""~까지 유효"". 그날까지 유효"
-permit,허가증,expires,유효기간,date,이 지역에서 일해도 된다는 허가
+﻿document,field,type,note
+application,name,name,
+application,origin,origin,
+id_card,name,name,
+id_card,species,species,아직 어떤 규칙에도 쓰지 않음
+id_card,origin,origin,
+id_card,expires,date,"""~까지 유효"". 그날까지 유효"
+permit,expires,date,이 지역에서 일해도 된다는 허가

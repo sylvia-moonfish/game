@@ -109,7 +109,7 @@ func test_refusals_change_nothing() -> void:
 	act(s, "stamp", {"verdict": "deny"})
 	before = state_json(s)
 	check_eq(act(s, "set_reason", {"reason": "bad_mood"})["ok"], false, "unknown reason")
-	check_eq(act(s, "set_reason", {"reason": GameData.NO_REASON})["ok"], false, "사유 없음 is not a reason to pick")
+	check_eq(act(s, "set_reason", {"reason": Locale.text(GameData.NO_REASON_KEY)})["ok"], false, "사유 없음 is not a reason to pick")
 	check_eq(state_json(s), before, "state after bad reasons")
 
 
