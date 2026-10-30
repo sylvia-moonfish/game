@@ -29,3 +29,6 @@ doc.findings,점검: {reasons},Found: {reasons},"찾은 증거, 구인 신청서
 reply.approved_ok,(임시) 담당자: 확인했습니다.,(temp) Officer: Confirmed.,맞은 승인 (임시 대사). en 임시 번역
 reply.approved_wrong,(임시) 담당자: 이 사람은 받을 수 없어요. 사유: {reasons},(temp) Officer: We can't take this one. Reason: {reasons},틀린 승인 (임시 대사). en 임시 번역
 reply.denied,(임시) 일꾼: …알겠습니다.,(temp) Worker: ...I see.,반려. 맞았는지는 말하지 않음 (임시 대사). en 임시 번역
+patience.nervous,(임시) 일꾼: 저기… 아직 멀었나요?,(temp) Worker: Um... will this take much longer?,참을성 단계: 초조 (임시 대사). en 임시 번역
+patience.angry,(임시) 일꾼: 더는 못 기다리겠는데요!,(temp) Worker: I can't wait much longer!,참을성 단계: 화남 (임시 대사). en 임시 번역
+reply.left,(임시) 일꾼: 됐어요! 다른 데 알아볼게요.,(temp) Worker: Forget it! I'll go elsewhere.,참지 못하고 떠남 (임시 대사). en 임시 번역

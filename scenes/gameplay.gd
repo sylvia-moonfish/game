@@ -56,6 +56,18 @@ const OFFICER_SLEEVE := Vector2(200, 36)
 const OFFICER_SKIN := Color(0.85, 0.65, 0.5)
 const OFFICER_CLOTH := Color(0.9, 0.87, 0.78)
 const ARM_TIME := 0.15
+## The mark by the worker's face that shows their patience (Sim.patience_stage): placeholder
+## until there are faces. Where it sits in the booth, its look for each stage, and how the
+## worker's face is tinted when angry.
+const PATIENCE_MARK := Rect2(130, 28, 36, 22)
+const PATIENCE_LOOK := {
+	"nervous": {"text": "...", "color": Color(0.85, 0.66, 0.25)},
+	"angry": {"text": "!!", "color": Color(0.75, 0.2, 0.18)},
+}
+const ANGRY_TINT := Color(1, 0.82, 0.8)
+## The worker leaving the counter: how far down they go and for how long, in seconds.
+const LEAVE_DROP := 40.0
+const LEAVE_TIME := 0.3
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
 
@@ -84,6 +96,12 @@ var _held_stamp := ""
 var _held_face: Control
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
+## The patience mark and the worker whose face is showing (-1: nobody), to notice them leaving.
+var _patience_mark: Panel
+var _patience_style: StyleBoxFlat
+var _patience_word: Label
+var _at_counter := -1
+var _leaving: TextureRect
 ## The officer's arm, its tween, and whether the held application has snapped onto the hand.
 ## Only on screen; being taken is the hand_over action.
 var _arm: Control
@@ -108,6 +126,7 @@ func _ready() -> void:
 	_ask.position = ASK_AT
 	_ask.pressed.connect(func(): Game.do_action("ask_documents"))
 	_bell.get_parent().add_child(_ask)
+	_build_patience_mark()
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
 	_stamps.stamp_picked.connect(_pick_stamp)
@@ -142,7 +161,6 @@ func _refresh() -> void:
 
 	var at_counter := s.phase == "intake" and s.called and not s.queue.is_empty()
 	# One shared bust for every worker for now; species and patience faces come later (B8).
-	_portrait.visible = at_counter
 	_bell.disabled = s.phase != "intake" or s.called or s.queue.is_empty()
 	# Dimmed while it can't be rung.
 	_bell.modulate = Color(1, 1, 1, 0.35) if _bell.disabled else Color.WHITE
@@ -155,6 +173,8 @@ func _refresh() -> void:
 	_day.text = str(d["day"])
 	_feedback.text = _feedback_text(s)
 	_refresh_desk(s)
+	# After the desk: rebuilding the papers ends any animation, the leaving face included.
+	_refresh_worker(s, at_counter)
 	_stamps.refresh(s)
 	var application := _desk_node(GameData.STAMPED_DOCUMENT)
 	if application:
@@ -164,6 +184,66 @@ func _refresh() -> void:
 		_put_down_stamp()
 		_put_down_quill()
 		_hide_arm()
+
+
+## Shows the worker's face and patience. When the worker goes, their face leaves the counter.
+func _refresh_worker(s: GameState, at_counter: bool) -> void:
+	var worker := int(s.queue[0]["id"]) if at_counter else -1
+	if _at_counter != -1 and worker == -1:
+		_play_leaving(s.reply == "left")
+	_at_counter = worker
+	_portrait.visible = at_counter
+	var stage := Sim.patience_stage(s) if at_counter else ""
+	_portrait.modulate = ANGRY_TINT if stage == "angry" else Color.WHITE
+	_patience_mark.visible = PATIENCE_LOOK.has(stage)
+	if _patience_mark.visible:
+		_patience_style.bg_color = PATIENCE_LOOK[stage]["color"]
+		_patience_word.text = PATIENCE_LOOK[stage]["text"]
+
+
+func _build_patience_mark() -> void:
+	_patience_style = StyleBoxFlat.new()
+	_patience_mark = Panel.new()
+	_patience_mark.name = "PatienceMark"
+	_patience_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_patience_mark.add_theme_stylebox_override("panel", _patience_style)
+	_patience_mark.position = PATIENCE_MARK.position
+	_patience_mark.size = PATIENCE_MARK.size
+	_patience_word = Label.new()
+	_patience_word.name = "PatienceWord"
+	_patience_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_patience_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_patience_word.size = PATIENCE_MARK.size
+	_patience_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_patience_mark.add_child(_patience_word)
+	_portrait.get_parent().add_child(_patience_mark)
+
+
+## Only for show: a copy of the face sinks below the counter and fades. An angry worker shakes
+## first. finish_animations() ends it.
+func _play_leaving(angry: bool) -> void:
+	_clear_leaving()
+	_leaving = _portrait.duplicate() as TextureRect
+	_leaving.name = "WorkerLeaving"
+	_leaving.unique_name_in_owner = false
+	_leaving.visible = true
+	_leaving.modulate = ANGRY_TINT if angry else Color.WHITE
+	_portrait.get_parent().add_child(_leaving)
+	_portrait.get_parent().move_child(_leaving, _portrait.get_index() + 1)
+	var face := _leaving
+	var tween := _shake(face, face.size / 2) if angry else create_tween()
+	tween.tween_property(face, "position:y", face.position.y + LEAVE_DROP, LEAVE_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(face, "modulate:a", 0.0, LEAVE_TIME)
+	tween.tween_callback(func():
+		if is_instance_valid(face):
+			face.queue_free())
+
+
+func _clear_leaving() -> void:
+	if is_instance_valid(_leaving):
+		_leaving.get_parent().remove_child(_leaving)
+		_leaving.queue_free()
+	_leaving = null
 
 
 ## The language changed: scene labels translate themselves, but text built here, on the
@@ -415,6 +495,9 @@ func _feedback_text(s: GameState) -> String:
 	if s.reply != "":
 		var reasons := PackedStringArray(s.reply_reasons.map(func(r): return GameData.reason_name(r)))
 		lines.append(Locale.text("reply." + s.reply, {"reasons": ", ".join(reasons)}))
+	var stage := Sim.patience_stage(s)
+	if PATIENCE_LOOK.has(stage):
+		lines.append(Locale.text("patience." + stage))
 	if s.phase != "intake":
 		lines.append(Locale.text("feedback.intake_over"))
 	return "  ".join(lines) if not lines.is_empty() else Locale.text("feedback.placeholder")
@@ -448,6 +531,7 @@ func _play_hand_over(only: Array = []) -> void:
 
 ## Ends any hand-over at once and leaves everything at rest, as Game.state has it.
 func finish_animations() -> void:
+	_clear_leaving()
 	if _tween:
 		_tween.kill()
 		_tween = null
@@ -463,6 +547,7 @@ func finish_animations() -> void:
 
 
 func _on_bell_pressed() -> void:
+	_clear_leaving()
 	Game.do_action("call_next")
 
 

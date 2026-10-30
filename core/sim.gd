@@ -229,6 +229,7 @@ static func worker_leaves(s: GameState) -> void:
 	s.add_event("Worker #%d ran out of patience and left." % w["id"])
 	change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
+	s.reply = "left"
 
 
 ## "calm", "nervous" or "angry" for the called worker (balance.csv nervous_percent and
