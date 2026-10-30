@@ -2,7 +2,11 @@ extends Panel
 ## The 하루 끝 알림: one long sheet of paper lying on the desk (plan step B10), as long as the
 ## day's report needs. The player picks it up and pulls it up and down to read it, or turns the
 ## mouse wheel. Where it lies is only on screen; a fresh one starts at its top.
-## Text only, a temporary form (plan Q23).
+## Text only, a temporary form (plan Q23). The button at its end goes on to the next day; later
+## the player signs the report there.
+
+## The button at the end of the report was pressed.
+signal next_day_pressed
 
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const WIDTH := 300.0
@@ -50,6 +54,14 @@ func setup(report: Dictionary, slots: int) -> void:
 		else:
 			var reasons := PackedStringArray(w["reasons"].map(func(r): return GameData.reason_name(r)))
 			_line(lines, Locale.text("report.truth_problems", {"reasons": ", ".join(reasons)}))
+	_line(lines, "")
+	var next := Button.new()
+	next.name = "NextDayButton"
+	next.text = "booth.next_day"
+	next.focus_mode = Control.FOCUS_NONE
+	next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	next.pressed.connect(func(): next_day_pressed.emit())
+	lines.add_child(next)
 	size = Vector2(WIDTH, lines.get_combined_minimum_size().y + PADDING * 2)
 	position = Vector2(((get_parent() as Control).size.x - WIDTH) / 2, TOP).round()
 

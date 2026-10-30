@@ -101,11 +101,10 @@ var _held_stamp := ""
 var _held_face: Control
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
-## Closes the booth, and then opens the next day (placeholder).
+## Closes the booth (placeholder).
 var _close_booth: Button
-var _next_day: Button
-## The 하루 끝 알림 lying on the desk, and what cuts it off at the desk's edges.
-var _report_clip: Control
+## The 하루 끝 알림, and the bare desk filling the screen that it lies on.
+var _report_clip: Panel
 var _report: Panel
 ## The denied application being carried to the booth, the frame that shows where it goes, and
 ## the small paper shown while the cursor is over the booth. Only on screen; giving it back is
@@ -144,7 +143,6 @@ func _ready() -> void:
 	_ask.pressed.connect(func(): Game.do_action("ask_documents"))
 	_bell.get_parent().add_child(_ask)
 	_close_booth = _day_button("CloseBoothButton", "booth.close", "close_booth")
-	_next_day = _day_button("NextDayButton", "booth.next_day", "next_day")
 	_build_patience_mark()
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
@@ -152,12 +150,13 @@ func _ready() -> void:
 	_stamps.quill_picked.connect(_pick_quill)
 	_build_officer()
 	_build_booth_hint()
-	_report_clip = Control.new()
+	_report_clip = Panel.new()
 	_report_clip.name = "ReportClip"
 	_report_clip.clip_contents = true
-	_report_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_report_clip.size = Vector2(Sim.DESK_SIZE)
-	_desk_docs.get_parent().add_child(_report_clip)
+	_report_clip.add_theme_stylebox_override("panel", (_desk_docs.get_parent() as Control).get_theme_stylebox("panel"))
+	_report_clip.size = AREAS["FeedbackBar"].end
+	_report_clip.visible = false
+	add_child(_report_clip)
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -192,9 +191,7 @@ func _refresh() -> void:
 	_bell.modulate = Color(1, 1, 1, 0.35) if _bell.disabled else Color.WHITE
 	_bell_label.modulate = _bell.modulate
 	_ask.disabled = not at_counter
-	_close_booth.visible = s.phase != "report"
 	_close_booth.disabled = s.phase != "intake_over"
-	_next_day.visible = s.phase == "report"
 	_refresh_report(s)
 
 	var d := GameData.date_parts(s.day)
@@ -228,7 +225,7 @@ func _day_button(button_name: String, key: String, action: String) -> Button:
 	return b
 
 
-## The report lies on the desk as long as the booth is closed.
+## With the booth closed, nothing shows but the desk and the report.
 func _refresh_report(s: GameState) -> void:
 	if s.phase != "report":
 		_clear_report()
@@ -236,6 +233,8 @@ func _refresh_report(s: GameState) -> void:
 		_report = DeskReport.new()
 		_report_clip.add_child(_report)
 		_report.setup(Sim.day_report(s), s.slots)
+		_report.next_day_pressed.connect(func(): Game.do_action("next_day"))
+	_report_clip.visible = s.phase == "report"
 
 
 func _clear_report() -> void:
@@ -613,8 +612,6 @@ func _take_application() -> void:
 ## The bottom line: the latest reply (placeholder lines), and that the morning is over.
 func _feedback_text(s: GameState) -> String:
 	var lines := PackedStringArray()
-	if s.phase == "report":
-		return Locale.text("feedback.placeholder")
 	if s.reply != "":
 		var reasons := PackedStringArray(s.reply_reasons.map(func(r): return GameData.reason_name(r)))
 		lines.append(Locale.text("reply." + s.reply, {"reasons": ", ".join(reasons)}))
