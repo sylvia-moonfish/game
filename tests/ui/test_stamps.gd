@@ -3,6 +3,7 @@ extends "res://tests/ui/_ui_suite.gd"
 ## hand over. Reason stickers have their own test (test_stickers.gd).
 
 const DESK_ORIGIN := Vector2(180, 24)
+const DeskDocument := preload("res://scenes/desk_document.gd")
 ## Where the test puts the application, on top, in desk pixels.
 const APP_AT := Vector2(150, 150)
 ## The middle of its stamp box, in desk pixels.
@@ -130,3 +131,31 @@ func test_handing_over_moves_on() -> void:
 	check(Game.state.queue.is_empty() or Game.state.queue[0]["id"] != first, "the next worker is up")
 	check_eq([Game.state.called, Game.state.stamps], [false, []], "the counter is clear")
 	check(node("ApplicationDoc") == null, "the papers are gone")
+
+
+## Each new stamp greys out the ones under it, fainter step by step, until they are no longer
+## drawn; only the latest (the verdict) keeps its colour.
+func test_older_stamps_fade_away() -> void:
+	await _game_with_worker()
+	var verdicts := ["deny", "approve", "deny", "deny", "approve"]
+	for i in verdicts.size():
+		Game.do_action("stamp", {"verdict": verdicts[i], "x": -12 + i * 6, "y": int(BOX.y - APP_AT.y)})
+	await frames(1)
+	check_eq(Game.state.stamps.size(), 5, "every stamp is kept in the state")
+	var app := node("ApplicationDoc") as Control
+	check(app.get_node_or_null("StampMark0") == null, "four stamps back: no longer drawn")
+	var ink := DeskDocument.STAMP_INK
+	var expected := [[1, 3, DeskDocument.OLD_STAMP_ALPHA[2]], [2, 2, DeskDocument.OLD_STAMP_ALPHA[1]], [3, 1, DeskDocument.OLD_STAMP_ALPHA[0]], [4, 0, 1.0]]
+	for e in expected:
+		var mark := app.get_node_or_null("StampMark%d" % e[0]) as Control
+		check(mark != null, "mark %d drawn" % e[0])
+		if mark == null:
+			continue
+		check_eq(mark.get_meta("age"), e[1], "mark %d is %d stamps old" % [e[0], e[1]])
+		check(absf(mark.modulate.a - e[2]) < 0.01, "mark %d's fade: %s, want %s" % [e[0], mark.modulate.a, e[2]])
+		var colour: Color = ((mark.get_node("Word") as Label).get_theme_color("font_color"))
+		if e[1] == 0:
+			check_eq(colour, ink["approve"], "the latest keeps its colour")
+		else:
+			check_eq(colour, DeskDocument.OLD_STAMP_INK, "older ones are grey")
+	check(DeskDocument.OLD_STAMP_ALPHA[0] > DeskDocument.OLD_STAMP_ALPHA[1] and DeskDocument.OLD_STAMP_ALPHA[1] > DeskDocument.OLD_STAMP_ALPHA[2], "fainter with age")

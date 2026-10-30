@@ -18,6 +18,10 @@ const CLICK_SLOP := 3.0
 ## Stamp ink and the size of a stamp's mark (placeholder boxes until there is art).
 const STAMP_INK := {"approve": Color(0.18, 0.5, 0.25), "deny": Color(0.72, 0.18, 0.16)}
 const STAMP_SIZE := Vector2(Sim.STAMP_MARK)
+## Older stamp marks, under the latest: grey ink, fainter with each stamp after them
+## (one stamp later, two, three); older than that they are not drawn.
+const OLD_STAMP_INK := Color(0.45, 0.43, 0.4)
+const OLD_STAMP_ALPHA := [0.6, 0.35, 0.15]
 const STAMP_BOX_FILL := Color(0.9, 0.86, 0.76)
 ## Red ink for evidence found (증거 짚기).
 const FINDING_INK := Color(0.75, 0.15, 0.12)
@@ -56,12 +60,14 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 
 ## A stamp's face, for its mark on the application and for the stamp itself: an inked frame
 ## around "승인" or "반려" (the locale keys stamp.approve, stamp.deny).
-static func stamp_face(verdict: String) -> Panel:
+static func stamp_face(verdict: String, ink: Color = Color.TRANSPARENT) -> Panel:
+	if ink == Color.TRANSPARENT:
+		ink = STAMP_INK[verdict]
 	var face := Panel.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(STAMP_INK[verdict], 0.1)
+	style.bg_color = Color(ink, 0.1)
 	style.set_border_width_all(2)
-	style.border_color = STAMP_INK[verdict]
+	style.border_color = ink
 	face.add_theme_stylebox_override("panel", style)
 	face.size = STAMP_SIZE
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,7 +75,7 @@ static func stamp_face(verdict: String) -> Panel:
 	word.name = "Word"
 	word.text = "stamp." + verdict
 	word.add_theme_font_override("font", BOLD)
-	word.add_theme_color_override("font_color", STAMP_INK[verdict])
+	word.add_theme_color_override("font_color", ink)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	word.size = STAMP_SIZE
@@ -79,7 +85,8 @@ static func stamp_face(verdict: String) -> Panel:
 
 
 ## Draws `stamps` (Game.state.stamps) on this document, oldest first, each centred its x, y
-## from the document's centre. Marks are cut off at the paper's edge.
+## from the document's centre: the latest in colour, a few before it greyed out and fading.
+## Marks are cut off at the paper's edge.
 func show_stamps(stamps: Array) -> void:
 	if stamps == _shown_stamps:
 		return
@@ -90,8 +97,15 @@ func show_stamps(stamps: Array) -> void:
 			remove_child(child)
 			child.queue_free()
 	for i in stamps.size():
-		var mark := stamp_face(stamps[i]["verdict"])
+		# Only the last stamp (the verdict) keeps its colour; older ones turn grey and fade a
+		# step with each stamp after them, then are no longer drawn (the state keeps them).
+		var age := stamps.size() - 1 - i
+		if age > OLD_STAMP_ALPHA.size():
+			continue
+		var mark := stamp_face(stamps[i]["verdict"], Color.TRANSPARENT if age == 0 else OLD_STAMP_INK)
 		mark.name = "StampMark%d" % i
+		mark.set_meta("age", age)
+		mark.modulate.a = 1.0 if age == 0 else OLD_STAMP_ALPHA[age - 1]
 		mark.position = (_half() + Vector2(stamps[i]["x"], stamps[i]["y"]) - STAMP_SIZE / 2).round()
 		add_child(mark)
 
