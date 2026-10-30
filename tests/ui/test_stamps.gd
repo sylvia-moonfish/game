@@ -97,13 +97,18 @@ func test_the_stamp_box_on_the_application() -> void:
 	var lines := app.get_node("Lines") as Control
 	check(lines.get_global_rect().end.y <= box.get_global_rect().position.y, "the text ends above the box")
 	await click("StampDeny")
+	var stamp := node("HeldStamp") as Control
 	await _press(DESK_ORIGIN + APP_AT + Vector2(0, -30))
 	check_eq(Game.state.stamps, [], "a stamp on the text, away from the box, is not made")
-	check(not _held(), "and the stamp goes back")
-	await click("StampDeny")
+	check(_held() and node("HeldStamp") == stamp, "the stamp stays in hand")
+	check_eq(int(stamp.get_meta("shakes", 0)), 1, "and shakes")
 	var edge := DESK_ORIGIN + BOX + Vector2(Sim.STAMP_BOX.size.x / 2 + Sim.STAMP_MARK.x / 2 - 4, 0)
 	await _press(edge)
-	check_eq(Game.state.stamps.size(), 1, "a stamp mostly outside the box, still touching it, is made")
+	check_eq(Game.state.stamps, [], "a stamp mostly outside the box is not made either")
+	check_eq(int(stamp.get_meta("shakes", 0)), 2, "it shakes again")
+	await _press(DESK_ORIGIN + BOX + Vector2(4, 2))
+	check_eq(Game.state.stamps.size(), 1, "well inside the box, it stamps")
+	check(not _held(), "and the stamp goes back")
 
 
 func test_a_paper_on_top_gets_in_the_way() -> void:

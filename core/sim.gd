@@ -29,8 +29,8 @@ const NOTEBOOK := "notebook"
 const NOTEBOOK_SIZE := Vector2i(216, 272)
 ## The job application (GameData.STAMPED_DOCUMENT) has a fixed size, with a box near its
 ## bottom for the stamp. The box, and where a stamp lands, are in pixels from the
-## application's centre. A stamp counts when its mark (STAMP_MARK) overlaps the box at all,
-## even mostly outside it; a mark that misses the box entirely is not made.
+## application's centre. A stamp counts when at least balance.csv's
+## stamp_min_overlap_percent of its mark (STAMP_MARK) lies in the box; otherwise it is not made.
 const APPLICATION_SIZE := Vector2i(156, 108)
 const STAMP_BOX := Rect2i(-32, 22, 64, 28)
 const STAMP_MARK := Vector2i(48, 20)
@@ -294,7 +294,7 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 	if refused != "":
 		return fail(refused)
 	if not stamp_hits_box(x, y):
-		return fail("A stamp at (%d, %d) misses the stamp box %s on the application." % [x, y, STAMP_BOX])
+		return fail("A stamp at (%d, %d) isn't far enough into the stamp box %s on the application." % [x, y, STAMP_BOX])
 	s.stamp = verdict
 	s.stamps.append({"verdict": verdict, "x": x, "y": y})
 	return ok()
@@ -517,9 +517,11 @@ static func _check_application(s: GameState) -> String:
 	return ""
 
 
-## Whether a stamp's mark centred (x, y) from the application's centre overlaps the stamp box.
+## Whether enough of a stamp's mark centred (x, y) from the application's centre lies in the
+## stamp box (balance.csv stamp_min_overlap_percent of its area).
 static func stamp_hits_box(x: int, y: int) -> bool:
-	return Rect2i(Vector2i(x, y) - STAMP_MARK / 2, STAMP_MARK).intersects(STAMP_BOX)
+	var inside := Rect2i(Vector2i(x, y) - STAMP_MARK / 2, STAMP_MARK).intersection(STAMP_BOX).get_area()
+	return inside * 100 >= GameData.balance("stamp_min_overlap_percent") * STAMP_MARK.x * STAMP_MARK.y
 
 
 ## The stamps and the reason picked for the front worker, gone with their application.

@@ -31,32 +31,30 @@ func test_a_stamp_without_a_place_lands_in_the_box() -> void:
 	check_eq(s.stamps, [{"verdict": "approve", "x": middle.x, "y": middle.y}], "the box's centre")
 
 
-## A mark counts if it overlaps the box at all, however little; one that misses it is not made.
-func test_only_stamps_touching_the_box_count() -> void:
+## A mark counts when at least stamp_min_overlap_percent of it lies in the box; a stamp
+## short of that is not made and changes nothing.
+func test_only_stamps_far_enough_into_the_box_count() -> void:
 	var box := Sim.STAMP_BOX
-	var half := Sim.STAMP_MARK / 2
-	var touching := [
-		box.get_center(),
-		Vector2i(box.position.x - half.x + 1, box.get_center().y),
-		Vector2i(box.end.x + half.x - 1, box.get_center().y),
-		Vector2i(box.get_center().x, box.position.y - half.y + 1),
-		Vector2i(box.end.x + half.x - 1, box.end.y + half.y - 1),
+	var middle := box.get_center()
+	var need := GameData.balance("stamp_min_overlap_percent")
+	# Where the mark's centre goes, and how much of the mark is then in the box (%).
+	var cases := [
+		[middle, 100.0],
+		[Vector2i(box.end.x, middle.y), 50.0],
+		[Vector2i(box.position.x, middle.y), 50.0],
+		[Vector2i(middle.x, box.end.y), 50.0],
+		[Vector2i(box.end.x + 1, middle.y), 100.0 * 23 / 48],
+		[Vector2i(box.end.x, box.end.y), 25.0],
+		[Vector2i(0, 0), 0.0],
 	]
-	var missing := [
-		Vector2i(box.position.x - half.x, box.get_center().y),
-		Vector2i(box.end.x + half.x, box.get_center().y),
-		Vector2i(box.get_center().x, box.position.y - half.y),
-		Vector2i(0, 0),
-		Vector2i(0, -40),
-	]
-	for p in touching:
-		var s := _called()
-		check_eq(act(s, "stamp", {"verdict": "deny", "x": p.x, "y": p.y})["ok"], true, "touches the box: %s" % p)
-	for p in missing:
+	for c in cases:
+		var p: Vector2i = c[0]
 		var s := _called()
 		var before := state_json(s)
-		check_eq(act(s, "stamp", {"verdict": "deny", "x": p.x, "y": p.y})["ok"], false, "misses the box: %s" % p)
-		check_eq(state_json(s), before, "nothing changed for %s" % p)
+		var made: bool = act(s, "stamp", {"verdict": "deny", "x": p.x, "y": p.y})["ok"]
+		check_eq(made, c[1] >= need, "%s%% of the mark in the box at %s (need %d%%)" % [c[1], p, need])
+		if not made:
+			check_eq(state_json(s), before, "nothing changed for %s" % p)
 
 
 func test_bad_verdicts_are_refused() -> void:

@@ -338,8 +338,10 @@ func _put_down_stamp() -> void:
 
 
 ## While a stamp is held it follows the cursor. A click on the application (where nothing
-## lies over it) stamps it there; a click anywhere else, or a right click, puts the stamp
-## back. Either way the stamp goes back to the tray. The tray's own buttons still work.
+## lies over it) stamps it there and the stamp goes back to the tray; a click there that
+## isn't far enough into the stamp box (Sim.stamp_hits_box) only shakes the stamp, which
+## stays in hand. A click anywhere else, or a right click, puts the stamp back. The tray's
+## own buttons still work.
 func _input(event: InputEvent) -> void:
 	if _quill_held:
 		_quill_input(event)
@@ -360,6 +362,9 @@ func _input(event: InputEvent) -> void:
 		var application := _desk_node(GameData.STAMPED_DOCUMENT)
 		if application and _top_at(button.position) == application:
 			var at := (button.position - application.get_global_rect().get_center()).round()
+			if not Sim.stamp_hits_box(int(at.x), int(at.y)):
+				_shake(_held_face, DeskDocument.STAMP_SIZE / 2)
+				return
 			Game.do_action("stamp", {"verdict": _held_stamp, "x": int(at.x), "y": int(at.y)})
 	_put_down_stamp()
 
@@ -459,11 +464,12 @@ func _reject_pair(second: String) -> void:
 				n.queue_free())
 
 
-## Wiggles the quill's face about its tip (its bottom-left corner, at the cursor), so it can
-## keep following the cursor while it shakes. Counts the shakes in its "shakes" meta.
-func _shake(face: Control) -> Tween:
+## Wiggles a held tool's face about `pivot` (by default the quill's tip, its bottom-left
+## corner at the cursor; a stamp turns about its middle), so it can keep following the
+## cursor while it shakes. Counts the shakes in its "shakes" meta.
+func _shake(face: Control, pivot: Vector2 = Vector2(-1, -1)) -> Tween:
 	face.set_meta("shakes", int(face.get_meta("shakes", 0)) + 1)
-	face.pivot_offset = Vector2(0, face.size.y)
+	face.pivot_offset = pivot if pivot.x >= 0 else Vector2(0, face.size.y)
 	var tween := create_tween()
 	for angle in [-0.3, 0.3, -0.2, 0.2, 0.0]:
 		tween.tween_property(face, "rotation", angle, SHAKE_STEP)
