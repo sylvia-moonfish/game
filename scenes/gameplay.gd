@@ -24,6 +24,7 @@ const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
 const DeskReport := preload("res://scenes/desk_report.gd")
+const PauseMenu := preload("res://scenes/pause_menu.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -112,6 +113,8 @@ var _report: Panel
 var _returning: DeskDocument
 var _booth_hint: Panel
 var _booth_paper: Panel
+## ESC's menu.
+var _pause: PauseMenu
 ## The patience mark and the worker whose face is showing (-1: nobody), to notice them leaving.
 var _patience_mark: Panel
 var _patience_style: StyleBoxFlat
@@ -157,6 +160,10 @@ func _ready() -> void:
 	_report_clip.size = AREAS["FeedbackBar"].end
 	_report_clip.visible = false
 	add_child(_report_clip)
+	_pause = PauseMenu.new()
+	_pause.size = AREAS["FeedbackBar"].end
+	_pause.leave_requested.connect(func(): App.goto("menu"))
+	add_child(_pause)
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -718,6 +725,17 @@ func _put_down_stamp() -> void:
 ## stays in hand. A click anywhere else, or a right click, puts the stamp back. The tray's
 ## own buttons still work.
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _pause.is_open():
+			_pause.back()
+		else:
+			_put_down_stamp()
+			_put_down_quill()
+			_pause.open()
+		return
+	if _pause.is_open():
+		return
 	if _quill_held:
 		_quill_input(event)
 		return
