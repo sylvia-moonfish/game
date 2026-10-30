@@ -11,7 +11,7 @@ func _play_day(s: GameState, how: String) -> void:
 		if how == "deny_all" or not w["answer"]["eligible"]:
 			act(s, "stamp", {"verdict": "deny"})
 			if how == "right":
-				act(s, "set_reason", {"reason": w["answer"]["reasons"][0]})
+				act(s, "stick_reason", {"reason": w["answer"]["reasons"][0]})
 		else:
 			act(s, "stamp", {"verdict": "approve"})
 		act(s, "hand_over")

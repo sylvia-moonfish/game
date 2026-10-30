@@ -22,7 +22,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "set_reason", {"reason": reason})
+		act(s, "stick_reason", {"reason": reason})
 	return act(s, "hand_over")
 
 

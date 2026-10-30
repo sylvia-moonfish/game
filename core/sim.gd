@@ -34,6 +34,9 @@ const NOTEBOOK_SIZE := Vector2i(216, 272)
 const APPLICATION_SIZE := Vector2i(156, 92)
 const STAMP_BOX := Rect2i(-32, 14, 64, 28)
 const STAMP_MARK := Vector2i(48, 20)
+## Where a reason sticker goes when no place is given (tests, scenarios), from the
+## application's centre.
+const STICKER_SPOT := Vector2i(0, -14)
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -243,7 +246,8 @@ static func patience_stage(s: GameState) -> String:
 ## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
 ## from the application's centre; the mark must overlap the stamp box (STAMP_BOX). Until it
 ## is handed over the player may stamp again: every mark stays on the paper, and the last
-## stamp is the verdict. Stamping "approve" clears the denial reason.
+## stamp is the verdict. A reason sticker stays whatever is stamped; it only counts for a
+## denial.
 static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
@@ -254,22 +258,57 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 		return fail("A stamp at (%d, %d) misses the stamp box %s on the application." % [x, y, STAMP_BOX])
 	s.stamp = verdict
 	s.stamps.append({"verdict": verdict, "x": x, "y": y})
-	if verdict == "approve":
-		s.reason = ""
 	return ok()
 
 
-## Picks the denial reason for the front worker; "" clears it (사유 없음). Needs a deny stamp.
-static func set_reason(s: GameState, reason: String) -> Dictionary:
+## Sticks a denial reason sticker (반려 사유) on the front worker's application, its centre
+## (x, y) pixels from the application's centre, which must be on the paper. Any time before
+## handing over, stamped or not. Only one sticker fits: to change the reason, peel the old
+## one off first. It counts only if the verdict is "deny".
+static func stick_reason(s: GameState, reason: String, x: int, y: int) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
-	if s.stamp != "deny":
-		return fail("Stamp the application \"deny\" before picking a reason.")
-	if reason != "" and reason not in GameData.reasons():
+	if s.reason != "":
+		return fail("A '%s' sticker is already on the application; peel it off first." % s.reason)
+	if reason not in GameData.reasons():
 		return fail("Unknown reason '%s'. Reasons: %s." % [reason, ", ".join(GameData.reasons())])
+	if not on_application(x, y):
+		return fail("(%d, %d) is off the application." % [x, y])
 	s.reason = reason
+	s.sticker = {"x": x, "y": y}
 	return ok()
+
+
+## Moves the reason sticker to (x, y) on the application.
+static func move_reason(s: GameState, x: int, y: int) -> Dictionary:
+	var refused := _check_judging(s)
+	if refused != "":
+		return fail(refused)
+	if s.reason == "":
+		return fail("There is no reason sticker on the application.")
+	if not on_application(x, y):
+		return fail("(%d, %d) is off the application; peel the sticker off instead." % [x, y])
+	s.sticker = {"x": x, "y": y}
+	return ok()
+
+
+## Peels the reason sticker off the application: no reason (사유 없음) again.
+static func peel_reason(s: GameState) -> Dictionary:
+	var refused := _check_judging(s)
+	if refused != "":
+		return fail(refused)
+	if s.reason == "":
+		return fail("There is no reason sticker on the application.")
+	s.reason = ""
+	s.sticker = {}
+	return ok()
+
+
+## Whether (x, y), from the application's centre, is on the paper (Sim.APPLICATION_SIZE).
+static func on_application(x: int, y: int) -> bool:
+	var half := APPLICATION_SIZE / 2
+	return absi(x) <= half.x and absi(y) <= half.y
 
 
 ## Hands the stamped application to the NPC: the judgement is final and graded (판정 결과).
@@ -287,7 +326,7 @@ static func hand_over(s: GameState) -> Dictionary:
 		s.counter -= 1
 	if outcome == "correct_approval":
 		s.hired.append(w)
-	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": outcome})
+	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason if s.stamp == "deny" else "", "outcome": outcome})
 	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if s.reason == "" else " (%s)" % s.reason, outcome])
 	if outcome == "wrong_denial":
 		change_reputation(s, -GameData.balance("reputation_wrong_denial"))
@@ -430,6 +469,7 @@ static func _clear_judgement(s: GameState) -> void:
 	s.stamp = ""
 	s.stamps = []
 	s.reason = ""
+	s.sticker = {}
 
 
 ## Clears the counter after a worker is done, then checks whether the intake is over.

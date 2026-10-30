@@ -1,10 +1,10 @@
 extends Control
-## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps, the
-## denial reasons beside it while the verdict is "deny", and a temporary hand-over button
-## below (B6 replaces it with handing the documents back).
+## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps and a
+## temporary hand-over button below (B6 replaces it with handing the documents back). The
+## denial reasons are stickers on their own sheet (scenes/desk_stickers.gd).
 ##
 ## Clicking a stamp picks it up (the desk, scenes/gameplay.gd, carries it on the cursor and
-## stamps the application where the player clicks). Reasons and handing over are actions.
+## stamps the application where the player clicks). Handing over is an action.
 ## Placeholder boxes until there is art.
 
 ## The player picked up a stamp: "approve" or "deny".
@@ -14,8 +14,6 @@ const DeskDocument := preload("res://scenes/desk_document.gd")
 ## The tray, in desk pixels.
 const RECT := Rect2(404, 36, 52, 150)
 const GAP := 4
-## The picked reason's text.
-const PICKED := Color(1.0, 0.82, 0.35)
 
 var _held := ""
 
@@ -53,26 +51,9 @@ func _ready() -> void:
 	hand_over.pressed.connect(func(): Game.do_action("hand_over"))
 	add_child(hand_over)
 
-	var list := VBoxContainer.new()
-	list.name = "ReasonList"
-	list.add_theme_constant_override("separation", 1)
-	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(list)
-	for id in GameData.reasons():
-		var r := Button.new()
-		r.name = "Reason" + str(id).to_pascal_case()
-		r.toggle_mode = true
-		r.focus_mode = Control.FOCUS_NONE
-		r.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		for state in ["font_pressed_color", "font_hover_pressed_color"]:
-			r.add_theme_color_override(state, PICKED)
-		r.set_meta("reason", str(id))
-		r.pressed.connect(_on_reason.bind(str(id), r))
-		list.add_child(r)
 
-
-## Shows what `s` says: stamps usable while a worker is at the counter, the reasons while the
-## verdict is "deny" (the picked one pressed), handing over once there is a verdict.
+## Shows what `s` says: stamps usable while a worker is at the counter, handing over once
+## there is a verdict.
 func refresh(s: GameState) -> void:
 	var judging := s.phase == "intake" and s.called
 	for verdict in ["approve", "deny"]:
@@ -80,14 +61,6 @@ func refresh(s: GameState) -> void:
 		b.disabled = not judging
 		b.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == verdict else 1.0))
 	(get_node("HandOverButton") as Button).disabled = not judging or s.stamp == ""
-	var list := get_node("ReasonList") as VBoxContainer
-	list.visible = judging and s.stamp == "deny"
-	for r in list.get_children():
-		var id := str(r.get_meta("reason"))
-		(r as Button).text = GameData.reason_name(id)
-		(r as Button).set_pressed_no_signal(s.reason == id)
-	list.reset_size()
-	list.position = Vector2(-list.get_combined_minimum_size().x - GAP, 0)
 
 
 ## Which stamp the desk is holding ("" for none); that stamp looks lifted out of the tray.
@@ -103,8 +76,3 @@ func is_button_at(point: Vector2) -> bool:
 			return true
 	return false
 
-
-## The picked reason again clears it (사유 없음); another one replaces it.
-func _on_reason(id: String, button: Button) -> void:
-	Game.do_action("set_reason", {"reason": "" if Game.state.reason == id else id})
-	button.set_pressed_no_signal(Game.state.reason == id)

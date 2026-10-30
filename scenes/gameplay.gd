@@ -23,6 +23,8 @@ const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
+const DeskStickers := preload("res://scenes/desk_stickers.gd")
+const ReasonSticker := preload("res://scenes/reason_sticker.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -56,6 +58,11 @@ var _stamps: DeskStamps
 ## stamping the application is the action.
 var _held_stamp := ""
 var _held_face: Panel
+var _sheet: DeskStickers
+## The reason sticker the player is dragging: {} or {"reason", "from_paper"} (taken off the
+## application rather than the sheet). Only on screen; sticking, moving and peeling are actions.
+var _carried_sticker := {}
+var _sticker_ghost: Panel
 
 
 func _ready() -> void:
@@ -63,6 +70,9 @@ func _ready() -> void:
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
 	_stamps.stamp_picked.connect(_pick_stamp)
+	_sheet = DeskStickers.new()
+	_desk_docs.get_parent().add_child(_sheet)
+	_sheet.grabbed.connect(_grab_sticker.bind(false))
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -105,9 +115,13 @@ func _refresh() -> void:
 	_feedback.text = Locale.text("feedback.intake_over" if s.phase != "intake" else "feedback.placeholder")
 	_refresh_desk(s)
 	_stamps.refresh(s)
+	_sheet.refresh(s)
 	var application := _desk_node(GameData.STAMPED_DOCUMENT)
 	if application:
 		application.show_stamps(s.stamps)
+		application.show_sticker(s.reason, s.sticker)
+	if not _carried_sticker.is_empty() and not (s.phase == "intake" and s.called):
+		_end_sticker_drag()
 	if _held_stamp != "" and not (s.phase == "intake" and s.called):
 		_put_down_stamp()
 
@@ -200,6 +214,7 @@ func _build_documents(s: GameState) -> void:
 		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
 		_desk_docs.add_child(node)
 		node.dropped.connect(_on_document_dropped)
+		node.sticker_grabbed.connect(_grab_sticker.bind(true))
 	_place_all(s)
 
 
@@ -304,6 +319,9 @@ func _put_down_stamp() -> void:
 ## lies over it) stamps it there; a click anywhere else, or a right click, puts the stamp
 ## back. Either way the stamp goes back to the tray. The tray's own buttons still work.
 func _input(event: InputEvent) -> void:
+	if not _carried_sticker.is_empty():
+		_drag_sticker(event)
+		return
 	if _held_stamp == "":
 		return
 	var motion := event as InputEventMouseMotion
@@ -322,6 +340,67 @@ func _input(event: InputEvent) -> void:
 			var at := (button.position - application.get_global_rect().get_center()).round()
 			Game.do_action("stamp", {"verdict": _held_stamp, "x": int(at.x), "y": int(at.y)})
 	_put_down_stamp()
+
+
+## Takes hold of a reason sticker, from the sheet or off the application, to drag it.
+func _grab_sticker(reason: String, from_paper: bool) -> void:
+	_put_down_stamp()
+	_end_sticker_drag()
+	_carried_sticker = {"reason": reason, "from_paper": from_paper}
+	_sticker_ghost = ReasonSticker.make(reason, get_global_mouse_position())
+	_sticker_ghost.name = "CarriedSticker"
+	_sticker_ghost.top_level = true
+	_sticker_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sticker_ghost)
+	_show_paper_sticker(not from_paper)
+
+
+## The dragged sticker follows the cursor. Let go with its centre on the application (where
+## nothing lies over it), it sticks there, or moves there if it came off the application;
+## let go anywhere else, a sticker from the application is peeled off and one from the sheet
+## goes back. A new sticker won't stick while another is on (the rules refuse it).
+func _drag_sticker(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion:
+		_sticker_ghost.center = motion.position
+		_sticker_ghost.position = (motion.position - _sticker_ghost.size / 2).round()
+		return
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT or button.pressed:
+		return
+	get_viewport().set_input_as_handled()
+	var carried := _carried_sticker
+	_end_sticker_drag()
+	var application := _desk_node(GameData.STAMPED_DOCUMENT)
+	var on_paper := false
+	var at := Vector2i.ZERO
+	if application and _top_at(button.position) == application:
+		at = Vector2i((button.position - application.get_global_rect().get_center()).round())
+		on_paper = Sim.on_application(at.x, at.y)
+	if carried["from_paper"]:
+		if on_paper:
+			Game.do_action("move_reason", {"x": at.x, "y": at.y})
+		else:
+			Game.do_action("peel_reason")
+	elif on_paper:
+		Game.do_action("stick_reason", {"reason": carried["reason"], "x": at.x, "y": at.y})
+
+
+func _end_sticker_drag() -> void:
+	if _sticker_ghost:
+		remove_child(_sticker_ghost)
+		_sticker_ghost.queue_free()
+		_sticker_ghost = null
+	_carried_sticker = {}
+	_show_paper_sticker(true)
+
+
+## Shows or hides the sticker stuck on the application (hidden while it is being dragged).
+func _show_paper_sticker(shown: bool) -> void:
+	var application := _desk_node(GameData.STAMPED_DOCUMENT)
+	var sticker := application.get_node_or_null("ReasonSticker") as Control if application else null
+	if sticker:
+		sticker.visible = shown
 
 
 ## The topmost thing on the desk under `point` (global), or null.

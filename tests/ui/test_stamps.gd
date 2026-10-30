@@ -1,6 +1,6 @@
 extends "res://tests/ui/_ui_suite.gd"
 ## The stamp tray (plan step B5): pick up a stamp, stamp the application where you click,
-## pick a denial reason, hand over.
+## hand over. Reason stickers have their own test (test_stickers.gd).
 
 const DESK_ORIGIN := Vector2(180, 24)
 ## Where the test puts the application, on top, in desk pixels.
@@ -38,10 +38,9 @@ func test_stamps_wait_for_a_worker() -> void:
 	await frames(2)
 	check((node("StampDeny") as Button).disabled, "nobody at the counter")
 	check((node("HandOverButton") as Button).disabled, "nothing to hand over")
-	check(not (node("ReasonList") as Control).visible, "no reasons")
 
 
-func test_stamping_and_picking_a_reason() -> void:
+func test_stamping_where_you_click() -> void:
 	await _game_with_worker()
 	await click("StampDeny")
 	check(_held(), "the deny stamp is in hand")
@@ -57,25 +56,13 @@ func test_stamping_and_picking_a_reason() -> void:
 	check(drawn != null and drawn.is_visible_in_tree(), "the mark is drawn on the application")
 	if drawn:
 		check(drawn.get_global_rect().get_center().distance_to(spot) <= 1.5, "under the click: %s" % drawn.get_global_rect())
-	check((node("ReasonList") as Control).visible, "reasons open for a denial")
 	check(not (node("HandOverButton") as Button).disabled, "it can be handed over")
-
-	await click("ReasonNameMismatch")
-	check_eq(Game.state.reason, "name_mismatch", "reason picked")
-	check((node("ReasonNameMismatch") as Button).button_pressed, "and shown picked")
-	await click("ReasonIdCardExpired")
-	check_eq(Game.state.reason, "id_card_expired", "another reason replaces it")
-	await click("ReasonIdCardExpired")
-	check_eq(Game.state.reason, "", "the same one again clears it (사유 없음)")
-	await click("ReasonOriginMismatch")
 
 	await click("StampApprove")
 	await _press(DESK_ORIGIN + BOX + Vector2(20, -2))
 	check_eq(Game.state.stamp, "approve", "the last stamp is the verdict")
 	check_eq(Game.state.stamps.size(), 2, "the first mark stays")
 	check(app.get_node_or_null("StampMark1") != null, "both marks drawn")
-	check_eq(Game.state.reason, "", "approving clears the reason")
-	check(not (node("ReasonList") as Control).visible, "reasons close")
 
 
 func test_a_held_stamp_can_be_put_back() -> void:

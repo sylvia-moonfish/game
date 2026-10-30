@@ -12,9 +12,9 @@ func _called(seed_value: int = 1) -> GameState:
 func test_marks_pile_up_and_the_last_is_the_verdict() -> void:
 	var s := _called()
 	act(s, "stamp", {"verdict": "deny", "x": -20, "y": 26})
-	act(s, "set_reason", {"reason": "name_mismatch"})
+	act(s, "stick_reason", {"reason": "name_mismatch"})
 	act(s, "stamp", {"verdict": "approve", "x": 14, "y": 30})
-	check_eq(s.reason, "", "approving clears the reason")
+	check_eq(s.reason, "name_mismatch", "approving leaves the reason sticker on")
 	act(s, "stamp", {"verdict": "deny", "x": 4, "y": 24})
 	check_eq(s.stamp, "deny", "the verdict is the last stamp")
 	check_eq(s.stamps, [

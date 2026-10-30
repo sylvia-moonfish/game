@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 12
+const FORMAT := 13
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -24,7 +24,9 @@ var patience_left: int = 0 ## Ticks of patience the called worker has left.
 var stamp: String = "" ## The verdict: the last stamp on the front worker's application, "", "approve" or "deny".
 var stamps: Array = [] ## Every stamp mark on that application, oldest first: {"verdict", "x", "y"}, where x, y
 ## is the mark's centre in pixels from the application's centre. Only the last one counts.
-var reason: String = "" ## Denial reason id picked for the front worker. "" is 사유 없음.
+var reason: String = "" ## The reason sticker on the front worker's application: a reason id, or "" (사유 없음).
+var sticker: Dictionary = {} ## Where that sticker sits: {"x", "y"}, its centre in pixels from the
+## application's centre; {} when there is none. It counts only if the verdict is "deny".
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
 ## centre in desk pixels (Sim.DESK_SIZE; it may be off the desk, see Sim.KEEP_ON_DESK). The called worker's documents, plus the notebook
 ## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.

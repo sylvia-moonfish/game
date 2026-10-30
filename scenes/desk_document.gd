@@ -7,6 +7,8 @@ extends Panel
 signal dropped(doc: String, center: Vector2i)
 ## Pressed and released without moving (less than CLICK_SLOP pixels).
 signal clicked(doc: String)
+## The player took hold of the reason sticker stuck on this document.
+signal sticker_grabbed(reason: String)
 
 const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)
@@ -23,6 +25,8 @@ const STAMP_BOX_FILL := Color(0.9, 0.86, 0.76)
 var doc_id := ""
 ## The stamp marks drawn on this document (Game.state.stamps), to redraw only on a change.
 var _shown_stamps: Array = []
+## The reason sticker drawn on it ([reason, {"x", "y"}]), likewise.
+var _shown_sticker: Array = ["", {}]
 var _dragging := false
 ## Held and drawn above everything else (see _lifts_on_press).
 var _lifted := false
@@ -90,6 +94,25 @@ func show_stamps(stamps: Array) -> void:
 		mark.name = "StampMark%d" % i
 		mark.position = (_half() + Vector2(stamps[i]["x"], stamps[i]["y"]) - STAMP_SIZE / 2).round()
 		add_child(mark)
+
+
+## Draws the reason sticker (Game.state.reason, at Game.state.sticker) on this document, or
+## none when `reason` is "". It is cut off at the paper's edge.
+func show_sticker(reason: String, at: Dictionary) -> void:
+	if [reason, at] == _shown_sticker:
+		return
+	_shown_sticker = [reason, at.duplicate()]
+	clip_contents = true
+	var old := get_node_or_null("ReasonSticker")
+	if old:
+		remove_child(old)
+		old.queue_free()
+	if reason == "":
+		return
+	var sticker: Panel = load("res://scenes/reason_sticker.gd").make(reason, _half() + Vector2(at["x"], at["y"]))
+	sticker.name = "ReasonSticker"
+	sticker.grabbed.connect(func(r: String): sticker_grabbed.emit(r))
+	add_child(sticker)
 
 
 ## The box fits its text; text is measured only once the document is in the tree.

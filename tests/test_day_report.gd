@@ -29,7 +29,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> void:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "set_reason", {"reason": reason})
+		act(s, "stick_reason", {"reason": reason})
 	act(s, "hand_over")
 
 
@@ -41,7 +41,7 @@ func test_report_lists_every_wrong_denial() -> void:
 	_judge(s, "deny", "permit_expired")            # 104 correct denial
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "origin_mismatch"})
+	act(s, "stick_reason", {"reason": "origin_mismatch"})
 	act(s, "wait", {"ticks": 50})               # 105 leaves before handing over
 	check_eq(s.phase, "intake_over", "day over")
 	var r := Sim.day_report(s)

@@ -18,7 +18,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "set_reason", {"reason": reason})
+		act(s, "stick_reason", {"reason": reason})
 	return act(s, "hand_over")
 
 
@@ -73,18 +73,19 @@ func test_stamp_and_reason_can_change_before_handing_over() -> void:
 	var s := _game()
 	s.queue.pop_front()
 	act(s, "call_next")
+	act(s, "stick_reason", {"reason": "origin_mismatch"})
+	check_eq(s.reason, "origin_mismatch", "a sticker goes on before any stamp")
 	act(s, "stamp", {"verdict": "approve"})
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "origin_mismatch"})
-	act(s, "set_reason", {"reason": "name_mismatch"})
+	check_eq(act(s, "stick_reason", {"reason": "name_mismatch"})["ok"], false, "a second sticker won't stick")
+	check_eq(s.reason, "origin_mismatch", "the first one stays")
+	act(s, "peel_reason")
+	check_eq([s.reason, s.sticker], ["", {}], "peeled off")
+	act(s, "stick_reason", {"reason": "name_mismatch"})
 	check_eq([s.stamp, s.reason], ["deny", "name_mismatch"], "after changes")
-	act(s, "set_reason", {"reason": ""})
-	check_eq(s.reason, "", "reason cleared")
-	act(s, "set_reason", {"reason": "name_mismatch"})
 	act(s, "stamp", {"verdict": "approve"})
-	check_eq([s.stamp, s.reason], ["approve", ""], "approve clears the reason")
+	check_eq([s.stamp, s.reason], ["approve", "name_mismatch"], "approving leaves the sticker on")
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "name_mismatch"})
 	check_eq(act(s, "hand_over").get("outcome"), "correct_denial", "final judgement counts")
 
 
@@ -99,7 +100,8 @@ func test_refusals_change_nothing() -> void:
 		["call_next", {}, "calling a worker who is already at the counter"],
 		["hand_over", {}, "hand over without a stamp"],
 		["stamp", {"verdict": "maybe"}, "unknown verdict"],
-		["set_reason", {"reason": "name_mismatch"}, "reason without a deny stamp"],
+		["peel_reason", {}, "peeling with no sticker on"],
+		["move_reason", {"x": 0, "y": 0}, "moving with no sticker on"],
 	]
 	for step in steps:
 		var r := act(s, step[0], step[1])
@@ -108,15 +110,15 @@ func test_refusals_change_nothing() -> void:
 	check_eq(state_json(s), before, "state")
 	act(s, "stamp", {"verdict": "deny"})
 	before = state_json(s)
-	check_eq(act(s, "set_reason", {"reason": "bad_mood"})["ok"], false, "unknown reason")
-	check_eq(act(s, "set_reason", {"reason": Locale.text(GameData.NO_REASON_KEY)})["ok"], false, "사유 없음 is not a reason to pick")
+	check_eq(act(s, "stick_reason", {"reason": "bad_mood"})["ok"], false, "unknown reason")
+	check_eq(act(s, "stick_reason", {"reason": Locale.text(GameData.NO_REASON_KEY)})["ok"], false, "사유 없음 is not a reason to pick")
 	check_eq(state_json(s), before, "state after bad reasons")
 
 
 func test_nothing_to_judge_with_an_empty_queue() -> void:
 	var s := _game()
 	s.queue = []
-	for step in [["call_next", {}], ["stamp", {"verdict": "approve"}], ["set_reason", {"reason": ""}], ["hand_over", {}]]:
+	for step in [["call_next", {}], ["stamp", {"verdict": "approve"}], ["peel_reason", {}], ["hand_over", {}]]:
 		check_eq(act(s, step[0], step[1])["ok"], false, "%s with nobody waiting" % step[0])
 
 

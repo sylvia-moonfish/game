@@ -24,12 +24,12 @@ func _played(seed_value: int) -> GameState:
 				act(s, "stamp", {"verdict": "approve"})
 			1:
 				act(s, "stamp", {"verdict": "deny"})
-				act(s, "set_reason", {"reason": reasons[n % reasons.size()]})
+				act(s, "stick_reason", {"reason": reasons[n % reasons.size()]})
 			2:
 				act(s, "stamp", {"verdict": "deny"})
 			3:
 				act(s, "stamp", {"verdict": "deny"})
-				act(s, "set_reason", {"reason": reasons[0]})
+				act(s, "stick_reason", {"reason": reasons[0]})
 				act(s, "wait", {"ticks": int(s.queue[0]["patience"])})
 				n += 1
 				continue
