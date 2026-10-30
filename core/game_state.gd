@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 13
+const FORMAT := 14
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -25,6 +25,9 @@ var stamp: String = "" ## The verdict: the last stamp on the front worker's appl
 var stamps: Array = [] ## Every stamp mark on that application, oldest first: {"verdict", "x", "y"}, where x, y
 ## is the mark's centre in pixels from the application's centre. Only the last one counts.
 var reason: String = "" ## The reason sticker on the front worker's application: a reason id, or "" (사유 없음).
+var reply: String = "" ## The called worker's answer to a document request, for the screen until the next
+## call: "", "provided" (handed over what they forgot), "sent_away" (had none; sent away) or
+## "all_there" (nothing was missing).
 var sticker: Dictionary = {} ## Where that sticker sits: {"x", "y"}, its centre in pixels from the
 ## application's centre; {} when there is none. It counts only if the verdict is "deny".
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the

@@ -79,6 +79,8 @@ const BALANCE_KEYS := {
 	"angry_percent": [0, 100],
 	"pile_spread_x": [0, 200],
 	"pile_spread_y": [0, 150],
+	"forgot_percent": [0, 100],
+	"ask_patience_seconds": [0, BIG],
 }
 ## Field types. A name field holds {"given", "family"} name-part ids (plus "typo" when it is
 ## misspelt, see name_text()); origin and species fields hold ids; a date is a game day.
@@ -380,6 +382,28 @@ static func notebook_lines(rules: Array) -> Array:
 static func reasons() -> PackedStringArray:
 	_ensure_loaded()
 	return PackedStringArray(_reasons)
+
+
+## The reasons on the sticker sheet: every reason some rule other than a missing-documents
+## rule (check all_present) points at. Missing documents are settled by asking for them
+## (Sim.ask_documents), not by a sticker.
+static func pickable_reasons() -> PackedStringArray:
+	_ensure_loaded()
+	var used := {}
+	for r in _rules:
+		if r["check"] != "all_present":
+			used[r["reason"]] = true
+	return PackedStringArray(_reasons.filter(func(id): return used.has(id)))
+
+
+## The reason a worker sent away for missing documents is denied with: the reason of the
+## missing-documents rule (check all_present).
+static func missing_documents_reason() -> String:
+	_ensure_loaded()
+	for r in _rules:
+		if r["check"] == "all_present":
+			return r["reason"]
+	return ""
 
 
 ## How a reason id reads in the current language; "" is no reason (사유 없음).

@@ -77,7 +77,7 @@ static func missing_ids(s: GameState) -> PackedStringArray:
 	var workers: Array = s.queue + s.hired + s.verdicts.map(func(v): return v["worker"])
 	for w in workers:
 		for doc in GameData.documents():
-			var values: Dictionary = w["documents"].get(doc["id"], {})
+			var values: Dictionary = w["documents"].get(doc["id"], w.get("held", {}).get(doc["id"], {}))
 			for f in doc["fields"]:
 				var v: Variant = values.get(f["id"])
 				match f["type"]:

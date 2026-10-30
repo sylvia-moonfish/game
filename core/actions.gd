@@ -35,6 +35,11 @@ func act_call_next(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.call_next(s)
 
 
+## Asks the worker at the counter for missing documents (서류 요청); see Sim.ask_documents.
+func act_ask_documents(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.ask_documents(s)
+
+
 ## {"verdict": "approve" | "deny", "x": 10, "y": 30}: stamps the front worker's application, the
 ## mark centred (x, y) pixels from the application's centre; it must overlap the stamp box
 ## (Sim.STAMP_BOX). Left out, x and y are the box's centre.

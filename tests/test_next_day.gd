@@ -2,12 +2,15 @@ extends "res://tests/_suite.gd"
 ## Moving on to the next day (하루 넘기기): morning intake -> 하루 끝 알림 -> next morning.
 
 
-## Judges every worker in the queue through actions. "right" judges correctly; "deny_all"
-## denies everyone with no reason (all wrong denials).
+## Judges every worker in the queue through actions. "right" judges correctly (asking for
+## missing documents first); "deny_all" denies everyone with no reason (all wrong denials).
 func _play_day(s: GameState, how: String) -> void:
 	while s.phase == "intake":
 		var w: Dictionary = s.queue[0]
 		act(s, "call_next")
+		if how == "right" and w["documents"].size() < GameData.documents().size():
+			if act(s, "ask_documents")["reply"] == "sent_away":
+				continue
 		if how == "deny_all" or not w["answer"]["eligible"]:
 			act(s, "stamp", {"verdict": "deny"})
 			if how == "right":
@@ -24,7 +27,7 @@ func _copy(s: GameState) -> GameState:
 
 
 func _qualified(s: GameState) -> int:
-	return s.queue.filter(func(w): return w["answer"]["eligible"]).size()
+	return s.queue.filter(func(w): return WorkerGen.qualified(w)).size()
 
 
 func test_refused_during_the_intake() -> void:

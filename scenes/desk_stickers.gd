@@ -25,7 +25,7 @@ func _ready() -> void:
 	sheet.size = RECT.size
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(sheet)
-	for id in GameData.reasons():
+	for id in GameData.pickable_reasons():
 		var sticker := ReasonSticker.make(str(id))
 		sticker.grabbed.connect(func(r: String): grabbed.emit(r))
 		add_child(sticker)

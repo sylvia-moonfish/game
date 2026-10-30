@@ -114,6 +114,7 @@ static func call_next(s: GameState) -> Dictionary:
 		return fail("Worker #%d is already at the counter." % s.queue[0]["id"])
 	s.called = true
 	s.patience_left = int(s.queue[0]["patience"])
+	s.reply = ""
 	pile_documents(s)
 	return ok({"id": s.queue[0]["id"]})
 
@@ -243,6 +244,45 @@ static func patience_stage(s: GameState) -> String:
 	return "calm"
 
 
+## Asks the worker at the counter for the documents missing from what they handed in
+## (서류 요청). Their reply goes in s.reply for the screen:
+##   "all_there"  nothing was missing; they are put out and lose ask_patience_seconds.
+##   "provided"   they forgot it and hand it over now (it lands on the desk); from now on
+##                they are judged on every document (the worker's "answer_all").
+##   "sent_away"  they don't have it and are sent away at once: a correct denial for missing
+##                documents, with no stamp or sticker needed and no reputation lost.
+static func ask_documents(s: GameState) -> Dictionary:
+	var refused := _check_judging(s)
+	if refused != "":
+		return fail(refused)
+	var w: Dictionary = s.queue[0]
+	var missing := GameData.documents().filter(func(d): return not w["documents"].has(d["id"]))
+	if missing.is_empty():
+		s.reply = "all_there"
+		s.patience_left = maxi(1, s.patience_left - GameData.balance("ask_patience_seconds") * TICKS_PER_SECOND)
+		s.add_event("Worker #%d had handed everything in." % w["id"])
+		return ok({"reply": s.reply})
+	var held: Dictionary = w.get("held", {})
+	if not held.is_empty():
+		var sx := GameData.balance("pile_spread_x")
+		var sy := GameData.balance("pile_spread_y")
+		for doc_id in held:
+			w["documents"][doc_id] = held[doc_id]
+			s.desk.append({"doc": doc_id, "x": PILE_CENTER.x + s.roll(-sx, sx), "y": PILE_CENTER.y + s.roll(-sy, sy)})
+		w["held"] = {}
+		w["answer"] = w["answer_all"]
+		s.reply = "provided"
+		s.add_event("Worker #%d handed over %s." % [w["id"], ", ".join(PackedStringArray(held.keys()))])
+		return ok({"reply": s.reply})
+	s.queue.pop_front()
+	var reason := GameData.missing_documents_reason()
+	s.verdicts.append({"worker": w, "stamp": "deny", "reason": reason, "outcome": "correct_denial", "sent_away": true})
+	s.add_event("Worker #%d had no %s and was sent away." % [w["id"], ", ".join(PackedStringArray(missing.map(func(d): return d["id"])))])
+	_next_worker(s)
+	s.reply = "sent_away"
+	return ok({"reply": s.reply, "outcome": "correct_denial", "phase": s.phase})
+
+
 ## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
 ## from the application's centre; the mark must overlap the stamp box (STAMP_BOX). Until it
 ## is handed over the player may stamp again: every mark stays on the paper, and the last
@@ -271,8 +311,8 @@ static func stick_reason(s: GameState, reason: String, x: int, y: int) -> Dictio
 		return fail(refused)
 	if s.reason != "":
 		return fail("A '%s' sticker is already on the application; peel it off first." % s.reason)
-	if reason not in GameData.reasons():
-		return fail("Unknown reason '%s'. Reasons: %s." % [reason, ", ".join(GameData.reasons())])
+	if reason not in GameData.pickable_reasons():
+		return fail("'%s' is not a reason sticker. Stickers: %s. (Missing documents are settled by asking.)" % [reason, ", ".join(GameData.pickable_reasons())])
 	if not on_application(x, y):
 		return fail("(%d, %d) is off the application." % [x, y])
 	s.reason = reason
@@ -477,5 +517,6 @@ static func _next_worker(s: GameState) -> void:
 	s.called = false
 	_clear_documents(s)
 	s.patience_left = 0
+	s.reply = ""
 	_clear_judgement(s)
 	check_intake_end(s)

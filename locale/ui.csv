@@ -22,3 +22,7 @@ notebook.page_number,{page} / {pages},{page} / {pages},펼친 수첩의 쪽 번�
 stamp.approve,승인,APPROVED,승인 도장과 그 자국. en 임시 번역
 stamp.deny,반려,DENIED,반려 도장과 그 자국. en 임시 번역
 desk.hand_over,넘기기,Hand over,임시 넘기기 버튼(B6에서 바뀜). en 임시 번역
+booth.ask,서류 요청,Any more papers?,창구의 서류 요청 버튼 (임시). en 임시 번역
+reply.provided,"(임시) 일꾼: 아, 깜빡했네요. 여기요.","(temp) Worker: Oh, I forgot. Here.",빠뜨린 서류를 냄 (임시 대사). en 임시 번역
+reply.sent_away,(임시) 일꾼: 그 서류는 없어요. (돌려보냄),(temp) Worker: I don't have that one. (Sent away),서류가 없어 돌려보냄 (임시 대사). en 임시 번역
+reply.all_there,(임시) 일꾼: 다 드렸는데요?,(temp) Worker: I gave you everything?,빠진 서류가 없는데 물음 (임시 대사). en 임시 번역

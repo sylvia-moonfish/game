@@ -110,7 +110,7 @@ func test_low_reputation_brings_fewer_qualified_workers() -> void:
 		var s := Sim.new_game(3)
 		s.reputation = GameData.balance("reputation_start") - lost * per
 		Sim.start_day(s)
-		var unqualified := s.queue.filter(func(w): return not w["answer"]["eligible"]).size()
+		var unqualified := s.queue.filter(func(w): return not WorkerGen.qualified(w)).size()
 		if lost == 0:
 			full = {"visitors": s.visitors, "unqualified": unqualified}
 		check_eq(s.visitors, full["visitors"] - lost, "visitors with %d lost" % lost)
@@ -122,5 +122,5 @@ func test_qualified_workers_never_go_below_zero() -> void:
 	var s := Sim.new_game(3)
 	s.reputation = -1000
 	Sim.start_day(s)
-	check_eq(s.queue.filter(func(w): return w["answer"]["eligible"]).size(), 0, "only the unqualified come")
+	check_eq(s.queue.filter(func(w): return WorkerGen.qualified(w)).size(), 0, "only the unqualified come")
 	check(s.visitors > 0, "the unqualified still come")

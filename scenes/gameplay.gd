@@ -34,6 +34,8 @@ const LAND_STAGGER := 0.06
 ## Size of the documents while the worker holds them, and where they start landing.
 const HELD_SCALE := 0.3
 const LANDING_SCALE := 0.45
+## Where the ask-for-documents button sits in the booth (placeholder).
+const ASK_AT := Vector2(46, 240)
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -58,6 +60,8 @@ var _stamps: DeskStamps
 ## stamping the application is the action.
 var _held_stamp := ""
 var _held_face: Panel
+## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
+var _ask: Button
 var _sheet: DeskStickers
 ## The reason sticker the player is dragging: {} or {"reason", "from_paper"} (taken off the
 ## application rather than the sheet). Only on screen; sticking, moving and peeling are actions.
@@ -67,6 +71,13 @@ var _sticker_ghost: Panel
 
 func _ready() -> void:
 	_bell.pressed.connect(_on_bell_pressed)
+	_ask = Button.new()
+	_ask.name = "AskButton"
+	_ask.text = "booth.ask"
+	_ask.focus_mode = Control.FOCUS_NONE
+	_ask.position = ASK_AT
+	_ask.pressed.connect(func(): Game.do_action("ask_documents"))
+	_bell.get_parent().add_child(_ask)
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
 	_stamps.stamp_picked.connect(_pick_stamp)
@@ -107,12 +118,19 @@ func _refresh() -> void:
 	# Dimmed while it can't be rung.
 	_bell.modulate = Color(1, 1, 1, 0.35) if _bell.disabled else Color.WHITE
 	_bell_label.modulate = _bell.modulate
+	_ask.disabled = not at_counter
 
 	var d := GameData.date_parts(s.day)
 	_year.text = Locale.text("calendar.year", {"year": d["year"]})
 	_month.text = Locale.text("calendar.month", {"month": d["month"]})
 	_day.text = str(d["day"])
-	_feedback.text = Locale.text("feedback.intake_over" if s.phase != "intake" else "feedback.placeholder")
+	# The worker's reply to a document request stays until the next call (placeholder lines).
+	if s.phase != "intake":
+		_feedback.text = Locale.text("feedback.intake_over")
+	elif s.reply != "":
+		_feedback.text = Locale.text("reply." + s.reply)
+	else:
+		_feedback.text = Locale.text("feedback.placeholder")
 	_refresh_desk(s)
 	_stamps.refresh(s)
 	_sheet.refresh(s)
@@ -150,9 +168,13 @@ func _refresh_desk(s: GameState) -> void:
 	var worker := int(s.queue[0]["id"]) if s.called and not s.queue.is_empty() else -1
 	var papers := s.desk.filter(func(d): return d["doc"] != Sim.NOTEBOOK).size()
 	if worker != _shown_worker or _papers().size() != papers:
+		var before := _papers().map(func(n): return n.doc_id)
 		_build_documents(s)
 		if worker != -1 and worker != _shown_worker:
 			_play_hand_over()
+		elif worker != -1:
+			# Documents handed over later (asked for) arrive the same way.
+			_play_hand_over(_papers().filter(func(n): return n.doc_id not in before))
 		_shown_worker = worker
 	if _tween and _tween.is_running():
 		return
@@ -247,8 +269,8 @@ func _on_document_dropped(doc: String, center: Vector2i) -> void:
 
 ## The worker passes the pile down in the booth, then it lands on the desk. Only for show:
 ## the documents already rest where Game.state.desk says, and finish_animations() snaps there.
-func _play_hand_over() -> void:
-	var docs := _papers()
+func _play_hand_over(only: Array = []) -> void:
+	var docs := only if not only.is_empty() else _papers()
 	_tween = create_tween().set_parallel(true)
 	for i in docs.size():
 		var doc := docs[i] as DeskDocument

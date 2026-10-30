@@ -43,7 +43,7 @@ func test_the_sheet_is_always_there() -> void:
 	await frames(2)
 	var sheet := node("StickerSheet") as Control
 	check(sheet != null and sheet.is_visible_in_tree(), "shown with nobody at the counter")
-	check_eq(sheet.get_children().filter(func(c): return c.name.begins_with("Sticker")).size(), GameData.reasons().size(), "one sticker per reason")
+	check_eq(sheet.get_children().filter(func(c): return c.name.begins_with("Sticker")).size(), GameData.pickable_reasons().size(), "one sticker per reason, but not missing documents (asked for instead)")
 	check(Rect2(Vector2.ZERO, Vector2(Sim.DESK_SIZE)).encloses(Rect2(sheet.position, sheet.size)), "on the desk")
 	var c := _sheet_sticker("name_mismatch").get_global_rect().get_center()
 	await drag([c.x, c.y], [c.x - 200, c.y - 100], 8)

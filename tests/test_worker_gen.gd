@@ -18,7 +18,7 @@ func test_queue_size_and_unqualified_count() -> void:
 	for seed_value in SEEDS:
 		var s := Sim.new_game(seed_value)
 		check_eq(s.queue.size(), s.visitors, "seed %d queue size" % seed_value)
-		var bad := s.queue.filter(func(w): return not w["answer"]["eligible"]).size()
+		var bad := s.queue.filter(func(w): return not WorkerGen.qualified(w)).size()
 		check(bad >= row["unqualified_min"] and bad <= row["unqualified_max"], "seed %d: %d unqualified" % [seed_value, bad])
 		check(s.visitors <= row["visitors_max"], "seed %d: %d visitors" % [seed_value, s.visitors])
 		check(s.visitors - bad >= s.slots, "seed %d: %d qualified for %d slots" % [seed_value, s.visitors - bad, s.slots])
@@ -37,7 +37,7 @@ func test_unqualified_order_varies() -> void:
 	var patterns := {}
 	for seed_value in SEEDS:
 		var s := Sim.new_game(seed_value)
-		patterns[str(s.queue.map(func(w): return w["answer"]["eligible"]))] = true
+		patterns[str(s.queue.map(func(w): return WorkerGen.qualified(w)))] = true
 	check(patterns.size() > 5, "only %d different orders in %d seeds" % [patterns.size(), SEEDS])
 
 

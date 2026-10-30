@@ -124,13 +124,30 @@ func test_nothing_to_judge_with_an_empty_queue() -> void:
 
 func test_judging_a_generated_queue() -> void:
 	var s := Sim.new_game(1)
-	var qualified := s.queue.filter(func(w): return w["answer"]["eligible"]).size()
+	var qualified := s.queue.filter(func(w): return WorkerGen.qualified(w)).size()
 	while not s.queue.is_empty():
 		var w: Dictionary = s.queue[0]
 		var r: Dictionary
-		if w["answer"]["eligible"]:
+		if w["documents"].size() < GameData.documents().size():
+			act(s, "call_next")
+			r = act(s, "ask_documents")
+			if r["reply"] == "sent_away":
+				check_eq(r["outcome"], "correct_denial", "worker %d sent away" % w["id"])
+				continue
+			r = _judge_called(s, w)
+		elif w["answer"]["eligible"]:
 			r = _judge(s, "approve")
 		else:
 			r = _judge(s, "deny", w["answer"]["reasons"][0])
 		check(r.get("outcome", "").begins_with("correct"), "worker %d: %s" % [w["id"], r])
 	check_eq(s.hired.size(), mini(qualified, s.slots), "hired")
+
+
+## Judges the worker already at the counter by their answer.
+func _judge_called(s: GameState, w: Dictionary) -> Dictionary:
+	if w["answer"]["eligible"]:
+		act(s, "stamp", {"verdict": "approve"})
+	else:
+		act(s, "stamp", {"verdict": "deny"})
+		act(s, "stick_reason", {"reason": w["answer"]["reasons"][0]})
+	return act(s, "hand_over")
