@@ -118,6 +118,10 @@ func _add_button(button_name: String, text: String, on_press: Callable) -> void:
 	add_child(b)
 
 
+func _lifts_on_press() -> bool:
+	return form != "tray"
+
+
 ## While held, the notebook takes its tray size as soon as the cursor is over the tray, and
 ## its desk size (the cover, or the open page it was) as soon as the cursor leaves it, so the
 ## player sees where it will go before letting go. It stays centred on the cursor.
@@ -132,8 +136,7 @@ func _gui_input(event: InputEvent) -> void:
 		var wanted := "tray" if TRAY.has_point(cursor) else _desk_form
 		if wanted != form:
 			show_form(wanted, page)
-			var desk := (get_parent() as Control).size
-			position = (cursor - size / 2).clamp(Vector2.ZERO, desk - size).round()
+			position = _keep_on_desk(cursor - size / 2)
 			_grab = cursor - position
 
 

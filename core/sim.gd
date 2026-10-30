@@ -13,9 +13,13 @@ extends RefCounted
 
 ## Simulation ticks per second of real time. Patience is counted in ticks.
 const TICKS_PER_SECOND := 10
-## The desk in pixels. Document positions are centres inside it. DeskArea in
+## The desk in pixels. Document positions are centres in desk pixels. DeskArea in
 ## scenes/gameplay.gd has this size.
 const DESK_SIZE := Vector2i(460, 312)
+## Documents and the notebook may hang off the desk's edge, but at least this many pixels of
+## them, across and down, stay on it so the player can grab them again. The scenes hold them
+## to this while dragging; whatever is off the desk is cut off at its edge.
+const KEEP_ON_DESK := 24
 ## Where the handed-over pile lands, before balance.csv's pile_spread_x / pile_spread_y.
 const PILE_CENTER := Vector2i(230, 170)
 ## The notebook (수첩) of basic rules: its id on the desk, and its size there, the same closed
@@ -130,6 +134,8 @@ static func pile_documents(s: GameState, random: bool) -> void:
 
 ## Moves a document on the desk to (x, y), its new centre in desk pixels, and puts it on top
 ## of the others. The player drags documents around; where they end up is part of the state.
+## The centre may be off the desk, as far as KEEP_ON_DESK allows for the biggest thing on it
+## (the notebook); the scene keeps each document to its own size.
 ## The notebook moves the same way at any time; dragged out of its tray, it lands on the desk
 ## closed, at (x, y) or just far enough in for the whole cover to be on the desk.
 static func move_document(s: GameState, doc: String, x: int, y: int) -> Dictionary:
@@ -139,8 +145,9 @@ static func move_document(s: GameState, doc: String, x: int, y: int) -> Dictiona
 			return fail(refused)
 		if _desk_index(s, doc) < 0:
 			return fail("'%s' is not on the desk." % doc)
-	if x < 0 or y < 0 or x > DESK_SIZE.x or y > DESK_SIZE.y:
-		return fail("(%d, %d) is off the desk (%d x %d)." % [x, y, DESK_SIZE.x, DESK_SIZE.y])
+	var reach := NOTEBOOK_SIZE / 2 - Vector2i.ONE * KEEP_ON_DESK
+	if x < -reach.x or y < -reach.y or x > DESK_SIZE.x + reach.x or y > DESK_SIZE.y + reach.y:
+		return fail("(%d, %d) is too far off the desk (%d x %d)." % [x, y, DESK_SIZE.x, DESK_SIZE.y])
 	if doc == NOTEBOOK and s.notebook["place"] == "tray":
 		s.notebook["place"] = "desk"
 		s.notebook["open"] = false

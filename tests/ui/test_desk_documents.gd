@@ -118,17 +118,23 @@ func test_dragging_moves_a_document_and_puts_it_on_top() -> void:
 	check_eq(_center(c), Vector2i(top["x"], top["y"]), "screen matches the state")
 
 
-func test_documents_stay_on_the_desk() -> void:
+func test_documents_hang_off_the_edge_but_stay_in_reach() -> void:
 	await _call()
 	await _settle()
 	var desk := Rect2(Vector2.ZERO, Vector2(Sim.DESK_SIZE))
-	for target in [[5, 5], [635, 330]]:
+	var keep := Vector2.ONE * Sim.KEEP_ON_DESK
+	for target in [[-300, -300], [1000, 800]]:
 		var c := _low_document()
 		await drag(_grab_point(c), target)
 		await frames(1)
 		check_eq(Game.state.desk[-1]["doc"], str(c.doc_id), "dragged the right document")
-		check(desk.encloses(Rect2(c.position, c.size)), "pushed to %s but still on the desk: %s" % [target, Rect2(c.position, c.size)])
+		var on_desk := desk.intersection(Rect2(c.position, c.size))
+		check_eq(on_desk.size, keep, "pushed to %s: only a corner is left on the desk (%s)" % [target, Rect2(c.position, c.size)])
 		check_eq(_center(c), Vector2i(Game.state.desk[-1]["x"], Game.state.desk[-1]["y"]), "state matches the screen")
+		var corner := (node("DeskDocs") as Control).global_position + on_desk.get_center()
+		await drag([corner.x, corner.y], [corner.x + (60 if target[0] < 0 else -60), corner.y + (60 if target[1] < 0 else -60)])
+		await frames(1)
+		check(desk.intersection(Rect2(c.position, c.size)).size.x > keep.x, "the corner left on the desk grabs it back")
 
 
 func test_documents_leave_with_the_worker() -> void:

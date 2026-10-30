@@ -124,15 +124,17 @@ func _place_all(s: GameState) -> void:
 	if s.notebook["place"] == "tray":
 		if not _notebook.is_dragging():
 			_notebook.place(DeskNotebook.TRAY.get_center())
+		if _notebook.is_lifted():
+			held = _notebook
 		_desk_docs.move_child(_notebook, 0)
 		stacked = 1
 	for entry in s.desk:
 		var node := _desk_node(entry["doc"])
 		if node == null:
 			continue
-		if node.is_dragging():
+		if node.is_lifted():
 			held = node
-		else:
+		if not node.is_dragging():
 			node.place(Vector2(entry["x"], entry["y"]))
 		_desk_docs.move_child(node, stacked)
 		stacked += 1

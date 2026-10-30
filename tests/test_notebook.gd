@@ -63,7 +63,7 @@ func test_refusals_change_nothing() -> void:
 	var s := Sim.new_game(1)
 	var before := state_json(s)
 	for step in [["open_notebook", {}], ["close_notebook", {}], ["store_notebook", {}], ["turn_notebook_page", {"page": 1}],
-			["move_document", {"doc": Sim.NOTEBOOK, "x": -5, "y": 10}]]:
+			["move_document", {"doc": Sim.NOTEBOOK, "x": -Sim.NOTEBOOK_SIZE.x, "y": 10}]]:
 		check_eq(act(s, step[0], step[1])["ok"], false, "%s with the notebook in its tray" % step[0])
 	check_eq(state_json(s), before, "state")
 	s = _out()

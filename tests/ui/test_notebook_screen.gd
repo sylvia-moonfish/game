@@ -66,6 +66,19 @@ func test_drag_out_to_the_edge_keeps_the_cover_on_the_desk() -> void:
 	check(Rect2(Vector2.ZERO, Vector2(Sim.DESK_SIZE)).encloses(Rect2(n.position, n.size)), "whole cover on the desk: %s" % Rect2(n.position, n.size))
 
 
+func test_once_out_it_can_be_pushed_off_the_edge() -> void:
+	await _open_game()
+	await _take_out(200, 150)
+	var n := _notebook()
+	var from := n.get_global_rect().get_center()
+	await drag([from.x, from.y], [1000, 150], 10)
+	await frames(1)
+	var on_desk := Rect2(Vector2.ZERO, Vector2(Sim.DESK_SIZE)).intersection(Rect2(n.position, n.size))
+	check_eq(on_desk.size.x, float(Sim.KEEP_ON_DESK), "only its left edge is left on the desk")
+	check_eq(n.center(), Vector2i(_entry()["x"], _entry()["y"]), "the state agrees")
+	check_eq(n.form, "cover", "still on the desk, not stored")
+
+
 func test_click_opens_and_pages_turn() -> void:
 	await _open_game()
 	await _take_out(200, 150)
@@ -150,6 +163,52 @@ func test_documents_and_notebook_stack_by_last_touched() -> void:
 	await frames(1)
 	check_eq(desk.get_child_count(), 1, "only the notebook is left")
 	check_eq(Game.state.notebook["open"], true, "still open")
+
+
+## A document lying half over the tray: clicking the notebook in the tray leaves it under the
+## document; dragging it out brings it above everything and keeps it there, even as the clock
+## ticks (each tick re-stacks the desk).
+func test_notebook_under_a_document_in_the_tray() -> void:
+	await _open_game()
+	await click("CallBell")
+	node("Gameplay").finish_animations()
+	var tray := DeskNotebook.TRAY
+	var doc := node("PermitDoc") as Control
+	Game.do_action("move_document", {"doc": "permit", "x": int(tray.get_center().x + 8 + doc.size.x / 2), "y": int(tray.get_center().y)})
+	await frames(1)
+	var n := _notebook()
+	var desk := n.get_parent()
+	check(n.get_index() < doc.get_index(), "the notebook starts under the document")
+	var spot := DESK_ORIGIN + tray.get_center() + Vector2(-8, 0)
+	InputSim.mouse_move(tree, spot, 0)
+	await frames(1)
+	InputSim.mouse_button(tree, spot, MOUSE_BUTTON_LEFT, true)
+	await frames(1)
+	check(n.get_index() < doc.get_index(), "pressing it in the tray doesn't lift it yet")
+	Game.do_action("wait", {"ticks": 1})
+	await frames(1)
+	InputSim.mouse_button(tree, spot, MOUSE_BUTTON_LEFT, false)
+	await frames(1)
+	Game.do_action("wait", {"ticks": 1})
+	await frames(1)
+	check(n.get_index() < doc.get_index(), "a click leaves it under the document")
+	check_eq(Game.state.notebook["place"], "tray", "still in the tray")
+
+	InputSim.mouse_button(tree, spot, MOUSE_BUTTON_LEFT, true)
+	await frames(1)
+	await _hold_at(200, 120)
+	check_eq(n.get_index(), desk.get_child_count() - 1, "on top once it moves")
+	Game.do_action("wait", {"ticks": 1})
+	await frames(1)
+	check_eq(n.get_index(), desk.get_child_count() - 1, "still on top after a tick")
+	await _hold_at(210, 130)
+	Game.do_action("wait", {"ticks": 1})
+	await frames(1)
+	check_eq(n.get_index(), desk.get_child_count() - 1, "and while it keeps moving")
+	InputSim.mouse_button(tree, DESK_ORIGIN + Vector2(210, 130), MOUSE_BUTTON_LEFT, false)
+	await frames(1)
+	check_eq(Game.state.desk[-1]["doc"], Sim.NOTEBOOK, "dropped on top")
+	check_eq(n.get_index(), desk.get_child_count() - 1, "and drawn on top")
 
 
 ## Moves the held mouse to (x, y) in desk pixels.

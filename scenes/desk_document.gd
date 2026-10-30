@@ -18,6 +18,8 @@ const CLICK_SLOP := 3.0
 
 var doc_id := ""
 var _dragging := false
+## Held and drawn above everything else (see _lifts_on_press).
+var _lifted := false
 var _grab := Vector2.ZERO
 var _pressed_at := Vector2.ZERO
 
@@ -59,6 +61,17 @@ func place(center: Vector2) -> void:
 
 func is_dragging() -> bool:
 	return _dragging
+
+
+## Held, and drawn above everything else while it is.
+func is_lifted() -> bool:
+	return _dragging and _lifted
+
+
+## A document comes to the top as soon as it is pressed. (The notebook in its tray waits
+## until it actually moves, so a click there leaves it where it lies.)
+func _lifts_on_press() -> bool:
+	return true
 
 
 func center() -> Vector2i:
@@ -107,7 +120,9 @@ func _gui_input(event: InputEvent) -> void:
 			_dragging = true
 			_grab = button.position
 			_pressed_at = button.global_position
-			move_to_front()
+			_lifted = _lifts_on_press()
+			if _lifted:
+				move_to_front()
 		elif _dragging:
 			_dragging = false
 			dropped.emit(doc_id, center())
@@ -116,7 +131,16 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	var motion := event as InputEventMouseMotion
 	if motion and _dragging:
-		var desk := (get_parent() as Control).size
-		var top_left := position + motion.position - _grab
-		position = top_left.clamp(Vector2.ZERO, desk - size).round()
+		if not _lifted:
+			_lifted = true
+			move_to_front()
+		position = _keep_on_desk(position + motion.position - _grab)
 		accept_event()
+
+
+## `top_left` moved just enough to leave Sim.KEEP_ON_DESK pixels of the document on the
+## desk, across and down. The rest may hang off the edge.
+func _keep_on_desk(top_left: Vector2) -> Vector2:
+	var desk := (get_parent() as Control).size
+	var keep := Vector2.ONE * Sim.KEEP_ON_DESK
+	return top_left.clamp(keep - size, desk - keep).round()

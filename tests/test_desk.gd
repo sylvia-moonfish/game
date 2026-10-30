@@ -68,9 +68,18 @@ func test_bad_moves_are_refused() -> void:
 	act(s, "call_next")
 	var doc: String = _papers(s)[0]["doc"]
 	var before := state_json(s)
-	for args in [{"doc": "passport", "x": 10, "y": 10}, {"doc": doc, "x": -1, "y": 10}, {"doc": doc, "x": 10, "y": Sim.DESK_SIZE.y + 1}, {"doc": doc}]:
+	var reach := Sim.NOTEBOOK_SIZE / 2 - Vector2i.ONE * Sim.KEEP_ON_DESK
+	for args in [{"doc": "passport", "x": 10, "y": 10}, {"doc": doc, "x": -reach.x - 1, "y": 10}, {"doc": doc, "x": 10, "y": Sim.DESK_SIZE.y + reach.y + 1}, {"doc": doc}]:
 		check_eq(act(s, "move_document", args)["ok"], false, "refused: %s" % args)
 	check_eq(state_json(s), before, "state")
+
+
+func test_documents_may_hang_off_the_edge() -> void:
+	var s := Sim.new_game(1)
+	act(s, "call_next")
+	var doc: String = _papers(s)[0]["doc"]
+	check_eq(act(s, "move_document", {"doc": doc, "x": -40, "y": Sim.DESK_SIZE.y + 30})["ok"], true, "centre off the desk")
+	check_eq(s.desk[-1], {"doc": doc, "x": -40, "y": Sim.DESK_SIZE.y + 30}, "kept where it was put")
 
 
 func test_desk_clears_when_the_worker_is_done() -> void:

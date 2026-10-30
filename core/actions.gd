@@ -48,7 +48,9 @@ func act_set_reason(s: GameState, args: Dictionary) -> Dictionary:
 ## {"doc": "id_card", "x": 120, "y": 80}: moves a document, or the notebook, on the desk (its
 ## centre, in desk pixels) and puts it on top. The notebook comes out of its tray this way.
 func act_move_document(s: GameState, args: Dictionary) -> Dictionary:
-	return Sim.move_document(s, str(args.get("doc", "")), int(args.get("x", -1)), int(args.get("y", -1)))
+	if not (args.has("x") and args.has("y")):
+		return Sim.fail("Say where: x and y, the new centre in desk pixels.")
+	return Sim.move_document(s, str(args.get("doc", "")), int(args["x"]), int(args["y"]))
 
 
 ## Puts the notebook back in its tray.

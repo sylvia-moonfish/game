@@ -24,7 +24,7 @@ var patience_left: int = 0 ## Ticks of patience the called worker has left.
 var stamp: String = "" ## Stamp on the front worker's application: "", "approve" or "deny".
 var reason: String = "" ## Denial reason picked for the front worker. "" is 사유 없음.
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
-## centre in desk pixels (Sim.DESK_SIZE). The called worker's documents, plus the notebook
+## centre in desk pixels (Sim.DESK_SIZE; it may be off the desk, see Sim.KEEP_ON_DESK). The called worker's documents, plus the notebook
 ## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.
 var notebook: Dictionary = {"place": "tray", "open": false, "page": 0} ## The notebook (수첩):
 ## "place" is "tray" (stored small at the desk's edge) or "desk" (in `desk`, full size),

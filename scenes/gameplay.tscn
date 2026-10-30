@@ -219,6 +219,7 @@ theme_override_styles/panel = SubResource("tray_box")
 
 [node name="DeskDocs" type="Control" parent="DeskArea"]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 0
 offset_right = 460.0
 offset_bottom = 312.0
