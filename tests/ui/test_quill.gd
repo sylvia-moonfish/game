@@ -42,21 +42,24 @@ func test_finding_a_name_mismatch() -> void:
 	await click(_line("id_card", "Name"))
 	check_eq(Game.state.findings, ["same_name"], "found")
 	check(node("EvidenceFlash") != null, "shown with a red line")
-	check(node("QuillMark") == null, "the frame clears for the next pair")
-	check(node("HeldQuill") != null, "the quill stays in hand")
+	check(node("QuillMark") == null, "the frame clears")
+	check(node("HeldQuill") == null, "the quill goes back after a pair, even when it found something")
 	var memo := node("ApplicationDoc").get_node_or_null("Findings") as Label
 	check(memo != null and memo.text.contains(GameData.reason_name("name_mismatch")), "written on the application: %s" % (memo.text if memo else "none"))
 
+	await click("QuillButton")
 	await click(_line("application", "Origin"))
 	await click(_line("id_card", "Origin"))
 	check_eq(Game.state.findings, ["same_name"], "the origins match: nothing more found")
-	check(node("MatchFlash") != null, "'일치함' shows")
-	check(node("HeldQuill") == null, "a wrong pick puts the quill back")
+	check(node("QuillMark1") != null and node("QuillMark2") != null, "both spots framed")
+	check(node("QuillShake") != null, "the quill shakes")
+	check(node("HeldQuill") == null, "and goes back")
 
 	await click("QuillButton")
 	await click(_line("application", "Name"))
 	await click(_line("application", "Name"))
 	check(node("QuillMark") == null, "the same spot again lets it go")
+	check(node("HeldQuill") != null, "the quill stays")
 
 	await click("StampDeny")
 	check(node("HeldQuill") == null, "picking up a stamp puts the quill back")
@@ -70,15 +73,33 @@ func test_an_unrelated_pair_shakes_the_quill_away() -> void:
 	await click("QuillButton")
 	await click(_line("application", "Name"))
 	await click(_line("application", "Origin"))
+	check(node("QuillMark1") != null and node("QuillMark2") != null, "both spots framed")
 	check(node("QuillShake") != null, "the quill shakes")
 	check(node("HeldQuill") == null, "and goes back: pick it up again")
-	check(node("MatchFlash") == null, "no '일치함' for a pair nothing compares")
-	check(node("QuillMark") == null, "the frame is gone")
 	check_eq(Game.state.findings, [], "nothing found")
 	await tree.create_timer(0.6).timeout
 	await frames(2)
-	check(node("QuillShake") == null, "the shake ends")
+	for gone in ["QuillShake", "QuillMark1", "QuillMark2"]:
+		check(node(gone) == null, "%s gone after the shake" % gone)
 	check_eq((node("QuillButton") as Button).modulate.a, 1.0, "the quill is back in the tray")
+
+
+func test_a_click_on_no_spot_only_shakes() -> void:
+	await _call_worker("same_name")
+	await click("QuillButton")
+	await click(_line("application", "Name"))
+	var quill := node("HeldQuill") as Control
+	await click([DESK_ORIGIN.x + 380, DESK_ORIGIN.y + 300])
+	if not is_instance_valid(quill) or node("HeldQuill") != quill:
+		failures.append("a click on the desk put the quill back; it should stay in hand")
+		return
+	check_eq(int(quill.get_meta("shakes", 0)), 1, "it shook")
+	check(node("QuillMark") != null, "the first spot stays picked")
+	var title := (node("ApplicationDoc") as Control).find_child("Title", true, false) as Control
+	await click([title.get_global_rect().get_center().x, title.get_global_rect().get_center().y])
+	check_eq(int(quill.get_meta("shakes", 0)), 2, "a paper's title is no spot either")
+	await click(_line("id_card", "Name"))
+	check_eq(Game.state.findings, ["same_name"], "then the second name is compared as usual")
 
 
 func test_a_date_against_the_calendar() -> void:
@@ -99,8 +120,9 @@ func test_an_origin_against_the_notebook() -> void:
 	await click("QuillButton")
 	await click(_line("id_card", "Origin"))
 	await click([page.x, page.y])
-	check(node("HeldQuill") == null, "the rules page is no spot: the quill goes back")
+	check(node("HeldQuill") != null, "the rules page is no spot: the quill only shakes")
 	check_eq(Game.state.findings, [], "nothing found")
+	await InputSim.click(tree, [page.x, page.y], MOUSE_BUTTON_RIGHT)
 	await click("NotebookNext")
 	await click("QuillButton")
 	await click(_line("id_card", "Origin"))
@@ -110,9 +132,6 @@ func test_an_origin_against_the_notebook() -> void:
 
 func test_putting_the_quill_back() -> void:
 	await _call_worker("same_name")
-	await click("QuillButton")
-	await click([DESK_ORIGIN.x + 380, DESK_ORIGIN.y + 300])
-	check(node("HeldQuill") == null, "a click on nothing puts it back")
 	await click("QuillButton")
 	var r: Dictionary = await InputSim.click(tree, _line("application", "Name"), MOUSE_BUTTON_RIGHT)
 	check(node("HeldQuill") == null, "a right click puts it back")

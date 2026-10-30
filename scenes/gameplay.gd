@@ -32,9 +32,9 @@ const LAND_STAGGER := 0.06
 ## Size of the documents while the worker holds them, and where they start landing.
 const HELD_SCALE := 0.3
 const LANDING_SCALE := 0.45
-## How long a pointed-out pair (or "일치함") stays on screen, in seconds.
+## How long a pointed-out pair stays on screen, in seconds.
 const FLASH_TIME := 1.2
-## Each step of the quill's shake after an unrelated pair, in seconds.
+## Each step of the quill's shake (a wrong pick, or a click on no spot), in seconds.
 const SHAKE_STEP := 0.05
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
@@ -391,12 +391,13 @@ func _put_down_quill() -> void:
 
 
 ## While the quill is held it follows the cursor. A click on a spot (a line on a paper, the
-## calendar, the notebook open at the permit origins) picks it; a click on a second spot
-## points out the pair (point_out). Evidence found: a red line, and the quill stays in hand
-## for more. A wrong pick puts the quill back, so it must be picked up again: "일치함" for
-## a pair that matches, a shake of the quill for a pair nothing compares. The same spot
-## again lets it go. A click elsewhere, or a right click, puts the quill back. The tray's
-## own buttons still work.
+## calendar, the notebook open at the permit origins) frames it; a click on a second spot
+## frames that too and points out the pair (point_out). Either way the quill then goes back
+## to the tray: evidence found flashes a red line between the two; anything else (a pair
+## that matches, or one nothing compares) shakes the quill first, and the frames go with it.
+## A click on something that is no spot (a paper's margin, the desk) only shakes the quill,
+## which stays in hand with its first spot. The same spot again lets it go; a right click
+## puts the quill back. The tray's own buttons still work.
 func _quill_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion:
@@ -413,7 +414,7 @@ func _quill_input(event: InputEvent) -> void:
 		return
 	var spot := _spot_at(button.position)
 	if spot == "":
-		_put_down_quill()
+		_shake(_quill_face)
 		return
 	if _quill_first == "":
 		_quill_first = spot
@@ -422,33 +423,51 @@ func _quill_input(event: InputEvent) -> void:
 		add_child(_quill_mark)
 		return
 	var first := _quill_first
-	_clear_first_spot()
 	if spot == first:
+		_clear_first_spot()
 		return
 	var r := Game.do_action("point_out", {"a": first, "b": spot})
 	if r["ok"] and r.get("found", false):
 		_flash_evidence(first, spot)
-		return
-	if r["ok"] and r.get("comparable", false):
-		_flash_match(button.position)
 		_put_down_quill()
-	else:
-		_shake_quill_away()
+		return
+	_reject_pair(spot)
 
 
-## A pair nothing compares: the quill shakes in place, then goes back to the tray.
-func _shake_quill_away() -> void:
+## A pair that shows nothing: the second spot is framed too, the quill shakes, and then the
+## quill and both frames go. (The state already has the quill back in the tray.)
+func _reject_pair(second: String) -> void:
+	var leaving: Array[Node] = []
+	var mark := _red_frame(_spot_rect(second))
+	mark.name = "QuillMark2"
+	add_child(mark)
+	leaving.append(mark)
+	if _quill_mark:
+		_quill_mark.name = "QuillMark1"
+		leaving.append(_quill_mark)
+		_quill_mark = null
 	var face := _quill_face
 	_quill_face = null
 	_put_down_quill()
 	if face == null:
 		return
 	face.name = "QuillShake"
-	var x := face.position.x
-	var shake := create_tween()
-	for dx in [-3.0, 3.0, -2.0, 2.0, 0.0]:
-		shake.tween_property(face, "position:x", x + dx, SHAKE_STEP)
-	shake.tween_callback(face.queue_free)
+	leaving.append(face)
+	_shake(face).tween_callback(func():
+		for n in leaving:
+			if is_instance_valid(n):
+				n.queue_free())
+
+
+## Wiggles the quill's face about its tip (its bottom-left corner, at the cursor), so it can
+## keep following the cursor while it shakes. Counts the shakes in its "shakes" meta.
+func _shake(face: Control) -> Tween:
+	face.set_meta("shakes", int(face.get_meta("shakes", 0)) + 1)
+	face.pivot_offset = Vector2(0, face.size.y)
+	var tween := create_tween()
+	for angle in [-0.3, 0.3, -0.2, 0.2, 0.0]:
+		tween.tween_property(face, "rotation", angle, SHAKE_STEP)
+	return tween
 
 
 func _clear_first_spot() -> void:
@@ -558,21 +577,6 @@ func _flash_evidence(a: String, b: String) -> void:
 	line.points = PackedVector2Array([ra.get_center().round(), rb.get_center().round()])
 	flash.add_child(line)
 	_fade_out(flash, FLASH_TIME)
-
-
-## No discrepancy: "일치함" by the cursor for a moment.
-func _flash_match(point: Vector2) -> void:
-	var note := Label.new()
-	note.name = "MatchFlash"
-	note.text = "evidence.match"
-	note.top_level = true
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_theme_color_override("font_color", Color.WHITE)
-	note.add_theme_color_override("font_outline_color", Color.BLACK)
-	note.add_theme_constant_override("outline_size", 2)
-	note.position = (point + Vector2(6, -18)).round()
-	add_child(note)
-	_fade_out(note, FLASH_TIME)
 
 
 func _fade_out(node: CanvasItem, seconds: float) -> void:
