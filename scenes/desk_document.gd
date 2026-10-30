@@ -40,6 +40,9 @@ var _grab := Vector2.ZERO
 var _pressed_at := Vector2.ZERO
 ## Where the mouse let go (global), for whoever hears `dropped`.
 var released_at := Vector2.ZERO
+## How far past the usual limit it may be dragged off the desk's left edge (on its way to the
+## booth).
+var left_reach := 0.0
 
 
 ## Fills in the title and fields of `doc` (a GameData.documents() entry) from `values`.
@@ -260,4 +263,4 @@ func _gui_input(event: InputEvent) -> void:
 func _keep_on_desk(top_left: Vector2) -> Vector2:
 	var desk := (get_parent() as Control).size
 	var keep := Vector2.ONE * Sim.KEEP_ON_DESK
-	return top_left.clamp(keep - size, desk - keep).round()
+	return top_left.clamp(keep - size - Vector2(left_reach, 0), desk - keep).round()

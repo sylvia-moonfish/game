@@ -130,6 +130,39 @@ func test_a_denied_application_goes_on_the_booth() -> void:
 	check((node("FeedbackLine") as Label).text.contains(Locale.text("reply.denied")), "the worker answers")
 
 
+func test_a_denied_application_can_be_seen_going_there() -> void:
+	await _game("deny")
+	var booth := Vector2(-90, 150)
+	await _hold_at(Vector2(100, 150))
+	await _move(booth)
+	var paper := node("ApplicationDoc") as Control
+	check(paper.global_position.x < DESK_ORIGIN.x - 40, "the paper itself crosses into the booth: %s" % paper.global_position)
+	check((node("BoothHint") as Control).visible, "the booth shows it can go there")
+	check(not (node("DeskDocs") as Control).clip_contents, "and the desk does not cut it off")
+	await _let_go(booth)
+	check(not Game.state.called, "given back")
+	check(not (node("BoothHint") as Control).visible, "the frame goes")
+	check((node("DeskDocs") as Control).clip_contents, "the desk clips again")
+
+
+func test_a_denied_application_mostly_over_the_booth_goes_back() -> void:
+	await _game("deny")
+	# Held by its top right corner, the cursor still on the desk but the paper's centre off it.
+	var grab := APP_AT + Vector2(70, -40)
+	await _hold(grab, Vector2(20, 150))
+	await _let_go(Vector2(20, 150))
+	check(not Game.state.called, "given back")
+
+
+func test_let_go_on_the_desk_a_denied_application_stays() -> void:
+	await _game("deny")
+	await _hold_at(Vector2(120, 150))
+	await _let_go(Vector2(120, 150))
+	check(Game.state.called, "still on the desk")
+	check(not (node("BoothHint") as Control).visible, "the frame goes")
+	check((node("DeskDocs") as Control).clip_contents, "the desk clips again")
+
+
 func test_anything_else_stays_off_the_booth() -> void:
 	for stamp in ["", "approve"]:
 		await _game(stamp)

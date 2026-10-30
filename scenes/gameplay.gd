@@ -56,6 +56,8 @@ const OFFICER_SLEEVE := Vector2(200, 36)
 const OFFICER_SKIN := Color(0.85, 0.65, 0.5)
 const OFFICER_CLOTH := Color(0.9, 0.87, 0.78)
 const ARM_TIME := 0.15
+## The frame around the booth while a denied application is carried.
+const BOOTH_HINT_INK := Color(0.95, 0.85, 0.45)
 ## The mark by the worker's face that shows their patience (Sim.patience_stage): placeholder
 ## until there are faces. Where it sits in the booth, its look for each stage, and how the
 ## worker's face is tinted when angry.
@@ -96,6 +98,10 @@ var _held_stamp := ""
 var _held_face: Control
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
+## The denied application being carried to the booth, and the frame that shows where it goes.
+## Only on screen; giving it back is the hand_over action.
+var _returning: DeskDocument
+var _booth_hint: Panel
 ## The patience mark and the worker whose face is showing (-1: nobody), to notice them leaving.
 var _patience_mark: Panel
 var _patience_style: StyleBoxFlat
@@ -132,6 +138,7 @@ func _ready() -> void:
 	_stamps.stamp_picked.connect(_pick_stamp)
 	_stamps.quill_picked.connect(_pick_quill)
 	_build_officer()
+	_build_booth_hint()
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -184,6 +191,7 @@ func _refresh() -> void:
 		_put_down_stamp()
 		_put_down_quill()
 		_hide_arm()
+		_end_return()
 
 
 ## Shows the worker's face and patience. When the worker goes, their face leaves the counter.
@@ -366,18 +374,24 @@ func _on_notebook_clicked(_doc: String) -> void:
 
 
 ## Let go: an approved application on the officer's hand is taken; a denied one over the booth
-## goes back to the worker. (Deferred: the papers are rebuilt, and this one is still handling
-## its input.) An application with any other stamp over the booth shakes and stays on the desk.
+## goes back to the worker, whether the cursor or the paper's centre is over it. (Deferred: the
+## papers are rebuilt, and this one is still handling its input.) An application with any other
+## stamp over the booth shakes and stays on the desk.
 func _on_document_dropped(doc: String, center: Vector2i) -> void:
 	var node := _desk_node(doc)
+	_end_return()
 	if doc == GameData.STAMPED_DOCUMENT:
 		if _snapped:
 			_snapped = false
 			_take_application.call_deferred()
 			return
 		_hide_arm()
+		var denied: bool = Game.state.stamp == "deny"
+		if denied and center.x < 0:
+			Game.do_action.call_deferred("hand_over", {"to": "worker"})
+			return
 		if _booth().get_global_rect().has_point(node.released_at):
-			if Game.state.stamp == "deny":
+			if denied:
 				Game.do_action.call_deferred("hand_over", {"to": "worker"})
 				return
 			_shake(node, node.size / 2)
@@ -389,9 +403,15 @@ func _booth() -> Control:
 
 
 ## While an application stamped approve is held in the officer's corner, the arm is out, and
-## near the hand the paper snaps onto it.
+## near the hand the paper snaps onto it. A denied one may be carried out over the booth, which
+## shows it can go there.
 func _on_document_dragged(doc: String, cursor: Vector2) -> void:
-	if doc != GameData.STAMPED_DOCUMENT or Game.state.stamp != "approve":
+	if doc != GameData.STAMPED_DOCUMENT:
+		return
+	if Game.state.stamp == "deny":
+		_start_return(_desk_node(doc))
+		return
+	if Game.state.stamp != "approve":
 		return
 	var desk_origin := _desk_docs.get_global_rect().position
 	if not OFFICER_SLOT.has_point(cursor - desk_origin):
@@ -403,6 +423,40 @@ func _on_document_dragged(doc: String, cursor: Vector2) -> void:
 	_snapped = Vector2(paper.center()).distance_to(OFFICER_HAND_AT) <= OFFICER_SNAP
 	if _snapped:
 		paper.place(OFFICER_HAND_AT)
+
+
+## The held denied application leaves the desk's clipping and is drawn over the booth.
+func _start_return(paper: DeskDocument) -> void:
+	if _returning == paper:
+		return
+	_returning = paper
+	paper.left_reach = AREAS["BoothArea"].size.x
+	paper.z_index = 1
+	_desk_docs.clip_contents = false
+	_booth_hint.visible = true
+
+
+func _end_return() -> void:
+	if is_instance_valid(_returning):
+		_returning.left_reach = 0.0
+		_returning.z_index = 0
+	_returning = null
+	_desk_docs.clip_contents = true
+	_booth_hint.visible = false
+
+
+func _build_booth_hint() -> void:
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.set_border_width_all(2)
+	style.border_color = BOOTH_HINT_INK
+	_booth_hint = Panel.new()
+	_booth_hint.name = "BoothHint"
+	_booth_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_booth_hint.add_theme_stylebox_override("panel", style)
+	_booth_hint.size = AREAS["BoothArea"].size
+	_booth_hint.visible = false
+	_booth().add_child(_booth_hint)
 
 
 ## Where the arm's hand is when it is out of sight.
