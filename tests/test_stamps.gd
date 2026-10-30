@@ -11,37 +11,64 @@ func _called(seed_value: int = 1) -> GameState:
 
 func test_marks_pile_up_and_the_last_is_the_verdict() -> void:
 	var s := _called()
-	act(s, "stamp", {"verdict": "deny", "x": -20, "y": 6})
+	act(s, "stamp", {"verdict": "deny", "x": -20, "y": 26})
 	act(s, "set_reason", {"reason": "name_mismatch"})
-	act(s, "stamp", {"verdict": "approve", "x": 30, "y": -2})
+	act(s, "stamp", {"verdict": "approve", "x": 14, "y": 30})
 	check_eq(s.reason, "", "approving clears the reason")
-	act(s, "stamp", {"verdict": "deny", "x": 10, "y": 12})
+	act(s, "stamp", {"verdict": "deny", "x": 4, "y": 24})
 	check_eq(s.stamp, "deny", "the verdict is the last stamp")
 	check_eq(s.stamps, [
-		{"verdict": "deny", "x": -20, "y": 6},
-		{"verdict": "approve", "x": 30, "y": -2},
-		{"verdict": "deny", "x": 10, "y": 12},
+		{"verdict": "deny", "x": -20, "y": 26},
+		{"verdict": "approve", "x": 14, "y": 30},
+		{"verdict": "deny", "x": 4, "y": 24},
 	], "every mark, oldest first")
 
 
-func test_a_stamp_without_a_place_lands_in_the_middle() -> void:
+func test_a_stamp_without_a_place_lands_in_the_box() -> void:
 	var s := _called()
 	act(s, "stamp", {"verdict": "approve"})
-	check_eq(s.stamps, [{"verdict": "approve", "x": 0, "y": 0}], "centre")
+	var middle := Sim.STAMP_BOX.get_center()
+	check_eq(s.stamps, [{"verdict": "approve", "x": middle.x, "y": middle.y}], "the box's centre")
 
 
-func test_stamps_off_the_paper_are_refused() -> void:
+## A mark counts if it overlaps the box at all, however little; one that misses it is not made.
+func test_only_stamps_touching_the_box_count() -> void:
+	var box := Sim.STAMP_BOX
+	var half := Sim.STAMP_MARK / 2
+	var touching := [
+		box.get_center(),
+		Vector2i(box.position.x - half.x + 1, box.get_center().y),
+		Vector2i(box.end.x + half.x - 1, box.get_center().y),
+		Vector2i(box.get_center().x, box.position.y - half.y + 1),
+		Vector2i(box.end.x + half.x - 1, box.end.y + half.y - 1),
+	]
+	var missing := [
+		Vector2i(box.position.x - half.x, box.get_center().y),
+		Vector2i(box.end.x + half.x, box.get_center().y),
+		Vector2i(box.get_center().x, box.position.y - half.y),
+		Vector2i(0, 0),
+		Vector2i(0, -40),
+	]
+	for p in touching:
+		var s := _called()
+		check_eq(act(s, "stamp", {"verdict": "deny", "x": p.x, "y": p.y})["ok"], true, "touches the box: %s" % p)
+	for p in missing:
+		var s := _called()
+		var before := state_json(s)
+		check_eq(act(s, "stamp", {"verdict": "deny", "x": p.x, "y": p.y})["ok"], false, "misses the box: %s" % p)
+		check_eq(state_json(s), before, "nothing changed for %s" % p)
+
+
+func test_bad_verdicts_are_refused() -> void:
 	var s := _called()
 	var before := state_json(s)
-	var far := Sim.MAX_STAMP_OFFSET + 1
-	for args in [{"verdict": "deny", "x": far, "y": 0}, {"verdict": "deny", "x": 0, "y": -far}, {"verdict": "maybe"}]:
-		check_eq(act(s, "stamp", args)["ok"], false, "refused: %s" % args)
+	check_eq(act(s, "stamp", {"verdict": "maybe"})["ok"], false, "maybe")
 	check_eq(state_json(s), before, "nothing changed")
 
 
 func test_marks_go_with_the_application() -> void:
 	var s := _called()
-	act(s, "stamp", {"verdict": "deny", "x": 5, "y": 5})
+	act(s, "stamp", {"verdict": "deny"})
 	act(s, "hand_over")
 	check_eq([s.stamp, s.stamps, s.reason], ["", [], ""], "after handing over")
 	act(s, "call_next")

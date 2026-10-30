@@ -17,7 +17,8 @@ const PADDING := 6
 const CLICK_SLOP := 3.0
 ## Stamp ink and the size of a stamp's mark (placeholder boxes until there is art).
 const STAMP_INK := {"approve": Color(0.18, 0.5, 0.25), "deny": Color(0.72, 0.18, 0.16)}
-const STAMP_SIZE := Vector2(48, 20)
+const STAMP_SIZE := Vector2(Sim.STAMP_MARK)
+const STAMP_BOX_FILL := Color(0.9, 0.86, 0.76)
 
 var doc_id := ""
 ## The stamp marks drawn on this document (Game.state.stamps), to redraw only on a change.
@@ -44,6 +45,8 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 			_add_line(lines, f["id"].to_pascal_case() + "Date", Locale.text("doc.valid_until", {"date": GameData.date_text(int(value))}), false)
 		else:
 			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(value, f["type"])}), false)
+	if doc_id == GameData.STAMPED_DOCUMENT:
+		_add_stamp_box()
 	_fit()
 
 
@@ -95,10 +98,29 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	var lines := get_node("Lines") as Control
-	var text := lines.get_combined_minimum_size()
-	size = Vector2(maxf(WIDTH, text.x + PADDING * 2), text.y + PADDING * 2 - 2)
+	if doc_id == GameData.STAMPED_DOCUMENT:
+		# A fixed size, so the stamp box sits where the rules (Sim.STAMP_BOX) say.
+		size = Vector2(Sim.APPLICATION_SIZE)
+	else:
+		var lines := get_node("Lines") as Control
+		var text := lines.get_combined_minimum_size()
+		size = Vector2(maxf(WIDTH, text.x + PADDING * 2), text.y + PADDING * 2 - 2)
 	pivot_offset = size / 2
+
+
+## The box near the application's bottom where stamps go (Sim.STAMP_BOX).
+func _add_stamp_box() -> void:
+	var box := Panel.new()
+	box.name = "StampBox"
+	var style := StyleBoxFlat.new()
+	style.bg_color = STAMP_BOX_FILL
+	style.set_border_width_all(1)
+	style.border_color = EDGE
+	box.add_theme_stylebox_override("panel", style)
+	box.position = Vector2(Sim.APPLICATION_SIZE / 2 + Sim.STAMP_BOX.position)
+	box.size = Vector2(Sim.STAMP_BOX.size)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
 
 
 ## Places the document so its centre is `center` (desk pixels).

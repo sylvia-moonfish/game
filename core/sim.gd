@@ -27,9 +27,13 @@ const PILE_CENTER := Vector2i(230, 170)
 ## draws it at this size.
 const NOTEBOOK := "notebook"
 const NOTEBOOK_SIZE := Vector2i(216, 272)
-## How far a stamp mark's centre may be from the application's centre, in pixels. (The scene
-## only stamps inside the paper; this just turns away nonsense.)
-const MAX_STAMP_OFFSET := 200
+## The job application (GameData.STAMPED_DOCUMENT) has a fixed size, with a box near its
+## bottom for the stamp. The box, and where a stamp lands, are in pixels from the
+## application's centre. A stamp counts when its mark (STAMP_MARK) overlaps the box at all,
+## even mostly outside it; a mark that misses the box entirely is not made.
+const APPLICATION_SIZE := Vector2i(156, 92)
+const STAMP_BOX := Rect2i(-32, 14, 64, 28)
+const STAMP_MARK := Vector2i(48, 20)
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -237,17 +241,17 @@ static func patience_stage(s: GameState) -> String:
 
 
 ## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
-## from the application's centre. Until it is handed over the player may stamp again: every
-## mark stays on the paper, and the last stamp is the verdict. Stamping "approve" clears the
-## denial reason.
+## from the application's centre; the mark must overlap the stamp box (STAMP_BOX). Until it
+## is handed over the player may stamp again: every mark stays on the paper, and the last
+## stamp is the verdict. Stamping "approve" clears the denial reason.
 static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
 	if verdict not in ["approve", "deny"]:
 		return fail("verdict must be approve or deny, got '%s'." % verdict)
-	if absi(x) > MAX_STAMP_OFFSET or absi(y) > MAX_STAMP_OFFSET:
-		return fail("(%d, %d) is not on the application." % [x, y])
+	if not stamp_hits_box(x, y):
+		return fail("A stamp at (%d, %d) misses the stamp box %s on the application." % [x, y, STAMP_BOX])
 	s.stamp = verdict
 	s.stamps.append({"verdict": verdict, "x": x, "y": y})
 	if verdict == "approve":
@@ -414,6 +418,11 @@ static func _check_judging(s: GameState) -> String:
 	if not s.called:
 		return "Call the next worker to the counter first."
 	return ""
+
+
+## Whether a stamp's mark centred (x, y) from the application's centre overlaps the stamp box.
+static func stamp_hits_box(x: int, y: int) -> bool:
+	return Rect2i(Vector2i(x, y) - STAMP_MARK / 2, STAMP_MARK).intersects(STAMP_BOX)
 
 
 ## The stamps and the reason picked for the front worker, gone with their application.

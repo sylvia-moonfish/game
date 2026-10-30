@@ -5,6 +5,8 @@ extends "res://tests/ui/_ui_suite.gd"
 const DESK_ORIGIN := Vector2(180, 24)
 ## Where the test puts the application, on top, in desk pixels.
 const APP_AT := Vector2(150, 150)
+## The middle of its stamp box, in desk pixels.
+var BOX := APP_AT + Vector2(Sim.STAMP_BOX.get_center())
 
 
 func _game_with_worker() -> void:
@@ -43,12 +45,12 @@ func test_stamping_and_picking_a_reason() -> void:
 	await _game_with_worker()
 	await click("StampDeny")
 	check(_held(), "the deny stamp is in hand")
-	var spot := DESK_ORIGIN + APP_AT + Vector2(-15, 4)
+	var spot := DESK_ORIGIN + BOX + Vector2(-15, 4)
 	await _press(spot)
 	check_eq(Game.state.stamp, "deny", "stamped deny")
 	check_eq(Game.state.stamps.size(), 1, "one mark")
 	var mark: Dictionary = Game.state.stamps[0]
-	check(Vector2(mark["x"], mark["y"]).distance_to(Vector2(-15, 4)) <= 1.5, "where it was clicked: %s" % mark)
+	check(Vector2(mark["x"], mark["y"]).distance_to(Vector2(Sim.STAMP_BOX.get_center()) + Vector2(-15, 4)) <= 1.5, "where it was clicked: %s" % mark)
 	check(not _held(), "the stamp goes back after stamping")
 	var app := node("ApplicationDoc") as Control
 	var drawn := app.get_node_or_null("StampMark0") as Control
@@ -68,7 +70,7 @@ func test_stamping_and_picking_a_reason() -> void:
 	await click("ReasonOriginMismatch")
 
 	await click("StampApprove")
-	await _press(DESK_ORIGIN + APP_AT + Vector2(20, -2))
+	await _press(DESK_ORIGIN + BOX + Vector2(20, -2))
 	check_eq(Game.state.stamp, "approve", "the last stamp is the verdict")
 	check_eq(Game.state.stamps.size(), 2, "the first mark stays")
 	check(app.get_node_or_null("StampMark1") != null, "both marks drawn")
@@ -83,7 +85,7 @@ func test_a_held_stamp_can_be_put_back() -> void:
 	check(not _held(), "a click off the application puts it back")
 	check_eq(Game.state.stamps, [], "and stamps nothing")
 	await click("StampApprove")
-	await _right_click(DESK_ORIGIN + APP_AT)
+	await _right_click(DESK_ORIGIN + BOX)
 	check(not _held(), "a right click puts it back")
 	check_eq(Game.state.stamps, [], "without stamping")
 	await click("StampApprove")
@@ -92,16 +94,37 @@ func test_a_held_stamp_can_be_put_back() -> void:
 	await click("StampApprove")
 	await click("StampDeny")
 	check(_held(), "picking the other stamp swaps them")
-	await _press(DESK_ORIGIN + APP_AT)
+	await _press(DESK_ORIGIN + BOX)
 	check_eq(Game.state.stamp, "deny", "the swapped-in stamp is used")
+
+
+func test_the_stamp_box_on_the_application() -> void:
+	await _game_with_worker()
+	var app := node("ApplicationDoc") as Control
+	check_eq(app.size, Vector2(Sim.APPLICATION_SIZE), "the application's fixed size")
+	var box := app.get_node_or_null("StampBox") as Control
+	check(box != null and box.is_visible_in_tree(), "the stamp box is drawn")
+	if box:
+		var expected := Rect2(DESK_ORIGIN + APP_AT + Vector2(Sim.STAMP_BOX.position), Vector2(Sim.STAMP_BOX.size))
+		check_eq(box.get_global_rect(), expected, "where the rules say")
+	var lines := app.get_node("Lines") as Control
+	check(lines.get_global_rect().end.y <= box.get_global_rect().position.y, "the text ends above the box")
+	await click("StampDeny")
+	await _press(DESK_ORIGIN + APP_AT + Vector2(0, -30))
+	check_eq(Game.state.stamps, [], "a stamp on the text, away from the box, is not made")
+	check(not _held(), "and the stamp goes back")
+	await click("StampDeny")
+	var edge := DESK_ORIGIN + BOX + Vector2(Sim.STAMP_BOX.size.x / 2 + Sim.STAMP_MARK.x / 2 - 4, 0)
+	await _press(edge)
+	check_eq(Game.state.stamps.size(), 1, "a stamp mostly outside the box, still touching it, is made")
 
 
 func test_a_paper_on_top_gets_in_the_way() -> void:
 	await _game_with_worker()
-	Game.do_action("move_document", {"doc": "id_card", "x": int(APP_AT.x), "y": int(APP_AT.y)})
+	Game.do_action("move_document", {"doc": "id_card", "x": int(BOX.x), "y": int(BOX.y)})
 	await frames(1)
 	await click("StampApprove")
-	await _press(DESK_ORIGIN + APP_AT)
+	await _press(DESK_ORIGIN + BOX)
 	check_eq(Game.state.stamps, [], "the ID card on top was not stamped through")
 
 
@@ -109,7 +132,7 @@ func test_handing_over_moves_on() -> void:
 	await _game_with_worker()
 	var first: int = Game.state.queue[0]["id"]
 	await click("StampApprove")
-	await _press(DESK_ORIGIN + APP_AT)
+	await _press(DESK_ORIGIN + BOX)
 	await click("HandOverButton")
 	await frames(1)
 	check(Game.state.queue.is_empty() or Game.state.queue[0]["id"] != first, "the next worker is up")
