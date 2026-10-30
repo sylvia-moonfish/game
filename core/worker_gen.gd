@@ -123,9 +123,10 @@ static func break_rule(s: GameState, docs: Dictionary, rule_id: String) -> void:
 			rule = r
 	match rule.get("check", ""):
 		"all_present":
-			var ids: Array = docs.keys()
+			# The application is always handed in (the player stamps it); others go missing.
+			var ids: Array = docs.keys().filter(func(id): return id != GameData.STAMPED_DOCUMENT)
 			var n := 2 if s.roll(1, 100) <= GameData.balance("missing_two_percent") else 1
-			for _i in mini(n, ids.size() - 1):
+			for _i in mini(n, ids.size()):
 				var gone: String = s.pick(ids)
 				ids.erase(gone)
 				docs.erase(gone)

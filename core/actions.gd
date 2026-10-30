@@ -35,9 +35,10 @@ func act_call_next(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.call_next(s)
 
 
-## {"verdict": "approve" | "deny"}: stamps the front worker's application.
+## {"verdict": "approve" | "deny", "x": 10, "y": -4}: stamps the front worker's application, the
+## mark centred (x, y) pixels from the application's centre (0, 0 if left out).
 func act_stamp(s: GameState, args: Dictionary) -> Dictionary:
-	return Sim.stamp(s, str(args.get("verdict", "")))
+	return Sim.stamp(s, str(args.get("verdict", "")), int(args.get("x", 0)), int(args.get("y", 0)))
 
 
 ## {"reason": "name_mismatch"}: picks the denial reason (an id in data/reasons.csv); "" or no

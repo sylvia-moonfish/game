@@ -22,6 +22,7 @@ const SLOT_FILLED_ICON := preload("res://assets/art/icons/slot_filled.png")
 const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
+const DeskStamps := preload("res://scenes/desk_stamps.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -50,10 +51,18 @@ const LANDING_SCALE := 0.45
 var _shown_worker := -1
 var _tween: Tween
 var _notebook: DeskNotebook
+var _stamps: DeskStamps
+## The stamp the player is holding: "", "approve" or "deny". Only on screen, like a drag;
+## stamping the application is the action.
+var _held_stamp := ""
+var _held_face: Panel
 
 
 func _ready() -> void:
 	_bell.pressed.connect(_on_bell_pressed)
+	_stamps = DeskStamps.new()
+	_desk_docs.get_parent().add_child(_stamps)
+	_stamps.stamp_picked.connect(_pick_stamp)
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -95,6 +104,12 @@ func _refresh() -> void:
 	_day.text = str(d["day"])
 	_feedback.text = Locale.text("feedback.intake_over" if s.phase != "intake" else "feedback.placeholder")
 	_refresh_desk(s)
+	_stamps.refresh(s)
+	var application := _desk_node(GameData.STAMPED_DOCUMENT)
+	if application:
+		application.show_stamps(s.stamps)
+	if _held_stamp != "" and not (s.phase == "intake" and s.called):
+		_put_down_stamp()
 
 
 ## The language changed: scene labels translate themselves, but text built here, on the
@@ -259,6 +274,65 @@ func finish_animations() -> void:
 
 func _on_bell_pressed() -> void:
 	Game.do_action("call_next")
+
+
+## Picks up a stamp from the tray (picking up the one already held puts it back).
+func _pick_stamp(verdict: String) -> void:
+	if _held_stamp == verdict:
+		_put_down_stamp()
+		return
+	_put_down_stamp()
+	_held_stamp = verdict
+	_held_face = DeskDocument.stamp_face(verdict)
+	_held_face.name = "HeldStamp"
+	_held_face.top_level = true
+	add_child(_held_face)
+	_held_face.position = (get_global_mouse_position() - DeskDocument.STAMP_SIZE / 2).round()
+	_stamps.set_held(verdict)
+
+
+func _put_down_stamp() -> void:
+	_held_stamp = ""
+	if _held_face:
+		remove_child(_held_face)
+		_held_face.queue_free()
+		_held_face = null
+	_stamps.set_held("")
+
+
+## While a stamp is held it follows the cursor. A click on the application (where nothing
+## lies over it) stamps it there; a click anywhere else, or a right click, puts the stamp
+## back. Either way the stamp goes back to the tray. The tray's own buttons still work.
+func _input(event: InputEvent) -> void:
+	if _held_stamp == "":
+		return
+	var motion := event as InputEventMouseMotion
+	if motion:
+		_held_face.position = (motion.position - DeskDocument.STAMP_SIZE / 2).round()
+		return
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_LEFT and _stamps.is_button_at(button.position):
+		return
+	get_viewport().set_input_as_handled()
+	if button.button_index == MOUSE_BUTTON_LEFT:
+		var application := _desk_node(GameData.STAMPED_DOCUMENT)
+		if application and _top_at(button.position) == application:
+			var at := (button.position - application.get_global_rect().get_center()).round()
+			Game.do_action("stamp", {"verdict": _held_stamp, "x": int(at.x), "y": int(at.y)})
+	_put_down_stamp()
+
+
+## The topmost thing on the desk under `point` (global), or null.
+func _top_at(point: Vector2) -> Control:
+	if not _desk_docs.get_global_rect().has_point(point):
+		return null
+	for i in range(_desk_docs.get_child_count() - 1, -1, -1):
+		var c := _desk_docs.get_child(i) as Control
+		if c.visible and c.get_global_rect().has_point(point):
+			return c
+	return null
 
 
 ## Keeps exactly `count` icons named prefix0, prefix1, ... in `box`.

@@ -27,6 +27,9 @@ const PILE_CENTER := Vector2i(230, 170)
 ## draws it at this size.
 const NOTEBOOK := "notebook"
 const NOTEBOOK_SIZE := Vector2i(216, 272)
+## How far a stamp mark's centre may be from the application's centre, in pixels. (The scene
+## only stamps inside the paper; this just turns away nonsense.)
+const MAX_STAMP_OFFSET := 200
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -62,8 +65,7 @@ static func start_day(s: GameState) -> void:
 	s.queue = WorkerGen.make_queue(s, s.visitors, unqualified)
 	s.called = false
 	s.patience_left = 0
-	s.stamp = ""
-	s.reason = ""
+	_clear_judgement(s)
 	_clear_documents(s)
 	s.hired = []
 	s.verdicts = []
@@ -234,15 +236,20 @@ static func patience_stage(s: GameState) -> String:
 	return "calm"
 
 
-## Stamps the front worker's application "approve" or "deny". Until it is handed over the
-## stamp can be changed freely. Stamping "approve" clears the denial reason.
-static func stamp(s: GameState, verdict: String) -> Dictionary:
+## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
+## from the application's centre. Until it is handed over the player may stamp again: every
+## mark stays on the paper, and the last stamp is the verdict. Stamping "approve" clears the
+## denial reason.
+static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
 	if verdict not in ["approve", "deny"]:
 		return fail("verdict must be approve or deny, got '%s'." % verdict)
+	if absi(x) > MAX_STAMP_OFFSET or absi(y) > MAX_STAMP_OFFSET:
+		return fail("(%d, %d) is not on the application." % [x, y])
 	s.stamp = verdict
+	s.stamps.append({"verdict": verdict, "x": x, "y": y})
 	if verdict == "approve":
 		s.reason = ""
 	return ok()
@@ -306,8 +313,7 @@ static func check_intake_end(s: GameState) -> void:
 	s.queue = []
 	s.called = false
 	s.patience_left = 0
-	s.stamp = ""
-	s.reason = ""
+	_clear_judgement(s)
 	s.add_event("Intake over (%s). %d sent home unseen." % [", ".join(PackedStringArray(reasons)), s.unseen])
 	end_of_day_reputation(s)
 
@@ -410,11 +416,17 @@ static func _check_judging(s: GameState) -> String:
 	return ""
 
 
+## The stamps and the reason picked for the front worker, gone with their application.
+static func _clear_judgement(s: GameState) -> void:
+	s.stamp = ""
+	s.stamps = []
+	s.reason = ""
+
+
 ## Clears the counter after a worker is done, then checks whether the intake is over.
 static func _next_worker(s: GameState) -> void:
 	s.called = false
 	_clear_documents(s)
 	s.patience_left = 0
-	s.stamp = ""
-	s.reason = ""
+	_clear_judgement(s)
 	check_intake_end(s)

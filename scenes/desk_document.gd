@@ -15,8 +15,13 @@ const BOLD := preload("res://assets/fonts/galmuri/Galmuri11-Bold.ttf")
 const WIDTH := 156
 const PADDING := 6
 const CLICK_SLOP := 3.0
+## Stamp ink and the size of a stamp's mark (placeholder boxes until there is art).
+const STAMP_INK := {"approve": Color(0.18, 0.5, 0.25), "deny": Color(0.72, 0.18, 0.16)}
+const STAMP_SIZE := Vector2(48, 20)
 
 var doc_id := ""
+## The stamp marks drawn on this document (Game.state.stamps), to redraw only on a change.
+var _shown_stamps: Array = []
 var _dragging := false
 ## Held and drawn above everything else (see _lifts_on_press).
 var _lifted := false
@@ -40,6 +45,48 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 		else:
 			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(value, f["type"])}), false)
 	_fit()
+
+
+## A stamp's face, for its mark on the application and for the stamp itself: an inked frame
+## around "승인" or "반려" (the locale keys stamp.approve, stamp.deny).
+static func stamp_face(verdict: String) -> Panel:
+	var face := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(STAMP_INK[verdict], 0.1)
+	style.set_border_width_all(2)
+	style.border_color = STAMP_INK[verdict]
+	face.add_theme_stylebox_override("panel", style)
+	face.size = STAMP_SIZE
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var word := Label.new()
+	word.name = "Word"
+	word.text = "stamp." + verdict
+	word.add_theme_font_override("font", BOLD)
+	word.add_theme_color_override("font_color", STAMP_INK[verdict])
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	word.size = STAMP_SIZE
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.add_child(word)
+	return face
+
+
+## Draws `stamps` (Game.state.stamps) on this document, oldest first, each centred its x, y
+## from the document's centre. Marks are cut off at the paper's edge.
+func show_stamps(stamps: Array) -> void:
+	if stamps == _shown_stamps:
+		return
+	_shown_stamps = stamps.duplicate(true)
+	clip_contents = true
+	for child in get_children():
+		if child.name.begins_with("StampMark"):
+			remove_child(child)
+			child.queue_free()
+	for i in stamps.size():
+		var mark := stamp_face(stamps[i]["verdict"])
+		mark.name = "StampMark%d" % i
+		mark.position = (_half() + Vector2(stamps[i]["x"], stamps[i]["y"]) - STAMP_SIZE / 2).round()
+		add_child(mark)
 
 
 ## The box fits its text; text is measured only once the document is in the tree.

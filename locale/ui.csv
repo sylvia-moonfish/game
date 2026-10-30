@@ -19,3 +19,6 @@ notebook.close,닫기,Close,en 임시 번역
 notebook.prev,이전,Back,en 임시 번역
 notebook.next,다음,Next,en 임시 번역
 notebook.page_number,{page} / {pages},{page} / {pages},펼친 수첩의 쪽 번호
+stamp.approve,승인,APPROVED,승인 도장과 그 자국. en 임시 번역
+stamp.deny,반려,DENIED,반려 도장과 그 자국. en 임시 번역
+desk.hand_over,넘기기,Hand over,임시 넘기기 버튼(B6에서 바뀜). en 임시 번역
