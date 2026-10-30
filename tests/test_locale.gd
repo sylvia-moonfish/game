@@ -1,0 +1,110 @@
+extends "res://tests/_suite.gd"
+## locale/*.csv: the texts load and are checked, keys used in code exist, and the language
+## can change. Every test leaves the language Korean.
+
+const HEAD := "key,ko,en,note\n"
+
+
+func _errors(text: String) -> String:
+	return " ".join(Locale.parse(text)["errors"])
+
+
+func test_shipped_files_load() -> void:
+	var r := Locale.load_files()
+	check(r["ok"], "errors: %s" % ", ".join(r["errors"]))
+	check("ko" in Locale.languages() and "en" in Locale.languages(), "languages: %s" % Locale.languages())
+	check_eq(Locale.languages()[0], "ko", "Korean first")
+
+
+func test_bad_files_are_reported() -> void:
+	var cases := {
+		"": "the file is empty",
+		"id,ko\na.b,가\n": "the first column must be 'key'",
+		"key,en\na.b,x\n": "missing column 'ko'",
+		"key,ko,english\na.b,가,x\n": "column 'english' is not a language code",
+		HEAD + ",가,x,\n": "line 2: key can't be empty",
+		HEAD + "Menu Title,가,x,\n": "should look like area.name",
+		HEAD + "a.b,가,x,\na.b,나,y,\n": "line 3: key 'a.b' appears twice",
+		HEAD + "a.b,,x,\n": "'a.b' has no Korean text",
+		HEAD + "a.b,{date}까지,Until {day},\n": "'a.b' in en has {day} but the Korean has {date}",
+		HEAD + "a.b,{x}와 {y},{x} only,\n": "in en has {x} but the Korean has {x}, {y}",
+	}
+	for text in cases:
+		check(_errors(text).contains(cases[text]), "%s: expected '%s', got '%s'" % [JSON.stringify(text), cases[text], _errors(text)])
+	var good := Locale.parse(HEAD + "a.b,{y}년 {m}월,{m}/{y},note\nc.d,다음,,\n")
+	check_eq(good["errors"].size(), 0, "placeholders in another order are fine: %s" % [good["errors"]])
+	check_eq(good["missing"], PackedStringArray(["c.d (en)"]), "an empty translation is listed, not an error")
+	check_eq(good["rows"]["c.d"], {"ko": "다음"}, "and left out")
+
+
+func test_text_follows_the_language() -> void:
+	Locale.load_files()
+	check_eq(Locale.text("menu.new_game"), "새 게임", "Korean")
+	check_eq(Locale.text("doc.valid_until", {"date": "X"}), "X까지 유효", "placeholder filled")
+	check(Locale.set_language("en"), "English exists")
+	check_eq(Locale.text("menu.new_game"), "New Game", "English")
+	check_eq(Locale.text("doc.valid_until", {"date": "X"}), "Valid until X", "English word order")
+	check(Locale.set_language("pseudo"), "pseudo exists")
+	check_eq(Locale.language(), "pseudo", "pseudo shown")
+	var p := Locale.text("menu.new_game")
+	check(p.begins_with("[새 게임") and p.ends_with("]") and p.length() > "새 게임".length() + 3, "pseudo is the Korean, longer and bracketed: %s" % p)
+	check_eq(Locale.set_language("tlh"), false, "no Klingon")
+	check_eq(Locale.language(), "pseudo", "an unknown language changes nothing")
+	Locale.set_language("ko")
+	check_eq(Locale.text("menu.new_game"), "새 게임", "back to Korean")
+
+
+func test_dates_follow_the_language() -> void:
+	Locale.load_files()
+	var ko := GameData.date_text(1)
+	Locale.set_language("en")
+	var en := GameData.date_text(1)
+	Locale.set_language("ko")
+	check(ko.ends_with("일"), "Korean date: %s" % ko)
+	check(en != ko and not en.contains("일"), "English date: %s" % en)
+
+
+func test_unknown_key_shows_itself() -> void:
+	check_eq(Locale.text("no.such_key"), "no.such_key", "the key")
+
+
+## Every key a scene or script names is in locale/*.csv. A key is any string literal that
+## starts with one of the areas the files use (menu., booth., doc., ...).
+func test_every_key_in_code_exists() -> void:
+	Locale.load_files()
+	var areas := {}
+	for key in Locale.keys():
+		areas[str(key).get_slice(".", 0)] = true
+	var literal := RegEx.create_from_string("\"((%s)\\.[a-z0-9_.]+)\"" % "|".join(PackedStringArray(areas.keys())))
+	var used := 0
+	for path in _sources():
+		var text := FileAccess.get_file_as_string(path)
+		for m in literal.search_all(text):
+			if m.get_string(1).get_extension() in ["csv", "gd", "png", "tscn", "json"]:
+				continue # a file name, like "notebook.csv"
+			used += 1
+			check(Locale.has(m.get_string(1)), "%s names '%s', which is not in locale/" % [path, m.get_string(1)])
+	check(used > 10, "found the keys in code (%d)" % used)
+
+
+## Scenes and their scripts show no Korean of their own: it all comes from locale/ or data/.
+## Comment lines don't count.
+func test_no_korean_in_scenes() -> void:
+	var hangul := RegEx.create_from_string("[가-힣]")
+	for path in _sources():
+		if not (path.begins_with("res://scenes/") or path.begins_with("res://autoload/")):
+			continue
+		var lines := FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			check(hangul.search(lines[i]) == null, "%s:%d has Korean text: %s" % [path, i + 1, lines[i].strip_edges()])
+
+
+func _sources() -> PackedStringArray:
+	var out := PackedStringArray()
+	for dir in ["res://scenes/", "res://core/", "res://autoload/"]:
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd") or file.ends_with(".tscn"):
+				out.append(dir + file)
+	return out

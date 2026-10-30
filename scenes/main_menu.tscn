@@ -41,7 +41,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_title_font")
 theme_override_font_sizes/font_size = 24
-text = "노에라 인력 사무소"
+text = "menu.title"
 horizontal_alignment = 1
 
 [node name="TitleGap" type="Control" parent="Center"]
@@ -52,24 +52,24 @@ layout_mode = 2
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "새 게임"
+text = "menu.new_game"
 
 [node name="ContinueButton" type="Button" parent="Center"]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 disabled = true
-text = "이어하기"
+text = "menu.continue"
 
 [node name="SettingsButton" type="Button" parent="Center"]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 disabled = true
-text = "설정"
+text = "menu.settings"
 
 [node name="QuitButton" type="Button" parent="Center"]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "종료"
+text = "menu.quit"

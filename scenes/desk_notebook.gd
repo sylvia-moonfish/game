@@ -30,7 +30,7 @@ func setup_notebook() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var cover := Label.new()
 	cover.name = "CoverTitle"
-	cover.text = "수첩"
+	cover.text = "notebook.cover"
 	cover.add_theme_font_override("font", BOLD)
 	cover.add_theme_color_override("font_color", COVER_INK)
 	cover.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -57,9 +57,9 @@ func setup_notebook() -> void:
 					if origins[o]["permit"]:
 						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
 
-	_add_button("NotebookClose", "닫기", func(): close_requested.emit())
-	_add_button("NotebookPrev", "이전", func(): turn_requested.emit(page - 1))
-	_add_button("NotebookNext", "다음", func(): turn_requested.emit(page + 1))
+	_add_button("NotebookClose", "notebook.close", func(): close_requested.emit())
+	_add_button("NotebookPrev", "notebook.prev", func(): turn_requested.emit(page - 1))
+	_add_button("NotebookNext", "notebook.next", func(): turn_requested.emit(page + 1))
 	var number := Label.new()
 	number.name = "PageNumber"
 	number.add_theme_color_override("font_color", INK)
@@ -84,7 +84,7 @@ func show_form(new_form: String, page_index: int) -> void:
 		get_node(n).visible = open
 	(get_node("NotebookPrev") as Button).disabled = page <= 0
 	(get_node("NotebookNext") as Button).disabled = page >= pages - 1
-	(get_node("PageNumber") as Label).text = "%d / %d" % [page + 1, pages]
+	(get_node("PageNumber") as Label).text = Locale.text("notebook.page_number", {"page": page + 1, "pages": pages})
 	_fit()
 
 

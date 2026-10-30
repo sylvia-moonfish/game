@@ -18,8 +18,9 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 | Path | What |
 |---|---|
-| `core/` | Simulation. `GameState` (all state as data), `Sim` (rules), `Actions` (named player actions), `Snapshot` (file format), `GameData` (reads `data/*.csv`), `Inspection` (applies the basic rules to a worker's documents), `WorkerGen` (makes the day's queue of workers). No nodes. |
+| `core/` | Simulation. `GameState` (all state as data), `Sim` (rules), `Actions` (named player actions), `Snapshot` (file format), `GameData` (reads `data/*.csv`), `Locale` (reads `locale/*.csv`: the text shown on screen, by language), `Inspection` (applies the basic rules to a worker's documents), `WorkerGen` (makes the day's queue of workers). No nodes. |
 | `data/` | Tuning values as CSV, edited by the user. |
+| `locale/` | Text shown on screen, one row per text and one column per language (`key,ko,en,...,note`), edited by the user. |
 | `docs/plans/` | Build plans with the user's answers to open questions. |
 | `autoload/game.gd` | `Game` singleton: the live state, `do_action()`, the clock, the action log, snapshot loading. |
 | `autoload/app.gd` | `App` singleton: which top-level screen shows (`goto("menu" \| "gameplay")`, `start_new_game()`, `quit_game()`). |
@@ -42,6 +43,7 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 5. **Give clickable nodes stable, unique names** (`ApproveButton`, `PassportDoc`) so the bridge can find them.
 6. **When the state's shape changes**, bump `GameState.FORMAT` and migrate in `Snapshot.base_state()`. Player saves use the same snapshot format (`Game.make_snapshot()` into `user://saves/`). `Snapshot.OLDEST_FORMAT` (11) is the oldest format that loads; older files were not migrated (the game was unreleased).
 7. **The state holds ids, never text shown on screen.** Names, origins, species and reasons are stored as ids into `data/*.csv` (a name is `{"given", "family"}` name-part ids, plus `"typo": {"part", "seed"}` when misspelt; `GameData.name_text()` makes the typo from the seed). Look up what to show with `GameData.field_text()`, `name_text()`, `origin_name()`, `species_name()`, `reason_name()`. Every data table row has an id that never changes, so rows can be renamed or translated without breaking saves; a save pointing at a deleted row is refused (`Snapshot.missing_ids()`). `tests/test_state_ids.gd` fails if any Korean text reaches the state. See `docs/plans/02-다국어-지원.md`.
+8. **Text shown on screen comes from `locale/*.csv`, by key.** A scene node holds the key as its text (`menu.new_game`), and Godot shows the translation; code calls `Locale.text("doc.valid_until", {"date": ...})`. Never write Korean (or any language) into scenes or scripts; `tests/test_locale.gd` fails on Korean in `scenes/` or `autoload/` and on a key missing from `locale/`. Put the text in `locale/ui.csv` with its Korean and a temporary English (`note`: en 임시 번역). Text built in code must be built again when the language changes (`NOTIFICATION_TRANSLATION_CHANGED`; see `_relabel()` in `scenes/gameplay.gd`). Data text (`documents.csv`, `reasons.csv`, ...) moves to `locale/` in plan step L3.
 
 ## Working loop for Claude
 
@@ -50,11 +52,13 @@ python tools/gd.py test                         # unit tests, then UI tests, hea
 python tools/gd.py shot                         # screenshot of the main menu -> out/screenshots/menu.png
 python tools/gd.py shot new_game                # screenshot of a scenario -> out/screenshots/new_game.png
 python tools/gd.py shot new_game -a wait:ticks=5 --scale 2
+python tools/gd.py shot new_game --lang en        # in English; --lang pseudo finds text that overflows
 python tools/gd.py state new_game --path counter
 python tools/gd.py start new_game               # run the game in the background, clock paused, bridge on :7777
 python tools/gd.py cmd tree                     # scene tree with rects, text and visibility
 python tools/gd.py cmd click node=NewGameButton
-python tools/gd.py cmd reload_data              # reread data/*.csv, restart today (F5 in a debug build)
+python tools/gd.py cmd reload_data              # reread data/*.csv and locale/*.csv, restart today (F5 in a debug build)
+python tools/gd.py cmd lang language=en          # show the running game in English
 python tools/gd.py act wait ticks=5
 python tools/gd.py act next_day                 # after the intake is over: open the next morning
 python tools/gd.py cmd screenshot scale=2       # prints SCREENSHOT <path>; open it with Read
@@ -81,6 +85,7 @@ python tools/gd.py stop
 | `--test-ui[=FILTER]` | Run the UI tests and exit (use with `--headless`). |
 | `--seed=N` | Seed for the new game, or override the scenario's seed. |
 | `--paused` | Stop the clock. Time then moves only through actions or ticks. |
+| `--lang=ko\|en\|pseudo` | Language to show. Default: the system's, or Korean. `pseudo` is the Korean, longer and bracketed, for finding text that overflows. UI tests always run in Korean. |
 | `--action=TYPE[:k=v,...]` | Apply an action. Repeatable, applied in order. Example: `--action=wait:ticks=5`. |
 | `--ticks=N` | Advance N ticks after the actions. |
 | `--settle-frames=N` | Frames to wait before capturing (default 2). |
@@ -118,10 +123,15 @@ Values are parsed as JSON when possible, so `ticks=30` is a number and `fields={
 | `key` | `key` (e.g. `Enter`) or `action` (an InputMap action) |
 | `wait` | `frames` |
 | `eval` | `expr`; GDScript expression with `Game`, `Sim`, `tree` and `scene` available |
-| `reload_data` | none; rereads `data/*.csv` and restarts today with the new values (F5 does the same) |
+| `reload_data` | none; rereads `data/*.csv` and `locale/*.csv` and restarts today with the new values (F5 does the same) |
+| `lang` | `language` (`ko`, `en`, `pseudo`); none: says which is shown |
 | `quit` | none |
 
 The bridge listens on 127.0.0.1 only, and only in debug builds.
+
+## Screen text (`locale/*.csv`)
+
+`Locale` reads every CSV in `locale/` (now just `ui.csv`): `key,ko,en,...,note`. Keys look like `area.name` (`menu.new_game`, `doc.valid_until`). Korean is the original and must be filled in; an empty cell in another language shows the Korean and is listed as missing, not an error. Placeholders like `{date}` must be the same in every language, in any order. On an error the old texts stay in use and the line is reported. F5 rereads them. Each CSV here needs a `.csv.import` with `importer="keep"`, like `data/`.
 
 ## Tuning data (`data/*.csv`)
 

@@ -12,14 +12,15 @@ func test_menu_is_the_first_screen() -> void:
 func test_title_and_buttons() -> void:
 	var title := node("Title") as Label
 	check(title != null, "no Title label")
+	# The scene holds locale keys; atr() is what the player sees (UI tests run in Korean).
 	if title:
-		check_eq(title.text, "노에라 인력 사무소", "title")
+		check_eq(title.atr(title.text), "노에라 인력 사무소", "title")
 	var labels := ["새 게임", "이어하기", "설정", "종료"]
 	for i in BUTTONS.size():
 		var b := node(BUTTONS[i]) as Button
 		check(b != null and b.is_visible_in_tree(), "%s missing or hidden" % BUTTONS[i])
 		if b:
-			check_eq(b.text, labels[i], "%s text" % BUTTONS[i])
+			check_eq(b.atr(b.text), labels[i], "%s text" % BUTTONS[i])
 
 
 func test_only_continue_and_settings_are_disabled() -> void:

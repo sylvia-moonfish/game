@@ -130,6 +130,8 @@ def scripted_flags(a):
         flags.append(f"--ticks={a.ticks}")
     if getattr(a, "screen", None):
         flags.append(f"--screen={a.screen}")
+    if getattr(a, "lang", None):
+        flags.append(f"--lang={a.lang}")
     return flags + ["--paused", "--no-bridge"]
 
 
@@ -263,6 +265,8 @@ def cmd_start(a):
         flags.append(f"--scenario={a.scenario}")
     if not a.live:
         flags.append("--paused")
+    if a.lang:
+        flags.append(f"--lang={a.lang}")
     log = open(OUT / "game.log", "w", encoding="utf-8")
     kwargs = {"stdout": log, "stderr": subprocess.STDOUT, "stdin": subprocess.DEVNULL}
     if os.name == "nt":
@@ -364,6 +368,7 @@ def main():
         sp.add_argument("-a", "--action", action="append", default=[], help="TYPE or TYPE:key=value,...")
         sp.add_argument("-t", "--ticks", type=int, default=0, help="ticks to advance after the actions")
         sp.add_argument("--seed", type=int)
+        sp.add_argument("--lang", help="language to show: ko, en, ... or pseudo (default: the system's)")
         sp.add_argument("--timeout", type=float, default=120)
 
     sub.add_parser("which").set_defaults(fn=cmd_which)
@@ -388,6 +393,7 @@ def main():
     sp = sub.add_parser("start")
     sp.add_argument("scenario", nargs="?")
     sp.add_argument("--live", action="store_true", help="let the clock run (default: paused)")
+    sp.add_argument("--lang", help="language to show: ko, en, ... or pseudo (default: the system's)")
     sp.add_argument("--port", type=int, default=DEFAULT_PORT)
     sp.add_argument("--timeout", type=float, default=60)
     sp.set_defaults(fn=cmd_start)

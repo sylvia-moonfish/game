@@ -90,11 +90,25 @@ func _refresh() -> void:
 	_bell_label.modulate = _bell.modulate
 
 	var d := GameData.date_parts(s.day)
-	_year.text = "%d년" % d["year"]
-	_month.text = "%d월" % d["month"]
+	_year.text = Locale.text("calendar.year", {"year": d["year"]})
+	_month.text = Locale.text("calendar.month", {"month": d["month"]})
 	_day.text = str(d["day"])
-	_feedback.text = "(임시) 오전 심사 끝" if s.phase != "intake" else "NPC 피드백 줄 (임시)"
+	_feedback.text = Locale.text("feedback.intake_over" if s.phase != "intake" else "feedback.placeholder")
 	_refresh_desk(s)
+
+
+## The language changed: scene labels translate themselves, but text built here, on the
+## documents and in the notebook, is built again. Deferred so the buttons have their new
+## text (and size) first.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_relabel.call_deferred()
+
+
+func _relabel() -> void:
+	_build_documents(Game.state)
+	_notebook.show_form(_notebook.form, _notebook.page)
+	_refresh()
 
 
 ## Makes the desk match s.desk: a new worker's documents are built and handed over; otherwise

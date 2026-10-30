@@ -35,10 +35,10 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 	for f in doc["fields"]:
 		var value: Variant = values.get(f["id"], "")
 		if f["type"] == "date":
-			_add_line(lines, f["id"].to_pascal_case(), "%s:" % f["name"], false)
-			_add_line(lines, f["id"].to_pascal_case() + "Date", "%s까지 유효" % GameData.date_text(int(value)), false)
+			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field_label", {"field": f["name"]}), false)
+			_add_line(lines, f["id"].to_pascal_case() + "Date", Locale.text("doc.valid_until", {"date": GameData.date_text(int(value))}), false)
 		else:
-			_add_line(lines, f["id"].to_pascal_case(), "%s: %s" % [f["name"], GameData.field_text(value, f["type"])], false)
+			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(value, f["type"])}), false)
 	_fit()
 
 

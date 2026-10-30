@@ -6,6 +6,9 @@ const DEV_TOOLS := "res://dev/dev_tools.gd"
 
 
 func _ready() -> void:
+	# The system's language when there is a translation for it, else Korean. (A language
+	# setting saved by the player comes later, with the settings screen.)
+	Locale.set_language(Locale.system_language())
 	if OS.is_debug_build() and ResourceLoader.exists(DEV_TOOLS) and not _is_script_run():
 		var dev: Node = load(DEV_TOOLS).new()
 		dev.name = "DevTools"

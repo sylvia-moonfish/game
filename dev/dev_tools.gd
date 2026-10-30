@@ -21,9 +21,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		print("[data] reloaded" if r["ok"] else "[data] not reloaded: %s" % "; ".join(r["errors"]))
 
 
-## Rereads data/*.csv and restarts today's intake with the new values. This is not an
-## action, so the replay restarts from the new state. On a file error nothing changes.
+## Rereads data/*.csv and locale/*.csv and restarts today's intake with the new values. This
+## is not an action, so the replay restarts from the new state. On a file error nothing
+## changes.
 static func reload_data() -> Dictionary:
+	var texts := Locale.load_files()
+	if not texts["ok"]:
+		return texts
 	var r := GameData.load_files()
 	if r["ok"]:
 		Sim.start_day(Game.state)
@@ -36,10 +40,15 @@ func _run() -> void:
 	_ensure_out_dir()
 	var flags := parse_flags(OS.get_cmdline_user_args())
 	if flags.has("test-ui"):
+		# UI tests read the Korean texts, whatever the system's language.
+		Locale.set_language(Locale.SOURCE)
 		var filter: String = "" if flags["test-ui"] == "true" else flags["test-ui"]
 		get_tree().quit(await load(UI_TESTS).run(get_tree(), filter))
 		return
 	var failed := false
+	if flags.has("lang") and not Locale.set_language(flags["lang"]):
+		_report("lang", Sim.fail("Unknown language '%s'. Languages: %s, pseudo." % [flags["lang"], ", ".join(Locale.languages())]))
+		failed = true
 	Game.paused = flags.has("paused")
 
 	if flags.has("scenario"):

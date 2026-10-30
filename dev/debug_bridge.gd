@@ -304,6 +304,15 @@ func cmd_eval(args: Dictionary) -> Dictionary:
 	return _ok(value)
 
 
+## {"language": "en"} shows the game in that language ("pseudo": the made-up long one for
+## finding text that overflows). No language: says which is shown and which there are.
+func cmd_lang(args: Dictionary) -> Dictionary:
+	if args.has("language") and not Locale.set_language(str(args["language"])):
+		return _err("Unknown language '%s'. Languages: %s, pseudo." % [args["language"], ", ".join(Locale.languages())])
+	await get_tree().process_frame
+	return _ok({"language": Locale.language(), "languages": Locale.languages()})
+
+
 func cmd_quit(_args: Dictionary) -> Dictionary:
 	get_tree().create_timer(0.1).timeout.connect(get_tree().quit)
 	return _ok()
@@ -364,7 +373,9 @@ func _dump(n: Node, level: int, max_depth: int, lines: PackedStringArray) -> voi
 		line += " [disabled]"
 	var text: Variant = n.get("text")
 	if text is String and not text.is_empty():
-		line += " \"%s\"" % text.replace("\n", "\\n").left(80)
+		# What is on screen: a scene label's text may be a locale key, translated when shown.
+		var shown: String = n.atr(text) if n is Control else text
+		line += " \"%s\"" % shown.replace("\n", "\\n").left(80)
 	lines.append(line)
 	if level < max_depth:
 		for child in n.get_children():

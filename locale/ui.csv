@@ -1,0 +1,21 @@
+﻿key,ko,en,note
+menu.title,노에라 인력 사무소,Noera Staffing Office,게임 제목. en 임시 번역
+menu.new_game,새 게임,New Game,en 임시 번역
+menu.continue,이어하기,Continue,en 임시 번역
+menu.settings,설정,Settings,en 임시 번역
+menu.quit,종료,Quit,en 임시 번역
+booth.placeholder,창구 (임시),Booth (temp),임시 상자의 이름표. en 임시 번역
+booth.call_next,다음 분,"Next, please",종 아래 글자와 종의 도움말. en 임시 번역
+feedback.placeholder,NPC 피드백 줄 (임시),NPC feedback line (temp),en 임시 번역
+feedback.intake_over,(임시) 오전 심사 끝,(temp) Morning intake over,en 임시 번역
+calendar.year,{year}년,Year {year},일력의 첫 줄. en 임시 번역
+calendar.month,{month}월,Month {month},일력의 둘째 줄. en 임시 번역
+date.full,{year}년 {month}월 {day}일,{month}/{day}/{year},서류의 날짜. en 임시 번역
+doc.field,{field}: {value},{field}: {value},서류의 한 줄. 예: 이름: 카엘 벤
+doc.field_label,{field}:,{field}:,날짜 항목의 첫 줄. 예: 유효기간:
+doc.valid_until,{date}까지 유효,Valid until {date},날짜 항목의 둘째 줄. en 임시 번역
+notebook.cover,수첩,Notebook,닫힌 수첩 표지. en 임시 번역
+notebook.close,닫기,Close,en 임시 번역
+notebook.prev,이전,Back,en 임시 번역
+notebook.next,다음,Next,en 임시 번역
+notebook.page_number,{page} / {pages},{page} / {pages},펼친 수첩의 쪽 번호

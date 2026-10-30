@@ -302,11 +302,11 @@ static func reason_name(id: String) -> String:
 
 ## Game days are numbered from 1; a date field holds a game day number too (0 is the day
 ## before day 1, and so on). This turns one into "312년 4월 10일" with the calendar in
-## balance.csv.
+## balance.csv, worded by the current language (locale key date.full).
 static func date_text(game_day: int) -> String:
 	_ensure_loaded()
 	var d := date_parts(game_day)
-	return "%d년 %d월 %d일" % [d["year"], d["month"], d["day"]]
+	return Locale.text("date.full", {"year": d["year"], "month": d["month"], "day": d["day"]})
 
 
 ## {"year", "month", "day"} for a game day, with the calendar in balance.csv.

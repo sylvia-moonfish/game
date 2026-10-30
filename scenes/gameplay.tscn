@@ -69,7 +69,7 @@ offset_top = 4.0
 offset_right = 174.0
 offset_bottom = 20.0
 modulate = Color(1, 1, 1, 0.4)
-text = "창구 (임시)"
+text = "booth.placeholder"
 
 [node name="WorkerPortrait" type="TextureRect" parent="BoothArea"]
 unique_name_in_owner = true
@@ -89,7 +89,7 @@ offset_left = 74.0
 offset_top = 278.0
 offset_right = 106.0
 offset_bottom = 310.0
-tooltip_text = "다음 분"
+tooltip_text = "booth.call_next"
 texture_normal = ExtResource("5_bell")
 
 [node name="BellLabel" type="Label" parent="BoothArea"]
@@ -99,7 +99,7 @@ offset_left = 30.0
 offset_top = 312.0
 offset_right = 150.0
 offset_bottom = 328.0
-text = "다음 분"
+text = "booth.call_next"
 horizontal_alignment = 1
 
 [node name="HandOver" type="Control" parent="BoothArea"]
@@ -170,7 +170,7 @@ offset_top = 21.0
 offset_right = 54.0
 offset_bottom = 35.0
 theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
-text = "312년"
+text = ""
 horizontal_alignment = 1
 
 [node name="CalendarMonth" type="Label" parent="DeskArea/DateCalendar"]
@@ -181,7 +181,7 @@ offset_top = 37.0
 offset_right = 54.0
 offset_bottom = 51.0
 theme_override_colors/font_color = Color(0.3, 0.26, 0.22, 1)
-text = "4월"
+text = ""
 horizontal_alignment = 1
 
 [node name="CalendarDay" type="Label" parent="DeskArea/DateCalendar"]
@@ -194,7 +194,7 @@ offset_bottom = 78.0
 theme_override_colors/font_color = Color(0.72, 0.3, 0.3, 1)
 theme_override_fonts/font = ExtResource("2_bold")
 theme_override_font_sizes/font_size = 24
-text = "10"
+text = ""
 horizontal_alignment = 1
 
 [node name="CounterIcons" type="HBoxContainer" parent="DeskArea"]
@@ -241,4 +241,4 @@ offset_top = 4.0
 offset_right = 634.0
 offset_bottom = 20.0
 modulate = Color(1, 1, 1, 0.4)
-text = "NPC 피드백 줄 (임시)"
+text = "feedback.placeholder"
