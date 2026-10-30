@@ -37,3 +37,13 @@ func expect_screen(screen: String, max_frames: int = 30) -> void:
 			return
 		await tree.process_frame
 	failures.append("expected the %s screen, got '%s'" % [screen, App.current_screen()])
+
+
+## The first seed from `from` whose first worker handed every document in (nobody forgot one),
+## for tests that stamp or stick on that worker's application straight away.
+func complete_seed(from: int = 1) -> int:
+	for seed_value in range(from, from + 500):
+		var w: Dictionary = Sim.new_game(seed_value).queue[0]
+		if w["held"].is_empty() and w["documents"].size() == GameData.documents().size():
+			return seed_value
+	return from

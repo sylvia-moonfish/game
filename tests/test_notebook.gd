@@ -91,6 +91,7 @@ func test_the_notebook_stays_through_workers_and_days() -> void:
 	act(s, "open_notebook")
 	while s.phase == "intake":
 		act(s, "call_next")
+		fetch_application(s)
 		act(s, "stamp", {"verdict": "deny"})
 		act(s, "hand_over")
 	act(s, "next_day")

@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 
 func _called() -> GameState:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	act(s, "call_next")
 	return s
 

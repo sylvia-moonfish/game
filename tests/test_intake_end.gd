@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool) -> Dictionary:
 	var reasons := [] if eligible else ["name_mismatch"]
-	return {"id": id, "documents": {}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
 ## Day 1 with `slots`, `counter` and a queue of workers (true = qualified).

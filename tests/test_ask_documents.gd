@@ -110,10 +110,39 @@ func test_forgetful_workers_are_made_with_both_answers() -> void:
 			check_eq(w["answer_all"], {}, "seed %d: no second answer" % seed_value)
 			continue
 		forgetful += 1
-		check(GameData.STAMPED_DOCUMENT not in w["held"], "seed %d: never the application" % seed_value)
 		var all: Dictionary = w["documents"].duplicate(true)
 		all.merge(w["held"])
 		check_eq(w["answer_all"], WorkerGen._answer_data(Inspection.evaluate(all, s.day)), "seed %d: answer with everything" % seed_value)
 		check_eq(w["answer"], WorkerGen._answer_data(Inspection.evaluate(w["documents"], s.day)), "seed %d: answer with what was handed in" % seed_value)
 		check_eq(WorkerGen.qualified(w), w["answer_all"]["eligible"], "seed %d: qualified means with everything" % seed_value)
 	check(forgetful > 30 and forgetful < 150, "about forgot_percent of workers forget something: %d of 300" % forgetful)
+
+
+func test_the_application_can_be_forgotten_too() -> void:
+	var forgot := {}
+	for seed_value in 300:
+		var w := WorkerGen.make_worker(GameState.create(seed_value), false)
+		for doc_id in w["held"]:
+			forgot[doc_id] = true
+	check(forgot.has(GameData.STAMPED_DOCUMENT), "some worker forgets the application: %s" % [forgot.keys()])
+
+
+## Without the application there is nothing to stamp or stick a reason on until it is asked for.
+func test_no_stamp_or_sticker_without_the_application() -> void:
+	var s := Sim.new_game(1)
+	var w: Dictionary = s.queue[0]
+	var all: Dictionary = w["documents"].duplicate(true)
+	all.merge(w["held"])
+	w["held"] = {GameData.STAMPED_DOCUMENT: all[GameData.STAMPED_DOCUMENT]}
+	all.erase(GameData.STAMPED_DOCUMENT)
+	w["documents"] = all
+	w["answer_all"] = w["answer"].duplicate(true)
+	act(s, "call_next")
+	var before := state_json(s)
+	for step in [["stamp", {"verdict": "deny"}], ["stick_reason", {"reason": "name_mismatch"}]]:
+		var r := act(s, step[0], step[1])
+		check_eq(r["ok"], false, "%s refused" % step[0])
+		check(str(r.get("error", "")).contains("ask for it"), "says why: %s" % r.get("error", ""))
+	check_eq(state_json(s), before, "nothing changed")
+	check_eq(act(s, "ask_documents")["reply"], "provided", "asked for")
+	check_eq(act(s, "stamp", {"verdict": "deny"})["ok"], true, "now it can be stamped")

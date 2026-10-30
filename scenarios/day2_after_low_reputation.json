@@ -11,6 +11,7 @@
 	},
 	"actions": [
 		{"type": "call_next"},
+		{"type": "ask_documents"},
 		{"type": "stamp", "args": {"verdict": "approve"}},
 		{"type": "hand_over"},
 		{"type": "next_day"}

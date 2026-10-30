@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool, patience: int) -> Dictionary:
 	var reasons := [] if eligible else ["name_mismatch"]
-	return {"id": id, "documents": {}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
 ## Day 1 with workers #101 (patience 100 ticks) and #102 (patience 50 ticks).
@@ -104,8 +104,8 @@ func test_generated_patience_is_in_range() -> void:
 
 func test_a_run_with_patience_replays_exactly() -> void:
 	var steps := [
-		["call_next", {}], ["wait", {"ticks": 250}], ["stamp", {"verdict": "deny"}], ["wait", {"ticks": 2000}],
-		["call_next", {}], ["stamp", {"verdict": "approve"}], ["hand_over", {}], ["call_next", {}], ["wait", {"ticks": 37}],
+		["call_next", {}], ["ask_documents", {}], ["wait", {"ticks": 250}], ["stamp", {"verdict": "deny"}], ["wait", {"ticks": 2000}],
+		["call_next", {}], ["ask_documents", {}], ["stamp", {"verdict": "approve"}], ["hand_over", {}], ["call_next", {}], ["wait", {"ticks": 37}],
 	]
 	var a := Sim.new_game(8)
 	var b := Sim.new_game(8)

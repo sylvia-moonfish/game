@@ -294,6 +294,9 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 		return fail(refused)
 	if verdict not in ["approve", "deny"]:
 		return fail("verdict must be approve or deny, got '%s'." % verdict)
+	refused = _check_application(s)
+	if refused != "":
+		return fail(refused)
 	if not stamp_hits_box(x, y):
 		return fail("A stamp at (%d, %d) misses the stamp box %s on the application." % [x, y, STAMP_BOX])
 	s.stamp = verdict
@@ -307,6 +310,9 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 ## one off first. It counts only if the verdict is "deny".
 static func stick_reason(s: GameState, reason: String, x: int, y: int) -> Dictionary:
 	var refused := _check_judging(s)
+	if refused != "":
+		return fail(refused)
+	refused = _check_application(s)
 	if refused != "":
 		return fail(refused)
 	if s.reason != "":
@@ -496,6 +502,14 @@ static func _check_judging(s: GameState) -> String:
 		return "No worker is waiting."
 	if not s.called:
 		return "Call the next worker to the counter first."
+	return ""
+
+
+## Stamps and stickers go on the application, so it must have been handed in (a worker
+## who forgot it hands it over when asked). "" when it is on the desk.
+static func _check_application(s: GameState) -> String:
+	if not s.queue[0]["documents"].has(GameData.STAMPED_DOCUMENT):
+		return "The application hasn't been handed in; ask for it first."
 	return ""
 
 

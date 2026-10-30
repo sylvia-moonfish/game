@@ -58,13 +58,13 @@ static func make_worker(s: GameState, unqualified: bool) -> Dictionary:
 			break
 	if answer["eligible"] == unqualified:
 		push_error("[workers] Could not make a%s worker in %d tries; check data/*.csv." % [("n unqualified" if unqualified else " qualified"), MAX_TRIES])
-	# Someone with every document may still forget to hand one in at first (never the
-	# application). Their answer then starts as missing documents.
+	# Someone with every document may still forget to hand one in at first, the application
+	# too. Their answer then starts as missing documents.
 	var held := {}
 	var answer_all := {}
 	if GameData.documents().all(func(d): return docs.has(d["id"])) and s.roll(1, 100) <= GameData.balance("forgot_percent"):
 		answer_all = _answer_data(answer)
-		var forgot: String = s.pick(docs.keys().filter(func(id): return id != GameData.STAMPED_DOCUMENT))
+		var forgot: String = s.pick(docs.keys())
 		held[forgot] = docs[forgot]
 		docs.erase(forgot)
 		answer = Inspection.evaluate(docs, s.day)
@@ -152,7 +152,7 @@ static func break_rule(s: GameState, docs: Dictionary, rule_id: String) -> void:
 			rule = r
 	match rule.get("check", ""):
 		"all_present":
-			# The application is always handed in (the player stamps it); others go missing.
+			# Every worker has the application (the player stamps it); others go missing.
 			var ids: Array = docs.keys().filter(func(id): return id != GameData.STAMPED_DOCUMENT)
 			var n := 2 if s.roll(1, 100) <= GameData.balance("missing_two_percent") else 1
 			for _i in mini(n, ids.size()):

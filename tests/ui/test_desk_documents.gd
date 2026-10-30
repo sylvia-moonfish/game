@@ -6,7 +6,7 @@ extends "res://tests/ui/_ui_suite.gd"
 ## from the menu picks a random seed, and a worker with one document, or a pile with the top
 ## paper hiding the rest, made these tests fail now and then.)
 func _call() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await frames(2)
 	await click("CallBell")

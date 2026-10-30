@@ -8,6 +8,7 @@ func _play_day(s: GameState, how: String) -> void:
 	while s.phase == "intake":
 		var w: Dictionary = s.queue[0]
 		act(s, "call_next")
+		fetch_application(s)
 		if how == "right" and w["documents"].size() < GameData.documents().size():
 			if act(s, "ask_documents")["reply"] == "sent_away":
 				continue

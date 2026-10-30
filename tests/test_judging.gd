@@ -3,7 +3,7 @@ extends "res://tests/_suite.gd"
 
 
 func _worker(id: int, eligible: bool, reasons: Array = []) -> Dictionary:
-	return {"id": id, "documents": {}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
 ## A day-1 game whose queue is: qualified #101, then unqualified #102 (이름 불일치, 신분증 만료).

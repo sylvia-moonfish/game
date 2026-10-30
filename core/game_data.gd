@@ -93,7 +93,8 @@ const CHECKS := {
 	"not_expired": ["date", ""], ## The date is today or later.
 	"permit_origin": ["origin", ""], ## The origin has permit = yes in origins.csv.
 }
-## The document every worker hands in and the player stamps (구인 신청서). documents.csv
+## The document every worker has (though they may forget to hand it in at first) and the
+## player stamps (구인 신청서). documents.csv
 ## must have it.
 const STAMPED_DOCUMENT := "application"
 ## The locale key for each kind of row's text: the key is this plus the row's id, as in
@@ -145,7 +146,7 @@ static func load_files() -> Dictionary:
 		for e in part[1]["errors"]:
 			errors.append("%s: %s" % [part[0], e])
 	if errors.is_empty() and not documents["documents"].any(func(d): return d["id"] == STAMPED_DOCUMENT):
-		errors.append("documents.csv: there is no '%s'; every worker hands it in and the player stamps it." % STAMPED_DOCUMENT)
+		errors.append("documents.csv: there is no '%s'; every worker has it and the player stamps it." % STAMPED_DOCUMENT)
 	if errors.is_empty():
 		var texts := {
 			"documents.csv": [["document", documents["documents"].map(func(d): return d["id"])],

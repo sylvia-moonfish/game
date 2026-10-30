@@ -20,7 +20,7 @@ func test_menu_changes_language() -> void:
 
 
 func test_intake_screen_changes_language() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await click("CallBell")
 	node("Gameplay").finish_animations()

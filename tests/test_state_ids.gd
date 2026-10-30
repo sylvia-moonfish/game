@@ -19,6 +19,7 @@ func _played(seed_value: int) -> GameState:
 	var n := 0
 	while s.phase == "intake":
 		act(s, "call_next")
+		fetch_application(s)
 		match n % 4:
 			0:
 				act(s, "stamp", {"verdict": "approve"})

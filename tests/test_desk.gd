@@ -17,7 +17,7 @@ func _ids(s: GameState) -> Array:
 
 
 func test_calling_puts_the_documents_on_the_desk() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	check_eq(_papers(s), [], "no documents before anyone is called")
 	act(s, "call_next")
 	var handed := _docs(s.queue[0])
@@ -32,7 +32,7 @@ func test_calling_puts_the_documents_on_the_desk() -> void:
 
 
 func test_missing_documents_stay_missing() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	s.queue[0]["documents"].erase("permit")
 	act(s, "call_next")
 	check("permit" not in _ids(s), "no permit on the desk")
@@ -53,7 +53,7 @@ func test_piles_vary() -> void:
 
 
 func test_moving_puts_it_on_top() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	act(s, "call_next")
 	var bottom: String = _papers(s)[0]["doc"]
 	var r := act(s, "move_document", {"doc": bottom, "x": 60, "y": 50})
@@ -63,7 +63,7 @@ func test_moving_puts_it_on_top() -> void:
 
 
 func test_bad_moves_are_refused() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	check_eq(act(s, "move_document", {"doc": "permit", "x": 10, "y": 10})["ok"], false, "nobody at the counter")
 	act(s, "call_next")
 	var doc: String = _papers(s)[0]["doc"]
@@ -75,7 +75,7 @@ func test_bad_moves_are_refused() -> void:
 
 
 func test_documents_may_hang_off_the_edge() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	act(s, "call_next")
 	var doc: String = _papers(s)[0]["doc"]
 	check_eq(act(s, "move_document", {"doc": doc, "x": -40, "y": Sim.DESK_SIZE.y + 30})["ok"], true, "centre off the desk")
@@ -83,7 +83,7 @@ func test_documents_may_hang_off_the_edge() -> void:
 
 
 func test_desk_clears_when_the_worker_is_done() -> void:
-	var s := Sim.new_game(1)
+	var s := Sim.new_game(complete_seed())
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": "deny"})
 	act(s, "hand_over")

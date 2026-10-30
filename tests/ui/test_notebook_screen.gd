@@ -173,9 +173,9 @@ func test_notebook_under_a_document_in_the_tray() -> void:
 	await click("CallBell")
 	node("Gameplay").finish_animations()
 	var tray := DeskNotebook.TRAY
-	# The application: every worker hands it in (New Game's seed is random).
-	var doc := node("ApplicationDoc") as Control
-	Game.do_action("move_document", {"doc": "application", "x": int(tray.get_center().x + 8 + doc.size.x / 2), "y": int(tray.get_center().y)})
+	# Whichever document the worker handed in (New Game's seed is random).
+	var doc := node("DeskDocs").get_children().filter(func(c): return c.name != "Notebook")[0] as Control
+	Game.do_action("move_document", {"doc": doc.doc_id, "x": int(tray.get_center().x + 8 + doc.size.x / 2), "y": int(tray.get_center().y)})
 	await frames(1)
 	var n := _notebook()
 	var desk := n.get_parent()

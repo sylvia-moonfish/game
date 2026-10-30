@@ -8,7 +8,7 @@ const APP_AT := Vector2(150, 140)
 
 
 func _game_with_worker() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await frames(2)
 	await click("CallBell")
@@ -38,7 +38,7 @@ func _from_sheet(reason: String, to: Array) -> void:
 
 
 func test_the_sheet_is_always_there() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await frames(2)
 	var sheet := node("StickerSheet") as Control

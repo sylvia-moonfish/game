@@ -1,10 +1,10 @@
 extends "res://tests/_suite.gd"
 ## Stamping the application (plan step B5): every mark stays on the paper, the last stamp is
-## the verdict, and every worker hands an application in.
+## the verdict, and every worker has an application (perhaps forgotten at first).
 
 
 func _called(seed_value: int = 1) -> GameState:
-	var s := Sim.new_game(seed_value)
+	var s := Sim.new_game(complete_seed(seed_value))
 	act(s, "call_next")
 	return s
 
@@ -82,7 +82,7 @@ func test_every_worker_hands_in_an_application() -> void:
 	for seed_value in 200:
 		var s := GameState.create(seed_value)
 		var w := WorkerGen.make_worker(s, true)
-		check(w["documents"].has(GameData.STAMPED_DOCUMENT), "seed %d: %s" % [seed_value, w["documents"].keys()])
+		check(w["documents"].has(GameData.STAMPED_DOCUMENT) or w["held"].has(GameData.STAMPED_DOCUMENT), "seed %d: %s" % [seed_value, w["documents"].keys()])
 		if w["documents"].size() < GameData.documents().size():
 			missing += 1
 	check(missing > 0, "documents still go missing (other than the application)")

@@ -10,7 +10,7 @@ var BOX := APP_AT + Vector2(Sim.STAMP_BOX.get_center())
 
 
 func _game_with_worker() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await frames(2)
 	await click("CallBell")
@@ -33,7 +33,7 @@ func _held() -> bool:
 
 
 func test_stamps_wait_for_a_worker() -> void:
-	await App.start_new_game(1)
+	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
 	await frames(2)
 	check((node("StampDeny") as Button).disabled, "nobody at the counter")
