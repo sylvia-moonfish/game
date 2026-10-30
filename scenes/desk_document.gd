@@ -7,8 +7,6 @@ extends Panel
 signal dropped(doc: String, center: Vector2i)
 ## Pressed and released without moving (less than CLICK_SLOP pixels).
 signal clicked(doc: String)
-## The player took hold of the reason sticker stuck on this document.
-signal sticker_grabbed(reason: String)
 
 const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)
@@ -21,12 +19,14 @@ const CLICK_SLOP := 3.0
 const STAMP_INK := {"approve": Color(0.18, 0.5, 0.25), "deny": Color(0.72, 0.18, 0.16)}
 const STAMP_SIZE := Vector2(Sim.STAMP_MARK)
 const STAMP_BOX_FILL := Color(0.9, 0.86, 0.76)
+## Red ink for evidence found (증거 짚기).
+const FINDING_INK := Color(0.75, 0.15, 0.12)
 
 var doc_id := ""
 ## The stamp marks drawn on this document (Game.state.stamps), to redraw only on a change.
 var _shown_stamps: Array = []
-## The reason sticker drawn on it ([reason, {"x", "y"}]), likewise.
-var _shown_sticker: Array = ["", {}]
+## The findings written on it (Game.state.findings), likewise.
+var _shown_findings: Array = []
 var _dragging := false
 ## Held and drawn above everything else (see _lifts_on_press).
 var _lifted := false
@@ -96,23 +96,28 @@ func show_stamps(stamps: Array) -> void:
 		add_child(mark)
 
 
-## Draws the reason sticker (Game.state.reason, at Game.state.sticker) on this document, or
-## none when `reason` is "". It is cut off at the paper's edge.
-func show_sticker(reason: String, at: Dictionary) -> void:
-	if [reason, at] == _shown_sticker:
+## Writes the evidence found (Game.state.findings, rule ids) in red above the stamp box:
+## the reasons, in the order found. Empty: nothing written.
+func show_findings(findings: Array) -> void:
+	if findings == _shown_findings and has_node("Findings"):
 		return
-	_shown_sticker = [reason, at.duplicate()]
-	clip_contents = true
-	var old := get_node_or_null("ReasonSticker")
-	if old:
-		remove_child(old)
-		old.queue_free()
-	if reason == "":
-		return
-	var sticker: Panel = load("res://scenes/reason_sticker.gd").make(reason, _half() + Vector2(at["x"], at["y"]))
-	sticker.name = "ReasonSticker"
-	sticker.grabbed.connect(func(r: String): sticker_grabbed.emit(r))
-	add_child(sticker)
+	_shown_findings = findings.duplicate()
+	var memo := get_node_or_null("Findings") as Label
+	if memo == null:
+		memo = Label.new()
+		memo.name = "Findings"
+		memo.add_theme_color_override("font_color", FINDING_INK)
+		memo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		memo.clip_text = true
+		memo.position = Vector2(PADDING, Sim.APPLICATION_SIZE.y / 2 + Sim.STAMP_BOX.position.y - 18)
+		memo.size = Vector2(Sim.APPLICATION_SIZE.x - PADDING * 2, 16)
+		add_child(memo)
+	var reasons := PackedStringArray()
+	for id in findings:
+		for r in GameData.rules():
+			if r["id"] == id and GameData.reason_name(r["reason"]) not in reasons:
+				reasons.append(GameData.reason_name(r["reason"]))
+	memo.text = "" if reasons.is_empty() else Locale.text("doc.findings", {"reasons": ", ".join(reasons)})
 
 
 ## The box fits its text; text is measured only once the document is in the tree.

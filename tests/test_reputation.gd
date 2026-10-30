@@ -5,7 +5,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool, patience: int = 600) -> Dictionary:
 	var reasons := [] if eligible else ["name_mismatch"]
-	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": all_documents(), "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": broken_for(reasons), "reasons": reasons}}
 
 
 ## Day 1 with reputation `reputation` and a queue of workers (true = qualified).
@@ -22,7 +22,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "stick_reason", {"reason": reason})
+		point_out_reason(s, reason)
 	return act(s, "hand_over")
 
 

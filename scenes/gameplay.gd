@@ -23,8 +23,6 @@ const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
-const DeskStickers := preload("res://scenes/desk_stickers.gd")
-const ReasonSticker := preload("res://scenes/reason_sticker.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -34,6 +32,8 @@ const LAND_STAGGER := 0.06
 ## Size of the documents while the worker holds them, and where they start landing.
 const HELD_SCALE := 0.3
 const LANDING_SCALE := 0.45
+## How long a pointed-out pair (or "일치함") stays on screen, in seconds.
+const FLASH_TIME := 1.2
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
 
@@ -62,11 +62,13 @@ var _held_stamp := ""
 var _held_face: Panel
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
-var _sheet: DeskStickers
-## The reason sticker the player is dragging: {} or {"reason", "from_paper"} (taken off the
-## application rather than the sheet). Only on screen; sticking, moving and peeling are actions.
-var _carried_sticker := {}
-var _sticker_ghost: Panel
+## The quill (점검 깃펜) is in hand: the player points at two spots to show a rule broken.
+## Only on screen; a pair pointed at is the point_out action.
+var _quill_held := false
+var _quill_face: Panel
+## The first spot pointed at ("" for none), and its red frame.
+var _quill_first := ""
+var _quill_mark: Panel
 
 
 func _ready() -> void:
@@ -81,9 +83,7 @@ func _ready() -> void:
 	_stamps = DeskStamps.new()
 	_desk_docs.get_parent().add_child(_stamps)
 	_stamps.stamp_picked.connect(_pick_stamp)
-	_sheet = DeskStickers.new()
-	_desk_docs.get_parent().add_child(_sheet)
-	_sheet.grabbed.connect(_grab_sticker.bind(false))
+	_stamps.quill_picked.connect(_pick_quill)
 	_notebook = DeskNotebook.new()
 	_notebook.setup_notebook()
 	_desk_docs.add_child(_notebook)
@@ -133,15 +133,13 @@ func _refresh() -> void:
 		_feedback.text = Locale.text("feedback.placeholder")
 	_refresh_desk(s)
 	_stamps.refresh(s)
-	_sheet.refresh(s)
 	var application := _desk_node(GameData.STAMPED_DOCUMENT)
 	if application:
 		application.show_stamps(s.stamps)
-		application.show_sticker(s.reason, s.sticker)
-	if not _carried_sticker.is_empty() and not (s.phase == "intake" and s.called):
-		_end_sticker_drag()
-	if _held_stamp != "" and not (s.phase == "intake" and s.called):
+		application.show_findings(s.findings)
+	if not (s.phase == "intake" and s.called):
 		_put_down_stamp()
+		_put_down_quill()
 
 
 ## The language changed: scene labels translate themselves, but text built here, on the
@@ -236,7 +234,6 @@ func _build_documents(s: GameState) -> void:
 		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
 		_desk_docs.add_child(node)
 		node.dropped.connect(_on_document_dropped)
-		node.sticker_grabbed.connect(_grab_sticker.bind(true))
 	_place_all(s)
 
 
@@ -319,6 +316,7 @@ func _pick_stamp(verdict: String) -> void:
 		_put_down_stamp()
 		return
 	_put_down_stamp()
+	_put_down_quill()
 	_held_stamp = verdict
 	_held_face = DeskDocument.stamp_face(verdict)
 	_held_face.name = "HeldStamp"
@@ -341,8 +339,8 @@ func _put_down_stamp() -> void:
 ## lies over it) stamps it there; a click anywhere else, or a right click, puts the stamp
 ## back. Either way the stamp goes back to the tray. The tray's own buttons still work.
 func _input(event: InputEvent) -> void:
-	if not _carried_sticker.is_empty():
-		_drag_sticker(event)
+	if _quill_held:
+		_quill_input(event)
 		return
 	if _held_stamp == "":
 		return
@@ -364,65 +362,201 @@ func _input(event: InputEvent) -> void:
 	_put_down_stamp()
 
 
-## Takes hold of a reason sticker, from the sheet or off the application, to drag it.
-func _grab_sticker(reason: String, from_paper: bool) -> void:
+## Picks up the quill from the tray (picking it up again puts it back).
+func _pick_quill() -> void:
+	if _quill_held:
+		_put_down_quill()
+		return
 	_put_down_stamp()
-	_end_sticker_drag()
-	_carried_sticker = {"reason": reason, "from_paper": from_paper}
-	_sticker_ghost = ReasonSticker.make(reason, get_global_mouse_position())
-	_sticker_ghost.name = "CarriedSticker"
-	_sticker_ghost.top_level = true
-	_sticker_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_sticker_ghost)
-	_show_paper_sticker(not from_paper)
+	_quill_held = true
+	_quill_face = _tool_face("tool.quill")
+	_quill_face.name = "HeldQuill"
+	add_child(_quill_face)
+	_quill_face.position = _quill_face_at(get_global_mouse_position())
+	_stamps.set_held("quill")
 
 
-## The dragged sticker follows the cursor. Let go with its centre on the application (where
-## nothing lies over it), it sticks there, or moves there if it came off the application;
-## let go anywhere else, a sticker from the application is peeled off and one from the sheet
-## goes back. A new sticker won't stick while another is on (the rules refuse it).
-func _drag_sticker(event: InputEvent) -> void:
+func _put_down_quill() -> void:
+	if not _quill_held:
+		return
+	_quill_held = false
+	_clear_first_spot()
+	if _quill_face:
+		remove_child(_quill_face)
+		_quill_face.queue_free()
+		_quill_face = null
+	_stamps.set_held("")
+
+
+## While the quill is held it follows the cursor. A click on a spot (a line on a paper, the
+## calendar, the notebook open at the permit origins) picks it; a click on a second spot
+## points out the pair (point_out): a red line if it shows a rule broken, "일치함" if not.
+## The same spot again lets it go. A click elsewhere, or a right click, puts the quill
+## back. The tray's own buttons still work.
+func _quill_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion:
-		_sticker_ghost.center = motion.position
-		_sticker_ghost.position = (motion.position - _sticker_ghost.size / 2).round()
+		_quill_face.position = _quill_face_at(motion.position)
 		return
 	var button := event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT or button.pressed:
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_LEFT and _stamps.is_button_at(button.position):
 		return
 	get_viewport().set_input_as_handled()
-	var carried := _carried_sticker
-	_end_sticker_drag()
-	var application := _desk_node(GameData.STAMPED_DOCUMENT)
-	var on_paper := false
-	var at := Vector2i.ZERO
-	if application and _top_at(button.position) == application:
-		at = Vector2i((button.position - application.get_global_rect().get_center()).round())
-		on_paper = Sim.on_application(at.x, at.y)
-	if carried["from_paper"]:
-		if on_paper:
-			Game.do_action("move_reason", {"x": at.x, "y": at.y})
-		else:
-			Game.do_action("peel_reason")
-	elif on_paper:
-		Game.do_action("stick_reason", {"reason": carried["reason"], "x": at.x, "y": at.y})
+	if button.button_index != MOUSE_BUTTON_LEFT:
+		_put_down_quill()
+		return
+	var spot := _spot_at(button.position)
+	if spot == "":
+		_put_down_quill()
+		return
+	if _quill_first == "":
+		_quill_first = spot
+		_quill_mark = _red_frame(_spot_rect(spot))
+		_quill_mark.name = "QuillMark"
+		add_child(_quill_mark)
+		return
+	var first := _quill_first
+	_clear_first_spot()
+	if spot == first:
+		return
+	var r := Game.do_action("point_out", {"a": first, "b": spot})
+	if r["ok"] and r.get("found", false):
+		_flash_evidence(first, spot)
+	elif r["ok"]:
+		_flash_match(button.position)
 
 
-func _end_sticker_drag() -> void:
-	if _sticker_ghost:
-		remove_child(_sticker_ghost)
-		_sticker_ghost.queue_free()
-		_sticker_ghost = null
-	_carried_sticker = {}
-	_show_paper_sticker(true)
+func _clear_first_spot() -> void:
+	_quill_first = ""
+	if _quill_mark:
+		remove_child(_quill_mark)
+		_quill_mark.queue_free()
+		_quill_mark = null
 
 
-## Shows or hides the sticker stuck on the application (hidden while it is being dragged).
-func _show_paper_sticker(shown: bool) -> void:
-	var application := _desk_node(GameData.STAMPED_DOCUMENT)
-	var sticker := application.get_node_or_null("ReasonSticker") as Control if application else null
-	if sticker:
-		sticker.visible = shown
+## The quill's face sits just above and right of the cursor, so the cursor's tip points.
+func _quill_face_at(point: Vector2) -> Vector2:
+	return (point + Vector2(3, -_quill_face.size.y - 3)).round()
+
+
+## The spot under `point` (global): "document.field", GameData.CALENDAR_SPOT,
+## GameData.NOTEBOOK_SPOT, or "" for none. Only what lies on top counts.
+func _spot_at(point: Vector2) -> String:
+	var top := _top_at(point)
+	if top == _notebook:
+		var pages := GameData.notebook_pages()
+		if _notebook.form == "open" and _notebook.page < pages.size() and pages[_notebook.page]["shows"] == "permit_origins":
+			return GameData.NOTEBOOK_SPOT
+		return ""
+	if top is DeskDocument:
+		var doc := top as DeskDocument
+		for d in GameData.documents():
+			if d["id"] != doc.doc_id:
+				continue
+			for f in d["fields"]:
+				if _field_rect(doc, f["id"]).has_point(point):
+					return "%s.%s" % [doc.doc_id, f["id"]]
+		return ""
+	if top == null and _calendar().get_global_rect().has_point(point):
+		return GameData.CALENDAR_SPOT
+	return ""
+
+
+## Where `spot` is on screen (global).
+func _spot_rect(spot: String) -> Rect2:
+	if spot == GameData.CALENDAR_SPOT:
+		return _calendar().get_global_rect()
+	if spot == GameData.NOTEBOOK_SPOT:
+		return _notebook.get_global_rect()
+	var doc := _desk_node(spot.get_slice(".", 0))
+	return _field_rect(doc, spot.get_slice(".", 1)) if doc else Rect2()
+
+
+## A field's lines on a document (a date has two: its name and "...까지 유효").
+func _field_rect(doc: DeskDocument, field: String) -> Rect2:
+	var rect := Rect2()
+	for line_name in [field.to_pascal_case(), field.to_pascal_case() + "Date"]:
+		var line := doc.find_child(line_name, true, false) as Control
+		if line:
+			rect = line.get_global_rect() if rect.size == Vector2.ZERO else rect.merge(line.get_global_rect())
+	return rect
+
+
+func _calendar() -> Control:
+	return _year.get_parent() as Control
+
+
+## A small labelled box for a tool in hand (placeholder until there is art).
+func _tool_face(key: String) -> Panel:
+	var face := Panel.new()
+	face.top_level = true
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var word := Label.new()
+	word.text = key
+	word.position = Vector2(4, 1)
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.add_child(word)
+	face.size = Vector2(44, 18)
+	return face
+
+
+## A red frame around `rect` (global), drawn over everything.
+func _red_frame(rect: Rect2) -> Panel:
+	var frame := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.set_border_width_all(1)
+	style.border_color = DeskDocument.FINDING_INK
+	frame.add_theme_stylebox_override("panel", style)
+	frame.top_level = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.position = rect.position.round() - Vector2.ONE
+	frame.size = rect.size.round() + Vector2.ONE * 2
+	return frame
+
+
+## Evidence found: both spots framed and joined by a red line for a moment. (The finding
+## itself is in the state and written on the application.)
+func _flash_evidence(a: String, b: String) -> void:
+	var flash := Control.new()
+	flash.name = "EvidenceFlash"
+	flash.top_level = true
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	var ra := _spot_rect(a)
+	var rb := _spot_rect(b)
+	flash.add_child(_red_frame(ra))
+	flash.add_child(_red_frame(rb))
+	var line := Line2D.new()
+	line.width = 1
+	line.default_color = DeskDocument.FINDING_INK
+	line.points = PackedVector2Array([ra.get_center().round(), rb.get_center().round()])
+	flash.add_child(line)
+	_fade_out(flash, FLASH_TIME)
+
+
+## No discrepancy: "일치함" by the cursor for a moment.
+func _flash_match(point: Vector2) -> void:
+	var note := Label.new()
+	note.name = "MatchFlash"
+	note.text = "evidence.match"
+	note.top_level = true
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_theme_color_override("font_color", Color.WHITE)
+	note.add_theme_color_override("font_outline_color", Color.BLACK)
+	note.add_theme_constant_override("outline_size", 2)
+	note.position = (point + Vector2(6, -18)).round()
+	add_child(note)
+	_fade_out(note, FLASH_TIME)
+
+
+func _fade_out(node: CanvasItem, seconds: float) -> void:
+	var fade := create_tween()
+	fade.tween_interval(seconds * 0.6)
+	fade.tween_property(node, "modulate:a", 0.0, seconds * 0.4)
+	fade.tween_callback(node.queue_free)
 
 
 ## The topmost thing on the desk under `point` (global), or null.

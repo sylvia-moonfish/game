@@ -31,12 +31,9 @@ const NOTEBOOK_SIZE := Vector2i(216, 272)
 ## bottom for the stamp. The box, and where a stamp lands, are in pixels from the
 ## application's centre. A stamp counts when its mark (STAMP_MARK) overlaps the box at all,
 ## even mostly outside it; a mark that misses the box entirely is not made.
-const APPLICATION_SIZE := Vector2i(156, 92)
-const STAMP_BOX := Rect2i(-32, 14, 64, 28)
+const APPLICATION_SIZE := Vector2i(156, 108)
+const STAMP_BOX := Rect2i(-32, 22, 64, 28)
 const STAMP_MARK := Vector2i(48, 20)
-## Where a reason sticker goes when no place is given (tests, scenarios), from the
-## application's centre.
-const STICKER_SPOT := Vector2i(0, -14)
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -225,7 +222,7 @@ static func _clear_documents(s: GameState) -> void:
 ## whatever was stamped. The counter is untouched and nobody is hired.
 static func worker_leaves(s: GameState) -> void:
 	var w: Dictionary = s.queue.pop_front()
-	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason, "outcome": "left"})
+	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": "", "outcome": "left"})
 	s.add_event("Worker #%d ran out of patience and left." % w["id"])
 	change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
@@ -250,7 +247,7 @@ static func patience_stage(s: GameState) -> String:
 ##   "provided"   they forgot it and hand it over now (it lands on the desk); from now on
 ##                they are judged on every document (the worker's "answer_all").
 ##   "sent_away"  they don't have it and are sent away at once: a correct denial for missing
-##                documents, with no stamp or sticker needed and no reputation lost.
+##                documents, with no stamp or evidence needed and no reputation lost.
 static func ask_documents(s: GameState) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
@@ -286,8 +283,7 @@ static func ask_documents(s: GameState) -> Dictionary:
 ## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
 ## from the application's centre; the mark must overlap the stamp box (STAMP_BOX). Until it
 ## is handed over the player may stamp again: every mark stays on the paper, and the last
-## stamp is the verdict. A reason sticker stays whatever is stamped; it only counts for a
-## denial.
+## stamp is the verdict. A denial is right only with evidence found (point_out).
 static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
@@ -304,57 +300,57 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 	return ok()
 
 
-## Sticks a denial reason sticker (반려 사유) on the front worker's application, its centre
-## (x, y) pixels from the application's centre, which must be on the paper. Any time before
-## handing over, stamped or not. Only one sticker fits: to change the reason, peel the old
-## one off first. It counts only if the verdict is "deny".
-static func stick_reason(s: GameState, reason: String, x: int, y: int) -> Dictionary:
+## Points the quill (점검 깃펜) at spots `a` and `b` (증거 짚기): a rule's two spots
+## (GameData.evidence()) that the worker at the counter really broke. Found, the rule goes
+## into s.findings (once); a denial then needs no more. Not found ("they match") changes
+## nothing. Every spot must be there to point at: its document on the desk, or the notebook
+## open at the permit origins page. Returns ok({"found", "rule", "reason"}).
+static func point_out(s: GameState, a: String, b: String) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
-	refused = _check_application(s)
-	if refused != "":
-		return fail(refused)
-	if s.reason != "":
-		return fail("A '%s' sticker is already on the application; peel it off first." % s.reason)
-	if reason not in GameData.pickable_reasons():
-		return fail("'%s' is not a reason sticker. Stickers: %s. (Missing documents are settled by asking.)" % [reason, ", ".join(GameData.pickable_reasons())])
-	if not on_application(x, y):
-		return fail("(%d, %d) is off the application." % [x, y])
-	s.reason = reason
-	s.sticker = {"x": x, "y": y}
-	return ok()
+	if a == b:
+		return fail("Point at two different spots.")
+	for spot in [a, b]:
+		refused = _spot_unavailable(s, spot)
+		if refused != "":
+			return fail(refused)
+	var w: Dictionary = s.queue[0]
+	for r in GameData.rules():
+		var spots := GameData.evidence(r)
+		if spots.size() == 2 and ((spots[0] == a and spots[1] == b) or (spots[0] == b and spots[1] == a)) and r["id"] in w["answer"]["broken"]:
+			if r["id"] not in s.findings:
+				s.findings.append(r["id"])
+				s.add_event("Worker #%d: found %s." % [w["id"], r["id"]])
+			return ok({"found": true, "rule": r["id"], "reason": r["reason"]})
+	return ok({"found": false})
 
 
-## Moves the reason sticker to (x, y) on the application.
-static func move_reason(s: GameState, x: int, y: int) -> Dictionary:
-	var refused := _check_judging(s)
-	if refused != "":
-		return fail(refused)
-	if s.reason == "":
-		return fail("There is no reason sticker on the application.")
-	if not on_application(x, y):
-		return fail("(%d, %d) is off the application; peel the sticker off instead." % [x, y])
-	s.sticker = {"x": x, "y": y}
-	return ok()
+## Why `spot` can't be pointed at now, or "".
+static func _spot_unavailable(s: GameState, spot: String) -> String:
+	if spot == GameData.CALENDAR_SPOT:
+		return ""
+	if spot == GameData.NOTEBOOK_SPOT:
+		var page: int = s.notebook["page"]
+		var pages := GameData.notebook_pages()
+		if s.notebook["place"] != "desk" or not s.notebook["open"] or page >= pages.size() or pages[page]["shows"] != "permit_origins":
+			return "Open the notebook at the permit origins page to point at it."
+		return ""
+	var doc_id := spot.get_slice(".", 0)
+	var field := spot.get_slice(".", 1)
+	if not GameData.documents().any(func(d): return d["id"] == doc_id and d["fields"].any(func(f): return f["id"] == field)):
+		return "'%s' is not a spot: a document.field, %s or %s." % [spot, GameData.CALENDAR_SPOT, GameData.NOTEBOOK_SPOT]
+	if not s.queue[0]["documents"].has(doc_id):
+		return "The %s isn't on the desk." % doc_id
+	return ""
 
 
-## Peels the reason sticker off the application: no reason (사유 없음) again.
-static func peel_reason(s: GameState) -> Dictionary:
-	var refused := _check_judging(s)
-	if refused != "":
-		return fail(refused)
-	if s.reason == "":
-		return fail("There is no reason sticker on the application.")
-	s.reason = ""
-	s.sticker = {}
-	return ok()
-
-
-## Whether (x, y), from the application's centre, is on the paper (Sim.APPLICATION_SIZE).
-static func on_application(x: int, y: int) -> bool:
-	var half := APPLICATION_SIZE / 2
-	return absi(x) <= half.x and absi(y) <= half.y
+## The reason a denial of the front worker gives: the first finding's reason, or "" (사유 없음).
+static func finding_reason(s: GameState) -> String:
+	for r in GameData.rules():
+		if not s.findings.is_empty() and r["id"] == s.findings[0]:
+			return r["reason"]
+	return ""
 
 
 ## Hands the stamped application to the NPC: the judgement is final and graded (판정 결과).
@@ -367,13 +363,14 @@ static func hand_over(s: GameState) -> Dictionary:
 	if s.stamp == "":
 		return fail("Stamp the application before handing it over.")
 	var w: Dictionary = s.queue.pop_front()
-	var outcome := grade(w, s.stamp, s.reason)
+	var reason := finding_reason(s) if s.stamp == "deny" else ""
+	var outcome := grade(w, s.stamp, reason)
 	if s.stamp == "approve":
 		s.counter -= 1
 	if outcome == "correct_approval":
 		s.hired.append(w)
-	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": s.reason if s.stamp == "deny" else "", "outcome": outcome})
-	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if s.reason == "" else " (%s)" % s.reason, outcome])
+	s.verdicts.append({"worker": w, "stamp": s.stamp, "reason": reason, "outcome": outcome})
+	s.add_event("Worker #%d: %s%s -> %s." % [w["id"], s.stamp, "" if reason == "" else " (%s)" % reason, outcome])
 	if outcome == "wrong_denial":
 		change_reputation(s, -GameData.balance("reputation_wrong_denial"))
 	_next_worker(s)
@@ -487,7 +484,8 @@ static func worker_name(w: Dictionary) -> String:
 
 ## The 판정 결과 for a worker given a stamp and a reason ("" is 사유 없음):
 ## "correct_approval", "wrong_approval", "correct_denial" or "wrong_denial".
-## A denial is correct only when its reason is one of the worker's real problems.
+## A denial is correct only when its reason is one of the worker's real problems (with the
+## quill, the reason comes from evidence found, so it always is; none is 사유 없음).
 static func grade(w: Dictionary, stamp_value: String, reason: String) -> String:
 	var answer: Dictionary = w["answer"]
 	if stamp_value == "approve":
@@ -505,7 +503,7 @@ static func _check_judging(s: GameState) -> String:
 	return ""
 
 
-## Stamps and stickers go on the application, so it must have been handed in (a worker
+## Stamps go on the application, so it must have been handed in (a worker
 ## who forgot it hands it over when asked). "" when it is on the desk.
 static func _check_application(s: GameState) -> String:
 	if not s.queue[0]["documents"].has(GameData.STAMPED_DOCUMENT):
@@ -522,8 +520,7 @@ static func stamp_hits_box(x: int, y: int) -> bool:
 static func _clear_judgement(s: GameState) -> void:
 	s.stamp = ""
 	s.stamps = []
-	s.reason = ""
-	s.sticker = {}
+	s.findings = []
 
 
 ## Clears the counter after a worker is done, then checks whether the intake is over.

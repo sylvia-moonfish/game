@@ -25,12 +25,12 @@ func _played(seed_value: int) -> GameState:
 				act(s, "stamp", {"verdict": "approve"})
 			1:
 				act(s, "stamp", {"verdict": "deny"})
-				act(s, "stick_reason", {"reason": reasons[n % reasons.size()]})
+				point_out_reason(s, reasons[n % reasons.size()])
 			2:
 				act(s, "stamp", {"verdict": "deny"})
 			3:
 				act(s, "stamp", {"verdict": "deny"})
-				act(s, "stick_reason", {"reason": reasons[0]})
+				point_out_reason(s, reasons[0])
 				act(s, "wait", {"ticks": int(s.queue[0]["patience"])})
 				n += 1
 				continue
@@ -52,13 +52,13 @@ func test_no_shown_text_in_the_state() -> void:
 
 func test_a_save_pointing_at_a_deleted_row_is_refused() -> void:
 	var s := Sim.new_game(1)
-	var snap := {"seed": 1, "state": {"queue": s.queue.duplicate(true), "reason": "bad_mood"}}
+	var snap := {"seed": 1, "state": {"queue": s.queue.duplicate(true), "findings": ["bad_rule"]}}
 	snap["state"]["queue"][0]["documents"]["id_card"]["origin"] = "belmore"
 	snap["state"]["queue"][1]["documents"]["application"]["name"]["given"] = "nobody"
 	var r := Snapshot.base_state(snap)
 	check_eq(r["ok"], false, "refused")
 	var error := str(r.get("error", ""))
-	for expected in ["origins.csv 'belmore'", "names.csv 'nobody'", "reasons.csv 'bad_mood'"]:
+	for expected in ["origins.csv 'belmore'", "names.csv 'nobody'", "rules.csv 'bad_rule'"]:
 		check(error.contains(expected), "names %s: %s" % [expected, error])
 
 

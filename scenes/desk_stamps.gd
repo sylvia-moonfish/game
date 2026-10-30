@@ -1,14 +1,17 @@
 extends Control
 ## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps and a
 ## temporary hand-over button below (B6 replaces it with handing the documents back). The
-## denial reasons are stickers on their own sheet (scenes/desk_stickers.gd).
+## quill (점검 깃펜) for pointing out evidence sits under the stamps.
 ##
-## Clicking a stamp picks it up (the desk, scenes/gameplay.gd, carries it on the cursor and
-## stamps the application where the player clicks). Handing over is an action.
+## Clicking a stamp or the quill picks it up (the desk, scenes/gameplay.gd, carries it on the
+## cursor: a stamp stamps the application where the player clicks, the quill points at two
+## spots). Handing over is an action.
 ## Placeholder boxes until there is art.
 
 ## The player picked up a stamp: "approve" or "deny".
 signal stamp_picked(verdict: String)
+## The player picked up the quill (점검 깃펜) to point out evidence.
+signal quill_picked
 
 const DeskDocument := preload("res://scenes/desk_document.gd")
 ## The tray, in desk pixels.
@@ -43,11 +46,19 @@ func _ready() -> void:
 		add_child(b)
 		y += int(DeskDocument.STAMP_SIZE.y) + GAP
 
+	var quill := Button.new()
+	quill.name = "QuillButton"
+	quill.text = "tool.quill"
+	quill.focus_mode = Control.FOCUS_NONE
+	quill.position = Vector2(0, tray.size.y + GAP)
+	quill.pressed.connect(func(): quill_picked.emit())
+	add_child(quill)
+
 	var hand_over := Button.new()
 	hand_over.name = "HandOverButton"
 	hand_over.text = "desk.hand_over"
 	hand_over.focus_mode = Control.FOCUS_NONE
-	hand_over.position = Vector2(0, tray.size.y + GAP)
+	hand_over.position = Vector2(0, tray.size.y + GAP * 2 + 20)
 	hand_over.pressed.connect(func(): Game.do_action("hand_over"))
 	add_child(hand_over)
 
@@ -61,9 +72,13 @@ func refresh(s: GameState) -> void:
 		b.disabled = not judging
 		b.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == verdict else 1.0))
 	(get_node("HandOverButton") as Button).disabled = not judging or s.stamp == ""
+	var quill := get_node("QuillButton") as Button
+	quill.disabled = not judging
+	quill.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == "quill" else 1.0))
 
 
-## Which stamp the desk is holding ("" for none); that stamp looks lifted out of the tray.
+## What the desk is holding: "approve", "deny", "quill" or "" for nothing; it looks lifted
+## out of the tray.
 func set_held(verdict: String) -> void:
 	_held = verdict
 	refresh(Game.state)

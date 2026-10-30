@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool) -> Dictionary:
 	var reasons := [] if eligible else ["name_mismatch"]
-	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": all_documents(), "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": broken_for(reasons), "reasons": reasons}}
 
 
 ## Day 1 with `slots`, `counter` and a queue of workers (true = qualified).
@@ -22,7 +22,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "stick_reason", {"reason": reason})
+		point_out_reason(s, reason)
 	return act(s, "hand_over")
 
 
@@ -73,7 +73,7 @@ func test_nothing_to_judge_after_the_end() -> void:
 	var s := _game(1, 8, [true, true])
 	_judge(s, "approve")
 	var before := state_json(s)
-	for step in [["stamp", {"verdict": "approve"}], ["peel_reason", {}], ["hand_over", {}]]:
+	for step in [["stamp", {"verdict": "approve"}], ["point_out", {"a": "application.name", "b": "id_card.name"}], ["hand_over", {}]]:
 		check_eq(act(s, step[0], step[1])["ok"], false, "%s after the end" % step[0])
 	check_eq(state_json(s), before, "state")
 

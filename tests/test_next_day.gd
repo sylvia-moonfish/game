@@ -15,7 +15,7 @@ func _play_day(s: GameState, how: String) -> void:
 		if how == "deny_all" or not w["answer"]["eligible"]:
 			act(s, "stamp", {"verdict": "deny"})
 			if how == "right":
-				act(s, "stick_reason", {"reason": w["answer"]["reasons"][0]})
+				point_out_reason(s, w["answer"]["reasons"][0])
 		else:
 			act(s, "stamp", {"verdict": "approve"})
 		act(s, "hand_over")
@@ -51,7 +51,7 @@ func test_opens_the_next_morning() -> void:
 	var row := GameData.day_row(2)
 	check_eq([s.slots, s.counter], [row["slots"], row["counter"]], "slots and counter reset")
 	check_eq([s.hired, s.verdicts, s.end_reasons, s.unseen], [[], [], [], 0], "day 1 records cleared")
-	check_eq([s.called, s.stamp, s.reason], [false, "", ""], "counter clear")
+	check_eq([s.called, s.stamp, s.findings], [false, "", []], "counter clear")
 	check_eq(s.reputation_at_start, s.reputation, "reputation at start")
 	check_eq(s.queue.size(), s.visitors, "queue")
 	check_eq(s.queue[0]["id"], next_id, "worker ids carry on")

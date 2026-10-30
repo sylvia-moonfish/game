@@ -48,24 +48,10 @@ func act_stamp(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.stamp(s, str(args.get("verdict", "")), int(args.get("x", middle.x)), int(args.get("y", middle.y)))
 
 
-## {"reason": "name_mismatch", "x": 0, "y": -14}: sticks that reason sticker (an id in
-## data/reasons.csv) on the front worker's application, centred (x, y) from its centre
-## (Sim.STICKER_SPOT if left out). Refused while another sticker is on it.
-func act_stick_reason(s: GameState, args: Dictionary) -> Dictionary:
-	var spot := Sim.STICKER_SPOT
-	return Sim.stick_reason(s, str(args.get("reason", "")), int(args.get("x", spot.x)), int(args.get("y", spot.y)))
-
-
-## {"x": 10, "y": 0}: moves the reason sticker on the application.
-func act_move_reason(s: GameState, args: Dictionary) -> Dictionary:
-	if not (args.has("x") and args.has("y")):
-		return Sim.fail("Say where: x and y, from the application's centre.")
-	return Sim.move_reason(s, int(args["x"]), int(args["y"]))
-
-
-## Peels the reason sticker off the application (사유 없음).
-func act_peel_reason(s: GameState, _args: Dictionary) -> Dictionary:
-	return Sim.peel_reason(s)
+## {"a": "application.name", "b": "id_card.name"}: points the quill at two spots (증거 짚기);
+## see Sim.point_out. Returns {"found": true/false, ...}.
+func act_point_out(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.point_out(s, str(args.get("a", "")), str(args.get("b", "")))
 
 
 ## {"doc": "id_card", "x": 120, "y": 80}: moves a document, or the notebook, on the desk (its

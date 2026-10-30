@@ -82,6 +82,8 @@ func test_every_key_in_code_exists() -> void:
 		for m in literal.search_all("\n".join(PackedStringArray(code))):
 			if m.get_string(1).get_extension() in ["csv", "gd", "png", "tscn", "json"]:
 				continue # a file name, like "notebook.csv"
+			if m.get_string(1) in [GameData.CALENDAR_SPOT, GameData.NOTEBOOK_SPOT]:
+				continue # a spot for the quill, not a text
 			used += 1
 			check(Locale.has(m.get_string(1)), "%s names '%s', which is not in locale/" % [path, m.get_string(1)])
 	check(used > 10, "found the keys in code (%d)" % used)

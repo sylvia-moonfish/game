@@ -39,7 +39,7 @@ func test_a_forgetful_worker_hands_it_over() -> void:
 	check_eq(w["answer"], w["answer_all"], "judged on everything from now on")
 	act(s, "stamp", {"verdict": "approve" if w["answer"]["eligible"] else "deny"})
 	if not w["answer"]["eligible"]:
-		act(s, "stick_reason", {"reason": w["answer"]["reasons"][0]})
+		point_out_reason(s, w["answer"]["reasons"][0])
 	check(act(s, "hand_over")["outcome"].begins_with("correct"), "judged right after asking")
 	check_eq(s.reply, "", "the reply goes with the worker")
 
@@ -71,8 +71,9 @@ func test_denying_without_asking_needs_another_real_reason() -> void:
 	s = _called(false, true)
 	var w: Dictionary = s.queue[0]
 	w["answer"]["reasons"].append("name_mismatch")
+	w["answer"]["broken"].append("same_name")
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "stick_reason", {"reason": "name_mismatch"})
+	point_out_reason(s, "name_mismatch")
 	check_eq(act(s, "hand_over")["outcome"], "correct_denial", "another real problem, picked: right")
 
 
@@ -88,12 +89,10 @@ func test_asking_when_nothing_is_missing_costs_patience() -> void:
 	check_eq(s.patience_left, 1, "never below 1 from asking; the clock decides when they leave")
 
 
-func test_missing_documents_is_not_a_sticker() -> void:
-	check("missing_documents" not in GameData.pickable_reasons(), "not on the sheet")
-	check("name_mismatch" in GameData.pickable_reasons(), "others are")
+func test_missing_documents_has_no_evidence_to_point_at() -> void:
+	for r in GameData.rules():
+		check_eq(GameData.evidence(r).is_empty(), r["check"] == "all_present", "%s: evidence %s" % [r["id"], GameData.evidence(r)])
 	check_eq(GameData.missing_documents_reason(), "missing_documents", "the reason for sending away")
-	var s := _called(false, true)
-	check_eq(act(s, "stick_reason", {"reason": "missing_documents"})["ok"], false, "refused as a sticker")
 
 
 func test_nobody_to_ask() -> void:
@@ -127,8 +126,8 @@ func test_the_application_can_be_forgotten_too() -> void:
 	check(forgot.has(GameData.STAMPED_DOCUMENT), "some worker forgets the application: %s" % [forgot.keys()])
 
 
-## Without the application there is nothing to stamp or stick a reason on until it is asked for.
-func test_no_stamp_or_sticker_without_the_application() -> void:
+## Without the application there is nothing to stamp or point at on it until it is asked for.
+func test_no_stamp_or_evidence_without_the_application() -> void:
 	var s := Sim.new_game(1)
 	var w: Dictionary = s.queue[0]
 	var all: Dictionary = w["documents"].duplicate(true)
@@ -139,10 +138,10 @@ func test_no_stamp_or_sticker_without_the_application() -> void:
 	w["answer_all"] = w["answer"].duplicate(true)
 	act(s, "call_next")
 	var before := state_json(s)
-	for step in [["stamp", {"verdict": "deny"}], ["stick_reason", {"reason": "name_mismatch"}]]:
+	for step in [["stamp", {"verdict": "deny"}, "ask for it"], ["point_out", {"a": "application.name", "b": "id_card.name"}, "isn't on the desk"]]:
 		var r := act(s, step[0], step[1])
 		check_eq(r["ok"], false, "%s refused" % step[0])
-		check(str(r.get("error", "")).contains("ask for it"), "says why: %s" % r.get("error", ""))
+		check(str(r.get("error", "")).contains(step[2]), "says why: %s" % r.get("error", ""))
 	check_eq(state_json(s), before, "nothing changed")
 	check_eq(act(s, "ask_documents")["reply"], "provided", "asked for")
 	check_eq(act(s, "stamp", {"verdict": "deny"})["ok"], true, "now it can be stamped")

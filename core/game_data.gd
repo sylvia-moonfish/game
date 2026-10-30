@@ -93,6 +93,10 @@ const CHECKS := {
 	"not_expired": ["date", ""], ## The date is today or later.
 	"permit_origin": ["origin", ""], ## The origin has permit = yes in origins.csv.
 }
+## Spots for the quill that are not document fields: the tear-off calendar (today) and the
+## notebook's page of origins a permit is issued to.
+const CALENDAR_SPOT := "calendar.today"
+const NOTEBOOK_SPOT := "notebook.permit_origins"
 ## The document every worker has (though they may forget to hand it in at first) and the
 ## player stamps (구인 신청서). documents.csv
 ## must have it.
@@ -385,16 +389,18 @@ static func reasons() -> PackedStringArray:
 	return PackedStringArray(_reasons)
 
 
-## The reasons on the sticker sheet: every reason some rule other than a missing-documents
-## rule (check all_present) points at. Missing documents are settled by asking for them
-## (Sim.ask_documents), not by a sticker.
-static func pickable_reasons() -> PackedStringArray:
-	_ensure_loaded()
-	var used := {}
-	for r in _rules:
-		if r["check"] != "all_present":
-			used[r["reason"]] = true
-	return PackedStringArray(_reasons.filter(func(id): return used.has(id)))
+## Where to point the quill to show `rule` broken (증거 짚기): its two spots, in any order,
+## or [] for a rule shown another way (missing documents are asked for). A spot is a
+## document field ("application.name") or CALENDAR_SPOT or NOTEBOOK_SPOT.
+static func evidence(rule: Dictionary) -> Array:
+	match rule["check"]:
+		"same":
+			return [rule["a"], rule["b"]]
+		"not_expired":
+			return [rule["a"], CALENDAR_SPOT]
+		"permit_origin":
+			return [rule["a"], NOTEBOOK_SPOT]
+	return []
 
 
 ## The reason a worker sent away for missing documents is denied with: the reason of the

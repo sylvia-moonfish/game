@@ -4,8 +4,8 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, given: String, family: String, reasons: Array, patience: int = 600) -> Dictionary:
 	var name := {"given": given, "family": family}
-	var docs := {"application": {"name": name, "origin": "philonia"}, "id_card": {"name": name.duplicate()}}
-	return {"id": id, "documents": docs, "planned": [], "patience": patience, "answer": {"eligible": reasons.is_empty(), "broken": [], "reasons": reasons}}
+	var docs := {"application": {"name": name, "origin": "philonia"}, "id_card": {"name": name.duplicate()}, "permit": {}}
+	return {"id": id, "documents": docs, "planned": [], "patience": patience, "answer": {"eligible": reasons.is_empty(), "broken": broken_for(reasons), "reasons": reasons}}
 
 
 ## Day 1 at reputation -4 with a queue of five workers.
@@ -29,7 +29,7 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> void:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": verdict})
 	if reason != "":
-		act(s, "stick_reason", {"reason": reason})
+		point_out_reason(s, reason)
 	act(s, "hand_over")
 
 
@@ -41,7 +41,7 @@ func test_report_lists_every_wrong_denial() -> void:
 	_judge(s, "deny", "permit_expired")            # 104 correct denial
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "stick_reason", {"reason": "origin_mismatch"})
+	point_out_reason(s, "origin_mismatch")
 	act(s, "wait", {"ticks": 50})               # 105 leaves before handing over
 	check_eq(s.phase, "intake_over", "day over")
 	var r := Sim.day_report(s)
@@ -49,7 +49,8 @@ func test_report_lists_every_wrong_denial() -> void:
 	check_eq(r["hired"], 1, "slots filled")
 	var rows: Array = r["wrong_denials"]
 	check_eq(rows.map(func(x): return x["id"]), [102, 103, 105], "in the order they happened")
-	check_eq(rows[0], {"id": 102, "name": "미라 소", "kind": "wrong_reason", "reason": "name_mismatch", "eligible": false, "reasons": ["id_card_expired"]}, "wrong reason")
+	# There was no name mismatch to point out, so nothing was found: a denial with no reason.
+	check_eq(rows[0], {"id": 102, "name": "미라 소", "kind": "no_reason", "reason": "", "eligible": false, "reasons": ["id_card_expired"]}, "wrong evidence looked for")
 	check_eq(rows[1], {"id": 103, "name": "오웬 카스", "kind": "no_reason", "reason": "", "eligible": true, "reasons": []}, "qualified worker denied")
 	check_eq(rows[2], {"id": 105, "name": "다닐 브란", "kind": "left", "reason": "", "eligible": false, "reasons": ["origin_mismatch"]}, "left, even with a right reason picked")
 

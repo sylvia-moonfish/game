@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 func _worker(id: int, eligible: bool, patience: int) -> Dictionary:
 	var reasons := [] if eligible else ["name_mismatch"]
-	return {"id": id, "documents": {"application": {}}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
+	return {"id": id, "documents": all_documents(), "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": broken_for(reasons), "reasons": reasons}}
 
 
 ## Day 1 with workers #101 (patience 100 ticks) and #102 (patience 50 ticks).
@@ -45,7 +45,7 @@ func test_running_out_counts_as_leaving() -> void:
 	check_eq([v["worker"]["id"], v["stamp"], v["outcome"]], [101, "approve", "left"], "recorded as left, with the stamp they had")
 	check_eq(s.counter, counter, "an approval stamp that was never handed over uses no counter")
 	check_eq(s.hired.size(), 0, "not hired")
-	check_eq([s.called, s.stamp, s.reason], [false, "", ""], "counter cleared")
+	check_eq([s.called, s.stamp, s.findings], [false, "", []], "counter cleared")
 
 
 func test_handing_over_stops_the_clock() -> void:

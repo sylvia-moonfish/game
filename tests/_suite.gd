@@ -44,3 +44,42 @@ func complete_seed(from: int = 1) -> int:
 		if w["held"].is_empty() and w["documents"].size() == GameData.documents().size():
 			return seed_value
 	return from
+
+
+## Every document, empty, for hand-built test workers (point_out needs papers to point at).
+func all_documents() -> Dictionary:
+	var docs := {}
+	for d in GameData.documents():
+		docs[d["id"]] = {}
+	return docs
+
+
+## The rule ids that give `reasons`, for a hand-built worker's "broken".
+func broken_for(reasons: Array) -> Array:
+	return GameData.rules().filter(func(r): return r["reason"] in reasons).map(func(r): return r["id"])
+
+
+## Points the quill at the evidence for `reason` on the called worker (opening the notebook at
+## the permit origins page when needed), as a player would. True if some was found.
+func point_out_reason(s: GameState, reason: String) -> bool:
+	for r in GameData.rules():
+		var spots := GameData.evidence(r)
+		if r["reason"] != reason or spots.is_empty():
+			continue
+		if GameData.NOTEBOOK_SPOT in spots:
+			open_notebook_at_origins(s)
+		if act(s, "point_out", {"a": spots[0], "b": spots[1]}).get("found", false):
+			return true
+	return false
+
+
+## Takes the notebook out (if in its tray), opens it and turns to the permit origins page.
+func open_notebook_at_origins(s: GameState) -> void:
+	if s.notebook["place"] == "tray":
+		act(s, "move_document", {"doc": Sim.NOTEBOOK, "x": 300, "y": 160})
+	if not s.notebook["open"]:
+		act(s, "open_notebook")
+	var pages := GameData.notebook_pages()
+	for i in pages.size():
+		if pages[i]["shows"] == "permit_origins":
+			act(s, "turn_notebook_page", {"page": i})
