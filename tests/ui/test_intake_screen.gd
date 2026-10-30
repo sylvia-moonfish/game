@@ -62,6 +62,9 @@ func test_icons_follow_judging() -> void:
 	var visitors := s.visitors
 	var counter := s.counter
 	await click("CallBell")
+	# New Game's seed is random: a worker who forgot the application hands it over first.
+	if not s.queue[0]["documents"].has(GameData.STAMPED_DOCUMENT):
+		Game.do_action("ask_documents")
 	Game.do_action("stamp", {"verdict": "approve"})
 	Game.do_action("hand_over")
 	await frames(1)

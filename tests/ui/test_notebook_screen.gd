@@ -158,6 +158,9 @@ func test_documents_and_notebook_stack_by_last_touched() -> void:
 	Game.do_action("open_notebook")
 	await frames(1)
 	check_eq(n.get_index(), desk.get_child_count() - 1, "opening brings it on top")
+	# New Game's seed is random: a worker who forgot the application hands it over first.
+	if not Game.state.queue[0]["documents"].has(GameData.STAMPED_DOCUMENT):
+		Game.do_action("ask_documents")
 	Game.do_action("stamp", {"verdict": "deny"})
 	Game.do_action("hand_over")
 	await frames(1)

@@ -51,7 +51,9 @@ func test_finding_a_name_mismatch() -> void:
 	await click(_line("id_card", "Origin"))
 	check_eq(Game.state.findings, ["same_name"], "the origins match: nothing more found")
 	check(node("MatchFlash") != null, "'일치함' shows")
+	check(node("HeldQuill") == null, "a wrong pick puts the quill back")
 
+	await click("QuillButton")
 	await click(_line("application", "Name"))
 	await click(_line("application", "Name"))
 	check(node("QuillMark") == null, "the same spot again lets it go")
@@ -61,6 +63,22 @@ func test_finding_a_name_mismatch() -> void:
 	await click([DESK_ORIGIN.x + 200, DESK_ORIGIN.y + 80 + Sim.STAMP_BOX.get_center().y])
 	await click("HandOverButton")
 	check_eq(Game.state.verdicts[-1]["outcome"], "correct_denial", "denied with the evidence")
+
+
+func test_an_unrelated_pair_shakes_the_quill_away() -> void:
+	await _call_worker("same_name")
+	await click("QuillButton")
+	await click(_line("application", "Name"))
+	await click(_line("application", "Origin"))
+	check(node("QuillShake") != null, "the quill shakes")
+	check(node("HeldQuill") == null, "and goes back: pick it up again")
+	check(node("MatchFlash") == null, "no '일치함' for a pair nothing compares")
+	check(node("QuillMark") == null, "the frame is gone")
+	check_eq(Game.state.findings, [], "nothing found")
+	await tree.create_timer(0.6).timeout
+	await frames(2)
+	check(node("QuillShake") == null, "the shake ends")
+	check_eq((node("QuillButton") as Button).modulate.a, 1.0, "the quill is back in the tray")
 
 
 func test_a_date_against_the_calendar() -> void:

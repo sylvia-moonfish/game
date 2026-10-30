@@ -40,9 +40,9 @@ func test_spots_that_match() -> void:
 	var s := _called(["same_name"])
 	var before := state_json(s)
 	var r := act(s, "point_out", {"a": "application.origin", "b": "id_card.origin"})
-	check_eq([r["ok"], r["found"]], [true, false], "a real pair of spots, but nothing wrong there")
-	r = act(s, "point_out", {"a": "application.name", "b": "id_card.origin"})
-	check_eq([r["ok"], r["found"]], [true, false], "spots that no rule compares")
+	check_eq([r["ok"], r["found"], r["comparable"]], [true, false, true], "a real pair of spots, but nothing wrong there")
+	r = act(s, "point_out", {"a": "application.name", "b": "application.origin"})
+	check_eq([r["ok"], r["found"], r["comparable"]], [true, false, false], "spots that no rule compares")
 	check_eq(state_json(s), before, "nothing changed")
 
 

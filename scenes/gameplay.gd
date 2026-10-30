@@ -34,6 +34,8 @@ const HELD_SCALE := 0.3
 const LANDING_SCALE := 0.45
 ## How long a pointed-out pair (or "일치함") stays on screen, in seconds.
 const FLASH_TIME := 1.2
+## Each step of the quill's shake after an unrelated pair, in seconds.
+const SHAKE_STEP := 0.05
 ## Where the ask-for-documents button sits in the booth (placeholder).
 const ASK_AT := Vector2(46, 240)
 
@@ -390,9 +392,11 @@ func _put_down_quill() -> void:
 
 ## While the quill is held it follows the cursor. A click on a spot (a line on a paper, the
 ## calendar, the notebook open at the permit origins) picks it; a click on a second spot
-## points out the pair (point_out): a red line if it shows a rule broken, "일치함" if not.
-## The same spot again lets it go. A click elsewhere, or a right click, puts the quill
-## back. The tray's own buttons still work.
+## points out the pair (point_out). Evidence found: a red line, and the quill stays in hand
+## for more. A wrong pick puts the quill back, so it must be picked up again: "일치함" for
+## a pair that matches, a shake of the quill for a pair nothing compares. The same spot
+## again lets it go. A click elsewhere, or a right click, puts the quill back. The tray's
+## own buttons still work.
 func _quill_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion:
@@ -424,8 +428,27 @@ func _quill_input(event: InputEvent) -> void:
 	var r := Game.do_action("point_out", {"a": first, "b": spot})
 	if r["ok"] and r.get("found", false):
 		_flash_evidence(first, spot)
-	elif r["ok"]:
+		return
+	if r["ok"] and r.get("comparable", false):
 		_flash_match(button.position)
+		_put_down_quill()
+	else:
+		_shake_quill_away()
+
+
+## A pair nothing compares: the quill shakes in place, then goes back to the tray.
+func _shake_quill_away() -> void:
+	var face := _quill_face
+	_quill_face = null
+	_put_down_quill()
+	if face == null:
+		return
+	face.name = "QuillShake"
+	var x := face.position.x
+	var shake := create_tween()
+	for dx in [-3.0, 3.0, -2.0, 2.0, 0.0]:
+		shake.tween_property(face, "position:x", x + dx, SHAKE_STEP)
+	shake.tween_callback(face.queue_free)
 
 
 func _clear_first_spot() -> void:

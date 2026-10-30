@@ -302,9 +302,11 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 
 ## Points the quill (점검 깃펜) at spots `a` and `b` (증거 짚기): a rule's two spots
 ## (GameData.evidence()) that the worker at the counter really broke. Found, the rule goes
-## into s.findings (once); a denial then needs no more. Not found ("they match") changes
-## nothing. Every spot must be there to point at: its document on the desk, or the notebook
-## open at the permit origins page. Returns ok({"found", "rule", "reason"}).
+## into s.findings (once); a denial then needs no more. Otherwise nothing changes, and
+## "comparable" says whether some rule compares the two at all ("they match") or not (an
+## unrelated pair). Every spot must be there to point at: its document on the desk, or the
+## notebook open at the permit origins page.
+## Returns ok({"found": true, "rule", "reason"}) or ok({"found": false, "comparable"}).
 static func point_out(s: GameState, a: String, b: String) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
@@ -316,14 +318,18 @@ static func point_out(s: GameState, a: String, b: String) -> Dictionary:
 		if refused != "":
 			return fail(refused)
 	var w: Dictionary = s.queue[0]
+	var comparable := false
 	for r in GameData.rules():
 		var spots := GameData.evidence(r)
-		if spots.size() == 2 and ((spots[0] == a and spots[1] == b) or (spots[0] == b and spots[1] == a)) and r["id"] in w["answer"]["broken"]:
+		if spots.size() != 2 or not ((spots[0] == a and spots[1] == b) or (spots[0] == b and spots[1] == a)):
+			continue
+		comparable = true
+		if r["id"] in w["answer"]["broken"]:
 			if r["id"] not in s.findings:
 				s.findings.append(r["id"])
 				s.add_event("Worker #%d: found %s." % [w["id"], r["id"]])
 			return ok({"found": true, "rule": r["id"], "reason": r["reason"]})
-	return ok({"found": false})
+	return ok({"found": false, "comparable": comparable})
 
 
 ## Why `spot` can't be pointed at now, or "".
