@@ -1,5 +1,5 @@
 extends "res://tests/_suite.gd"
-## The 하루 끝 알림 data: the day's wrong denials, the slots filled and the reputation change.
+## The 하루 끝 알림 data: the day's work in numbers, the new staff and the reputation change.
 
 
 func _worker(id: int, given: String, family: String, reasons: Array, patience: int = 600) -> Dictionary:
@@ -33,10 +33,10 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> void:
 	act(s, "hand_over")
 
 
-func test_report_lists_every_wrong_denial() -> void:
+func test_report_counts_the_days_work() -> void:
 	var s := _game()
 	_judge(s, "approve")                       # 101 correct approval
-	_judge(s, "deny", "name_mismatch")            # 102 wrong reason
+	_judge(s, "deny", "name_mismatch")            # 102 nothing to find: a denial with no reason
 	_judge(s, "deny")                          # 103 qualified, no reason
 	_judge(s, "deny", "permit_expired")            # 104 correct denial
 	act(s, "call_next")
@@ -46,13 +46,19 @@ func test_report_lists_every_wrong_denial() -> void:
 	check_eq(s.phase, "intake_over", "day over")
 	var r := Sim.day_report(s)
 	check_eq(r["day"], 1, "day")
-	check_eq(r["hired"], 1, "slots filled")
-	var rows: Array = r["wrong_denials"]
-	check_eq(rows.map(func(x): return x["id"]), [102, 103, 105], "in the order they happened")
-	# There was no name mismatch to point out, so nothing was found: a denial with no reason.
-	check_eq(rows[0], {"id": 102, "name": "미라 소", "kind": "no_reason", "reason": "", "eligible": false, "reasons": ["id_card_expired"]}, "wrong evidence looked for")
-	check_eq(rows[1], {"id": 103, "name": "오웬 카스", "kind": "no_reason", "reason": "", "eligible": true, "reasons": []}, "qualified worker denied")
-	check_eq(rows[2], {"id": 105, "name": "다닐 브란", "kind": "left", "reason": "", "eligible": false, "reasons": ["origin_mismatch"]}, "left, even with a right reason picked")
+	check_eq(r["served"], 5, "everyone called")
+	check_eq([r["approved_right"], r["approved_wrong"]], [1, 0], "approvals")
+	check_eq([r["denied_right"], r["denied_wrong"]], [1, 2], "denials")
+	check_eq(r["left"], 1, "left, even with a right reason picked")
+	check_eq([r["hired"], r["hired_names"]], [1, ["아렌 벤"]], "the new staff, by name")
+
+
+func test_a_wrong_approval_counts_and_hires_nobody() -> void:
+	var s := _game()
+	s.queue = [s.queue[1]]
+	_judge(s, "approve")
+	var r := Sim.day_report(s)
+	check_eq([r["approved_right"], r["approved_wrong"], r["hired"], r["hired_names"]], [0, 1, 0, []], "wrong approval")
 
 
 func test_report_shows_the_reputation_change() -> void:
@@ -69,7 +75,7 @@ func test_a_clean_day_reports_the_recovery() -> void:
 	_judge(s, "approve")
 	_judge(s, "deny", "id_card_expired")
 	var r := Sim.day_report(s)
-	check_eq(r["wrong_denials"], [], "no wrong denials")
+	check_eq(r["denied_wrong"], 0, "no wrong denials")
 	check_eq([r["reputation_before"], r["reputation_after"]], [-4, -4 + GameData.balance("reputation_daily_recovery")], "recovered")
 
 

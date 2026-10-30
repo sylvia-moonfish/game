@@ -13,12 +13,6 @@ func _day_over() -> void:
 	await frames(2)
 
 
-func _pull_to_the_end() -> void:
-	for _i in 4:
-		await drag([320, 40], [320, 1])
-		await drag([320, 300], [320, 40])
-
-
 func test_the_booth_closes_when_the_work_is_over() -> void:
 	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
@@ -34,7 +28,6 @@ func test_the_booth_closes_when_the_work_is_over() -> void:
 	check_eq((node("ReportClip") as Control).get_global_rect(), Rect2(0, 0, 640, 360), "nothing but the desk and the report")
 	var day := Game.state.day
 	check(node("DayReport").is_ancestor_of(node("NextDayButton")), "the button is on the report")
-	await _pull_to_the_end()
 	await click("NextDayButton")
 	await frames(1)
 	check_eq([Game.state.day, Game.state.phase], [day + 1, "intake"], "the next morning")
@@ -42,23 +35,34 @@ func test_the_booth_closes_when_the_work_is_over() -> void:
 	check(not (node("ReportClip") as Control).visible, "and the booth is back")
 
 
-func test_the_report_says_who_was_wrongly_turned_away() -> void:
-	await _day_over()
-	var names: Array = Sim.day_report(Game.state)["wrong_denials"].map(func(w): return w["name"])
-	await click("CloseBoothButton")
-	await frames(2)
+func _report_text() -> String:
 	var text := ""
 	for l in node("ReportLines").get_children():
 		if l is Label:
 			text += (l as Label).text + "\n"
-	check(names.size() > 0, "someone left")
-	for n in names:
-		check(text.contains(n), "%s is on it" % n)
-	check(text.contains(Locale.text("report.left")), "as having left: %s" % text)
+	return text
 
 
+func test_the_report_sums_up_the_day() -> void:
+	await _day_over()
+	var left: int = Game.state.verdicts.size()
+	await click("CloseBoothButton")
+	await frames(2)
+	var text := _report_text()
+	check(text.contains(Locale.text("report.served", {"count": left})), "workers seen: %s" % text)
+	check(text.contains(Locale.text("report.left", {"count": left})), "all ran out of patience: %s" % text)
+	check(text.contains(Locale.text("report.denials", {"right": 0, "wrong": 0})), "no denials: %s" % text)
+	check(text.contains(Locale.text("report.reputation_down")), "reputation in words: %s" % text)
+	check(text.contains(Locale.text("report.roster_none")), "no new staff: %s" % text)
+	check(not (node("NextDayButton") as Control).get_global_rect().end.y > 360, "it fits, button and all")
+
+
+## A report too long for the screen (not possible yet, but the staff list can grow).
 func test_a_long_report_is_pulled_up_to_read() -> void:
 	await _day_over()
+	var worker: Dictionary = Game.state.verdicts[0]["worker"]
+	for _i in 40:
+		Game.state.hired.append(worker)
 	await click("CloseBoothButton")
 	await frames(2)
 	var paper := node("DayReport") as Control
@@ -66,12 +70,13 @@ func test_a_long_report_is_pulled_up_to_read() -> void:
 	check(paper.get_global_rect().end.y > clip.end.y, "longer than the desk: %s" % paper.get_global_rect())
 	check((node("NextDayButton") as Control).get_global_rect().position.y > clip.end.y, "the button waits at its end")
 	var top := paper.global_position.y
-	var at := Vector2(clip.get_center().x, clip.get_center().y)
+	var at := clip.get_center()
 	await drag([at.x, at.y], [at.x, at.y - 20])
 	check_eq(paper.global_position.y, top - 20, "pulled up")
 	await drag([at.x, at.y], [at.x + 50, at.y + 200])
 	check_eq(paper.global_position.y, top, "no further down than its top")
-	await _pull_to_the_end()
+	for _i in 6:
+		await drag([at.x, at.y + 150], [at.x, at.y - 150])
 	check(paper.get_global_rect().end.y <= clip.end.y, "its end can be read")
 	check(paper.get_global_rect().end.y > clip.end.y - 20, "and no further: %s" % paper.get_global_rect())
 

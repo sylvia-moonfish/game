@@ -29,18 +29,3 @@ func test_the_next_day_follows_the_report() -> void:
 	check(act(s, "next_day")["ok"], "moves on")
 	check_eq([s.day, s.phase, s.reply], [day + 1, "intake", ""], "a new morning")
 	check(not act(s, "next_day")["ok"], "not again until the day is over")
-
-
-func test_the_report_tells_the_truth_about_a_forgetful_worker() -> void:
-	for seed_value in 500:
-		var s := Sim.new_game(seed_value)
-		var w: Dictionary = s.queue[0]
-		if w["held"].is_empty() or not WorkerGen.qualified(w):
-			continue
-		act(s, "call_next")
-		act(s, "wait", {"ticks": s.patience_left})
-		var entry: Dictionary = Sim.day_report(s)["wrong_denials"][0]
-		check_eq([entry["eligible"], entry["reasons"]], [true, []], "had everything, only forgot it")
-		return
-	failures.append("no seed with a forgetful qualified first worker")
-

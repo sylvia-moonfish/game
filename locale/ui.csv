@@ -35,11 +35,13 @@ reply.left,(임시) 일꾼: 됐어요! 다른 데 알아볼게요.,(temp) Worker
 booth.close,창구 닫기,Close Booth,하루 업무가 끝나면 누른다 (임시. 나중에 레버). en 임시 번역
 booth.next_day,다음 날,Next Day,en 임시 번역
 report.title,하루 끝 보고: {date},End of Day: {date},en 임시 번역
+report.served,응대: {count}명,Workers seen: {count},en 임시 번역
+report.approvals,승인: 옳음 {right} / 틀림 {wrong},Approved: {right} right / {wrong} wrong,en 임시 번역
+report.denials,반려: 옳음 {right} / 틀림 {wrong},Denied: {right} right / {wrong} wrong,en 임시 번역
+report.left,참지 못하고 떠남: {count}명,Ran out of patience: {count},en 임시 번역
 report.slots,채운 슬롯: {hired} / {slots},Slots filled: {hired} / {slots},en 임시 번역
-report.reputation,평판: {before} → {after},Reputation: {before} → {after},임시로 숫자를 보여 줌. en 임시 번역
-report.wrong_heading,틀린 반려,Wrong Denials,en 임시 번역
-report.wrong_none,틀린 반려 없음,No wrong denials,en 임시 번역
-report.left,참지 못하고 떠남,Ran out of patience,en 임시 번역
-report.picked,내가 고른 사유: {reason},Reason given: {reason},en 임시 번역
-report.truth_eligible,실제: 자격 있는 일꾼,Actually: a qualified worker,en 임시 번역
-report.truth_problems,실제 문제: {reasons},Actual problems: {reasons},en 임시 번역
+report.reputation_up,평판: 좋아짐,Reputation: better,en 임시 번역
+report.reputation_same,평판: 그대로,Reputation: unchanged,en 임시 번역
+report.reputation_down,평판: 나빠짐,Reputation: worse,en 임시 번역
+report.roster,오늘 들어온 인력,New Staff Today,en 임시 번역
+report.roster_none,없음,None,en 임시 번역

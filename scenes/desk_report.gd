@@ -2,7 +2,7 @@ extends Panel
 ## The 하루 끝 알림: one long sheet of paper lying on the desk (plan step B10), as long as the
 ## day's report needs. The player picks it up and pulls it up and down to read it, or turns the
 ## mouse wheel. Where it lies is only on screen; a fresh one starts at its top.
-## Text only, a temporary form (plan Q23). The button at its end goes on to the next day; later
+## A summary of the day's work, text only, a temporary form (plan Q23). The button at its end goes on to the next day; later
 ## the player signs the report there.
 
 ## The button at the end of the report was pressed.
@@ -37,23 +37,22 @@ func setup(report: Dictionary, slots: int) -> void:
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(lines)
 	_line(lines, Locale.text("report.title", {"date": GameData.date_text(report["day"])}), true)
-	_line(lines, Locale.text("report.slots", {"hired": report["hired"], "slots": slots}))
-	_line(lines, Locale.text("report.reputation", {"before": report["reputation_before"], "after": report["reputation_after"]}))
+	_line(lines, Locale.text("report.served", {"count": report["served"]}))
 	_line(lines, "")
-	var wrong: Array = report["wrong_denials"]
-	_line(lines, Locale.text("report.wrong_heading" if not wrong.is_empty() else "report.wrong_none"), true)
-	for w in wrong:
-		_line(lines, "")
-		_line(lines, w["name"], true)
-		if w["kind"] == "left":
-			_line(lines, Locale.text("report.left"))
-		else:
-			_line(lines, Locale.text("report.picked", {"reason": GameData.reason_name(w["reason"])}))
-		if w["eligible"]:
-			_line(lines, Locale.text("report.truth_eligible"))
-		else:
-			var reasons := PackedStringArray(w["reasons"].map(func(r): return GameData.reason_name(r)))
-			_line(lines, Locale.text("report.truth_problems", {"reasons": ", ".join(reasons)}))
+	_line(lines, Locale.text("report.approvals", {"right": report["approved_right"], "wrong": report["approved_wrong"]}))
+	_line(lines, Locale.text("report.denials", {"right": report["denied_right"], "wrong": report["denied_wrong"]}))
+	_line(lines, Locale.text("report.left", {"count": report["left"]}))
+	_line(lines, "")
+	_line(lines, Locale.text("report.slots", {"hired": report["hired"], "slots": slots}))
+	var change: int = signi(report["reputation_after"] - report["reputation_before"])
+	_line(lines, Locale.text({1: "report.reputation_up", 0: "report.reputation_same", -1: "report.reputation_down"}[change]))
+	_line(lines, "")
+	var names: Array = report["hired_names"]
+	_line(lines, Locale.text("report.roster"), true)
+	if names.is_empty():
+		_line(lines, Locale.text("report.roster_none"))
+	for n in names:
+		_line(lines, "· " + str(n))
 	_line(lines, "")
 	var next := Button.new()
 	next.name = "NextDayButton"

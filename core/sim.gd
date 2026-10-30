@@ -467,37 +467,27 @@ static func lost_visitors(reputation: int) -> int:
 	return below / GameData.balance("reputation_per_lost_visitor")
 
 
-## What the 하루 끝 알림 shows, as data (a temporary form; the screen is B10):
-##   {"day", "hired", "reputation_before", "reputation_after",
-##    "wrong_denials": [{"id", "name",
-##      "kind",        "wrong_reason", "no_reason" (사유 없음) or "left" (참지 못하고 떠남)
-##      "reason",      the reason the player picked, "" if none
-##      "eligible",    true if the worker was qualified
-##      "reasons"}]}   the worker's real problems; empty when eligible
+## What the 하루 끝 알림 shows, as data, a summary of the day's work:
+##   {"day", "served" (workers called, whatever came of it),
+##    "approved_right", "approved_wrong", "denied_right", "denied_wrong", "left" (참지 못하고 떠남),
+##    "hired" (slots filled), "hired_names", "reputation_before", "reputation_after"}
+## A wrong denial can only be one handed over with no evidence: the quill finds none but true
+## reasons, so the number says what they were.
 static func day_report(s: GameState) -> Dictionary:
-	var wrong: Array = []
-	for v in s.verdicts:
-		if v["outcome"] not in ["wrong_denial", "left"]:
-			continue
-		var w: Dictionary = v["worker"]
-		# A worker who forgot a paper and was never asked: the truth is what they really had.
-		var all: Dictionary = w.get("answer_all", {})
-		var truth: Dictionary = all if not all.is_empty() else w["answer"]
-		var kind := "left" if v["outcome"] == "left" else ("no_reason" if v["reason"] == "" else "wrong_reason")
-		wrong.append({
-			"id": w["id"],
-			"name": worker_name(w),
-			"kind": kind,
-			"reason": "" if kind == "left" else v["reason"],
-			"eligible": truth["eligible"],
-			"reasons": Array(truth["reasons"]).duplicate(),
-		})
+	var count := func(outcome: String) -> int:
+		return s.verdicts.filter(func(v): return v["outcome"] == outcome).size()
 	return {
 		"day": s.day,
+		"served": s.verdicts.size(),
+		"approved_right": count.call("correct_approval"),
+		"approved_wrong": count.call("wrong_approval"),
+		"denied_right": count.call("correct_denial"),
+		"denied_wrong": count.call("wrong_denial"),
+		"left": count.call("left"),
 		"hired": s.hired.size(),
+		"hired_names": s.hired.map(func(w): return worker_name(w)),
 		"reputation_before": s.reputation_at_start,
 		"reputation_after": s.reputation,
-		"wrong_denials": wrong,
 	}
 
 
