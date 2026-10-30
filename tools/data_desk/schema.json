@@ -84,7 +84,7 @@
       "file": "data/days.csv",
       "key": ["day"],
       "hidden": true,
-      "columns": {"slots": {}, "counter": {}, "visitors_min": {}, "visitors_max": {}, "unqualified_min": {}, "unqualified_max": {}}
+      "columns": {"slots": {}, "counter": {}, "visitors_min": {}, "visitors_max": {}, "unqualified_min": {}, "unqualified_max": {}, "early_unqualified": {}}
     },
     "balance": {
       "label": "수치",

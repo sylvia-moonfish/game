@@ -66,7 +66,7 @@ static func start_day(s: GameState) -> void:
 	s.slots = row["slots"]
 	s.counter = row["counter"]
 	s.visitors = qualified + unqualified
-	s.queue = WorkerGen.make_queue(s, s.visitors, unqualified)
+	s.queue = WorkerGen.make_queue(s, s.visitors, unqualified, s.slots, row["early_unqualified"])
 	s.called = false
 	s.patience_left = 0
 	s.reply = ""

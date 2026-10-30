@@ -22,8 +22,10 @@ const MAX_TRIES := 20
 const TYPO_SEEDS := 1000000
 
 
-## `visitors` workers, `unqualified` of them with at least one broken rule, in random order.
-static func make_queue(s: GameState, visitors: int, unqualified: int) -> Array:
+## `visitors` workers, `unqualified` of them with at least one broken rule, in random order,
+## except that at least `early` of those come before the qualified worker who would fill the
+## last of `slots`, so even a perfect morning has some to deny.
+static func make_queue(s: GameState, visitors: int, unqualified: int, slots: int, early: int) -> Array:
 	var flags: Array = []
 	for i in visitors:
 		flags.append(i < unqualified)
@@ -32,10 +34,36 @@ static func make_queue(s: GameState, visitors: int, unqualified: int) -> Array:
 		var t: Variant = flags[i]
 		flags[i] = flags[j]
 		flags[j] = t
+	_bring_forward(s, flags, slots, early)
 	var queue: Array = []
 	for bad in flags:
 		queue.append(make_worker(s, bad))
 	return queue
+
+
+## Moves unqualified workers (true in `flags`) from behind the qualified worker who fills the
+## last slot to a random place before them, until `early` are before them or none are left.
+static func _bring_forward(s: GameState, flags: Array, slots: int, early: int) -> void:
+	while true:
+		var last_slot := _last_slot_index(flags, slots)
+		var before := flags.slice(0, last_slot).count(true)
+		var behind: Array = range(last_slot, flags.size()).filter(func(i): return flags[i])
+		if before >= early or behind.is_empty():
+			return
+		flags.remove_at(s.pick(behind))
+		flags.insert(s.roll(0, last_slot), true)
+
+
+## The place in the queue of the qualified worker who fills the last slot; the queue's end if
+## there are too few.
+static func _last_slot_index(flags: Array, slots: int) -> int:
+	var qualified := 0
+	for i in flags.size():
+		if not flags[i]:
+			qualified += 1
+			if qualified == slots:
+				return i
+	return flags.size()
 
 
 static func make_worker(s: GameState, unqualified: bool) -> Dictionary:

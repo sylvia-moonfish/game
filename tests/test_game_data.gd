@@ -15,7 +15,7 @@ func test_csv_handles_excel_output() -> void:
 
 
 func test_days_are_sorted() -> void:
-	var r := GameData.parse_days("day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,note\n3,5,6,7,9,2,2,later\n1,6,8,9,12,3,4,first\n")
+	var r := GameData.parse_days("day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified,note\n3,5,6,7,9,2,2,0,later\n1,6,8,9,12,3,4,0,first\n")
 	check_eq(r["errors"].size(), 0, "errors %s" % r["errors"])
 	check_eq(r["rows"].map(func(row): return row["day"]), [1, 3], "sorted by day")
 
@@ -31,14 +31,14 @@ func test_bad_days_are_reported() -> void:
 		"": "empty",
 		"day,slots,counter\n1,6,8\n": "missing column 'visitors_min'",
 		"day,slots,counter,visitors,unqualified\n1,6,8,9,3\n": "missing column 'unqualified_max'",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,6,여덟,9,12,3,4\n": "counter must be a whole number",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,-1,8,9,12,3,4\n": "slots must be a whole number",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n2,6,8,9,12,3,4\n": "first row must be day 1",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,6,8,9,12,3,4\n1,6,8,9,12,3,4\n": "appears twice",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n": "no day rows",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,6,8,13,12,3,4\n": "visitors_min is more than visitors_max",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,6,8,9,12,4,3\n": "unqualified_min is more than unqualified_max",
-		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max\n1,6,8,9,11,3,6\n": "visitors_max must be at least slots + unqualified_max (12)",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,6,여덟,9,12,3,4\n": "counter must be a whole number",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,-1,8,9,12,3,4\n": "slots must be a whole number",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n2,6,8,9,12,3,4\n": "first row must be day 1",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,6,8,9,12,3,4\n1,6,8,9,12,3,4\n": "appears twice",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n": "no day rows",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,6,8,13,12,3,4\n": "visitors_min is more than visitors_max",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,6,8,9,12,4,3\n": "unqualified_min is more than unqualified_max",
+		"day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified\n1,6,8,9,11,3,6\n": "visitors_max must be at least slots + unqualified_max (12)",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_days(text)["errors"]

@@ -3,7 +3,7 @@ extends RefCounted
 ## Tuning values and puzzle content the user edits by hand, read from CSV files in res://data/.
 ##
 ##   data/days.csv       one row per day: day, slots, counter, visitors_min, visitors_max,
-##                       unqualified_min, unqualified_max. Days past the last row use the
+##                       unqualified_min, unqualified_max, early_unqualified. Days past the last row use the
 ##                       last row.
 ##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
 ##   data/documents.csv  one row per document field: document, field, type (one of FIELD_TYPES).
@@ -50,7 +50,7 @@ const NOTEBOOK_RULES_PATH := "res://data/notebook_rules.csv"
 ## What a notebook page can list: the lines of notebook_rules.csv, or the origins a permit
 ## is issued to.
 const NOTEBOOK_SHOWS := ["rules", "permit_origins"]
-const DAY_COLUMNS := ["day", "slots", "counter", "visitors_min", "visitors_max", "unqualified_min", "unqualified_max"]
+const DAY_COLUMNS := ["day", "slots", "counter", "visitors_min", "visitors_max", "unqualified_min", "unqualified_max", "early_unqualified"]
 const BIG := 1000000
 ## Every balance key the rules read, with the smallest and largest value allowed.
 const BALANCE_KEYS := {

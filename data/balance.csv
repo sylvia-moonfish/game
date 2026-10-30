@@ -18,8 +18,8 @@ expired_days_max,10,만료된 서류: 최대 며칠 전에 지났나
 name_typo_percent,80,이름 불일치 중 한 글자만 바꾼 비슷한 이름의 비율 (%). 나머지는 완전히 다른 이름
 missing_two_percent,20,서류 미비 중 두 장이 빠진 비율 (%). 나머지는 한 장
 multi_problem_percent,0,자격 없는 일꾼에게 문제가 두 개 있는 비율 (%)
-patience_min_seconds,60,일꾼의 참을성: 최소 몇 초 (임시)
-patience_max_seconds,90,일꾼의 참을성: 최대 몇 초 (임시)
+patience_min_seconds,30,일꾼의 참을성: 최소 몇 초 (임시)
+patience_max_seconds,60,일꾼의 참을성: 최대 몇 초 (임시)
 nervous_percent,50,참을성이 이만큼(%) 남으면 초조해한다
 angry_percent,20,참을성이 이만큼(%) 남으면 화낸다
 pile_spread_x,40,일꾼이 던진 서류 뭉치가 가운데에서 좌우로 최대 몇 픽셀 흩어지나 (임시)

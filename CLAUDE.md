@@ -141,7 +141,7 @@ The bridge listens on 127.0.0.1 only, and only in debug builds.
 
 The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `GameData` reads and validates them; on an error it keeps the old values and reports the line.
 
-- `days.csv`: `day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,note`. A day without a row uses the closest earlier row. `Sim.roll_visitors` rolls the unqualified count, then the visitors, never leaving fewer qualified workers than slots; low reputation then takes qualified workers away.
+- `days.csv`: `day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,early_unqualified,note`. A day without a row uses the closest earlier row. `Sim.roll_visitors` rolls the unqualified count, then the visitors, never leaving fewer qualified workers than slots; low reputation then takes qualified workers away. At least `early_unqualified` unqualified workers (as many as there are, if fewer) come before the qualified worker who would fill the last slot; the order is otherwise random (`WorkerGen.make_queue`).
 - `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`. It includes the in-world calendar: day 1 is 312년 4월 10일.
 - `documents.csv`: one row per document field (`document,field,type`). Types (`GameData.FIELD_TYPES`): `text`, `name`, `species`, `origin`, `date`. A name, species or origin field holds ids; a date is a game day number shown with `GameData.date_text()`.
 - `notebook.csv`: the notebook's pages: `page,shows`, where `shows` is `rules` or `permit_origins` (`GameData.NOTEBOOK_SHOWS`).

@@ -138,3 +138,58 @@ func test_misspelt_names_store_a_seed_not_text() -> void:
 				found = true
 				check(n["typo"]["part"] in ["given", "family"] and n["typo"]["seed"] is int, "typo: %s" % [n])
 	check(found, "some worker in %d seeds has a misspelt name" % SEEDS)
+
+
+## How many unqualified workers come before the qualified worker who fills the last slot.
+func _denials_on_a_perfect_morning(queue: Array, slots: int) -> int:
+	var qualified := 0
+	var denials := 0
+	for w in queue:
+		if WorkerGen.qualified(w):
+			qualified += 1
+			if qualified == slots:
+				break
+		else:
+			denials += 1
+	return denials
+
+
+func test_some_come_before_the_slots_fill() -> void:
+	var early: int = GameData.day_row(1)["early_unqualified"]
+	check(early > 0, "days.csv asks for some")
+	for seed_value in 200:
+		var s := Sim.new_game(seed_value)
+		var bad := s.queue.filter(func(w): return not WorkerGen.qualified(w)).size()
+		var seen := _denials_on_a_perfect_morning(s.queue, s.slots)
+		check(seen >= mini(early, bad), "seed %d: only %d of %d before the slots fill" % [seed_value, seen, bad])
+
+
+func test_the_order_stays_random() -> void:
+	var first_qualified := 0
+	var first_unqualified := 0
+	var last_unqualified := 0
+	for seed_value in 200:
+		var q := WorkerGen.make_queue(GameState.create(seed_value), 9, 3, 3, 1)
+		if WorkerGen.qualified(q[0]):
+			first_qualified += 1
+		else:
+			first_unqualified += 1
+		if not WorkerGen.qualified(q[-1]):
+			last_unqualified += 1
+	check(first_qualified > 20 and first_unqualified > 20, "either may come first: %d, %d" % [first_qualified, first_unqualified])
+	check(last_unqualified > 0, "and some still wait at the back: %d" % last_unqualified)
+
+
+func test_bringing_forward_keeps_the_numbers() -> void:
+	for seed_value in 100:
+		for early in [0, 1, 3]:
+			var q := WorkerGen.make_queue(GameState.create(seed_value), 9, 3, 3, early)
+			check_eq(q.size(), 9, "size")
+			check_eq(q.filter(func(w): return not WorkerGen.qualified(w)).size(), 3, "unqualified")
+			check(_denials_on_a_perfect_morning(q, 3) >= early, "seed %d: %d early" % [seed_value, early])
+
+
+func test_too_few_qualified_for_the_slots() -> void:
+	var q := WorkerGen.make_queue(GameState.create(3), 4, 3, 3, 3)
+	check_eq(q.size(), 4, "low reputation can leave too few to fill the slots; it still works")
+
