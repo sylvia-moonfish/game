@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 8
+const FORMAT := 10
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -23,8 +23,12 @@ var called: bool = false ## The front worker was called to the counter; their pu
 var patience_left: int = 0 ## Ticks of patience the called worker has left.
 var stamp: String = "" ## Stamp on the front worker's application: "", "approve" or "deny".
 var reason: String = "" ## Denial reason picked for the front worker. "" is 사유 없음.
-var desk: Array = [] ## The called worker's documents on the desk, bottom first: {"doc", "x", "y"},
-## where x, y is the document's centre in desk pixels (Sim.DESK_SIZE).
+var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
+## centre in desk pixels (Sim.DESK_SIZE). The called worker's documents, plus the notebook
+## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.
+var notebook: Dictionary = {"place": "tray", "open": false, "page": 0} ## The notebook (수첩):
+## "place" is "tray" (stored small at the desk's edge) or "desk" (in `desk`, full size),
+## "open" whether it lies open on the desk, "page" the page showing (0 is page 1).
 var hired: Array = [] ## Workers correctly approved today (인력). Each fills a slot.
 var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}. A worker who
 ## ran out of patience has outcome "left" and the stamp and reason they had when they left.

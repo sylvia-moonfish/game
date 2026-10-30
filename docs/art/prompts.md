@@ -86,6 +86,45 @@
 
 > Pixel art icon set on a transparent background, each icon 16x16 game pixels drawn as 8x8 pixel blocks (128x128 image per icon), very simple readable silhouettes: (a) a small person silhouette, head and shoulders, soft blue; (b) an empty dashed picture-frame slot, soft green outline only; (c) the same slot filled with a small person silhouette, soft green; (d) a small cream-colored approval ticket with a red seal mark. Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), crisp hard-edged pixels, no anti-aliasing, no text.
 
+## B4: 수첩
+
+수첩은 세 모습이다.
+- 책상 가장자리 받침대 칸에 작게 보관된 모습
+- 책상 위에 꺼낸 닫힌 표지
+- 펼친 한 쪽
+
+글자("수첩", 규칙 내용, 쪽 번호, 버튼)는 게임이 위에 쓰므로, 그림에는 글자를 넣지 않는다. 받침대 칸에 놓인 작은 수첩은 표지 그림을 줄여 쓴다(Claude가 줄인다).
+
+### 5. 수첩 받침대 칸
+- **파일:** `assets/art/desk/notebook_tray.png`
+- **게임 속 크기:** 56×70
+- **생성 크기:** 224×280
+- **배경:** 투명
+- **용도:** 책상 왼쪽 아래 가장자리의 얕은 받침대 칸이다. 수첩을 보관하는 자리이고, 비어 있을 때도 보인다.
+
+> Pixel art of a small shallow wooden tray slot built into the edge of a desk, seen straight from above, a rectangular recess with a slightly darker wooden floor and a raised rim with a soft highlight on the top edge, empty, 56x70 game pixels drawn as 4x4 pixel blocks (224x280 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+### 6. 닫힌 수첩 (표지)
+- **파일:** `assets/art/desk/notebook_cover.png`
+- **게임 속 크기:** 216×272 (펼친 쪽과 같은 크기)
+- **생성 크기:** 864×1088
+- **배경:** 투명
+- **용도:** 받침대 칸에서 책상으로 꺼낸 닫힌 수첩이다. 클릭하면 펼쳐진다. 받침대 칸에서는 이 그림을 40×52로 줄여 쓴다.
+  - 표지 가운데에 게임이 "수첩"이라고 쓰므로, 가운데는 무늬 없이 어두운 단색으로 둔다.
+
+> Pixel art of a closed pocket notebook lying flat on a desk, seen straight from above, a worn dark reddish-brown leather cover with stitched edges, rounded corners and a thin cream page edge visible on one side, a small elastic band or ribbon bookmark, the middle of the cover completely plain (no emblem, no text), 216x272 game pixels drawn as 4x4 pixel blocks (864x1088 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
+### 7. 펼친 수첩 (한 쪽)
+- **파일:** `assets/art/desk/notebook_page.png`
+- **게임 속 크기:** 216×272
+- **생성 크기:** 864×1088
+- **배경:** 투명
+- **용도:** 펼친 수첩의 한 쪽이다. 게임이 위에 그 쪽의 내용을 쓰고, 오른쪽 위에 "닫기", 아래쪽에 "이전", 쪽 번호, "다음"을 둔다.
+  - 글자가 들어갈 안쪽은 밝고 무늬 없이 둔다(옅은 줄도 넣지 않는다).
+  - 모든 쪽이 같은 그림을 쓴다.
+
+> Pixel art of a single open notebook page seen straight from above (no perspective), a tall cream-colored paper page with a slightly darker worn edge, a dark reddish-brown leather binding strip along the left side with small stitches, a thin ribbon bookmark hanging from the top, the writing area of the page completely blank and plain (no lines, no grid, no text, no stains) so text can be printed on it later, 216x272 game pixels drawn as 4x4 pixel blocks (864x1088 image). Anime-style pixel art, soft pastel palette, clean colored outlines (no black outlines), flat cel shading with 2-3 tones per color, crisp hard-edged pixels, no anti-aliasing, no soft gradients, no dithering noise, plain transparent background, single subject centered, no text.
+
 ## AI 생성 에셋 목록 (Steam 신고용)
 Steam은 출시할 때 AI로 생성한 콘텐츠를 신고하게 되어 있다. 게임에 넣은 생성 이미지는 여기에 적는다.
 

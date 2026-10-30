@@ -45,10 +45,30 @@ func act_set_reason(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.set_reason(s, str(args.get("reason", "")))
 
 
-## {"doc": "id_card", "x": 120, "y": 80}: moves a document on the desk (its centre, in
-## desk pixels) and puts it on top.
+## {"doc": "id_card", "x": 120, "y": 80}: moves a document, or the notebook, on the desk (its
+## centre, in desk pixels) and puts it on top. The notebook comes out of its tray this way.
 func act_move_document(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.move_document(s, str(args.get("doc", "")), int(args.get("x", -1)), int(args.get("y", -1)))
+
+
+## Puts the notebook back in its tray.
+func act_store_notebook(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.store_notebook(s)
+
+
+## Opens the notebook of basic rules (수첩) lying on the desk, on top of everything.
+func act_open_notebook(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.open_notebook(s)
+
+
+## {"page": 1}: turns the open notebook to that page (0 is page 1).
+func act_turn_notebook_page(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.turn_notebook_page(s, int(args.get("page", -1)))
+
+
+## Closes the open notebook; it stays on the desk as its cover.
+func act_close_notebook(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.close_notebook(s)
 
 
 ## Hands the stamped application over; the judgement is final.

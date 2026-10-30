@@ -18,6 +18,11 @@ const TICKS_PER_SECOND := 10
 const DESK_SIZE := Vector2i(460, 312)
 ## Where the handed-over pile lands, before balance.csv's pile_spread_x / pile_spread_y.
 const PILE_CENTER := Vector2i(230, 170)
+## The notebook (수첩) of basic rules: its id on the desk, and its size there, the same closed
+## (the cover) and open (one page), so opening it never moves it. scenes/desk_notebook.gd
+## draws it at this size.
+const NOTEBOOK := "notebook"
+const NOTEBOOK_SIZE := Vector2i(216, 272)
 
 
 static func ok(extra: Dictionary = {}) -> Dictionary:
@@ -55,7 +60,7 @@ static func start_day(s: GameState) -> void:
 	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""
-	s.desk = []
+	_clear_documents(s)
 	s.hired = []
 	s.verdicts = []
 	s.end_reasons = []
@@ -116,7 +121,7 @@ static func pile_documents(s: GameState, random: bool) -> void:
 			ids[j] = t
 	var sx := GameData.balance("pile_spread_x")
 	var sy := GameData.balance("pile_spread_y")
-	s.desk = []
+	_clear_documents(s)
 	for i in ids.size():
 		var x := PILE_CENTER.x + (s.roll(-sx, sx) if random else (i - 1) * 12)
 		var y := PILE_CENTER.y + (s.roll(-sy, sy) if random else (i - 1) * 8)
@@ -125,21 +130,82 @@ static func pile_documents(s: GameState, random: bool) -> void:
 
 ## Moves a document on the desk to (x, y), its new centre in desk pixels, and puts it on top
 ## of the others. The player drags documents around; where they end up is part of the state.
+## The notebook moves the same way at any time; dragged out of its tray, it lands on the desk
+## closed, at (x, y) or just far enough in for the whole cover to be on the desk.
 static func move_document(s: GameState, doc: String, x: int, y: int) -> Dictionary:
-	var refused := _check_judging(s)
-	if refused != "":
-		return fail(refused)
-	var at := -1
-	for i in s.desk.size():
-		if s.desk[i]["doc"] == doc:
-			at = i
-	if at < 0:
-		return fail("'%s' is not on the desk." % doc)
+	if doc != NOTEBOOK:
+		var refused := _check_judging(s)
+		if refused != "":
+			return fail(refused)
+		if _desk_index(s, doc) < 0:
+			return fail("'%s' is not on the desk." % doc)
 	if x < 0 or y < 0 or x > DESK_SIZE.x or y > DESK_SIZE.y:
 		return fail("(%d, %d) is off the desk (%d x %d)." % [x, y, DESK_SIZE.x, DESK_SIZE.y])
-	s.desk.remove_at(at)
+	if doc == NOTEBOOK and s.notebook["place"] == "tray":
+		s.notebook["place"] = "desk"
+		s.notebook["open"] = false
+		# It grows from its tray size to full size; keep all of it on the desk.
+		var half := NOTEBOOK_SIZE / 2
+		x = clampi(x, half.x, DESK_SIZE.x - half.x)
+		y = clampi(y, half.y, DESK_SIZE.y - half.y)
+	var at := _desk_index(s, doc)
+	if at >= 0:
+		s.desk.remove_at(at)
 	s.desk.append({"doc": doc, "x": x, "y": y})
 	return ok()
+
+
+## Puts the notebook back in its tray at the desk's edge, small and closed. It keeps its page.
+static func store_notebook(s: GameState) -> Dictionary:
+	if s.notebook["place"] != "desk":
+		return fail("The notebook is already in its tray.")
+	s.desk.remove_at(_desk_index(s, NOTEBOOK))
+	s.notebook["place"] = "tray"
+	s.notebook["open"] = false
+	return ok()
+
+
+## Opens the notebook lying closed on the desk, on top of everything, at the page it was left
+## at, right where it lies. It can be read at any time, with or without a worker at the counter.
+static func open_notebook(s: GameState) -> Dictionary:
+	if s.notebook["place"] != "desk":
+		return fail("Drag the notebook out of its tray onto the desk first.")
+	if s.notebook["open"]:
+		return fail("The notebook is already open.")
+	s.desk.append(s.desk.pop_at(_desk_index(s, NOTEBOOK)))
+	s.notebook["open"] = true
+	return ok()
+
+
+## Closes the open notebook. It stays on the desk as its cover.
+static func close_notebook(s: GameState) -> Dictionary:
+	if not s.notebook["open"]:
+		return fail("The notebook is not open.")
+	s.notebook["open"] = false
+	return ok()
+
+
+## Turns the open notebook to `page` (0 is page 1; data/notebook.csv lists the pages).
+static func turn_notebook_page(s: GameState, page: int) -> Dictionary:
+	if not s.notebook["open"]:
+		return fail("Open the notebook before turning its pages.")
+	var pages := GameData.notebook_pages().size()
+	if page < 0 or page >= pages:
+		return fail("The notebook has pages 0 to %d, not %d." % [pages - 1, page])
+	s.notebook["page"] = page
+	return ok()
+
+
+static func _desk_index(s: GameState, doc: String) -> int:
+	for i in s.desk.size():
+		if s.desk[i]["doc"] == doc:
+			return i
+	return -1
+
+
+## Takes the worker's documents off the desk. The notebook stays.
+static func _clear_documents(s: GameState) -> void:
+	s.desk = s.desk.filter(func(d): return d["doc"] == NOTEBOOK)
 
 
 ## The called worker ran out of patience (참지 못하고 떠남): graded like a denial with no reason,
@@ -233,7 +299,7 @@ static func check_intake_end(s: GameState) -> void:
 	s.phase = "intake_over"
 	s.end_reasons = reasons
 	s.unseen = s.queue.size()
-	s.desk = []
+	_clear_documents(s)
 	s.queue = []
 	s.called = false
 	s.patience_left = 0
@@ -344,7 +410,7 @@ static func _check_judging(s: GameState) -> String:
 ## Clears the counter after a worker is done, then checks whether the intake is over.
 static func _next_worker(s: GameState) -> void:
 	s.called = false
-	s.desk = []
+	_clear_documents(s)
 	s.patience_left = 0
 	s.stamp = ""
 	s.reason = ""

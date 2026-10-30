@@ -1,8 +1,9 @@
 extends Control
 ## The day screen, laid out as plan steps B1 and B2 (안 B): the booth (창구) down the left
 ## with the called worker and the bell, the icon row along the top, and the desk with the
-## tear-off calendar (일력), the approval counter and the called worker's documents, which
-## the player drags around (scenes/desk_document.gd). The NPC feedback line runs along the
+## tear-off calendar (일력), the approval counter, the notebook of basic rules
+## (scenes/desk_notebook.gd) with its tray, and the called worker's documents, which the player drags
+## around (scenes/desk_document.gd). The NPC feedback line runs along the
 ## bottom. The areas themselves are still placeholder boxes. It only reads Game.state and
 ## calls Game.do_action(); it never changes state itself.
 
@@ -20,6 +21,7 @@ const SLOT_EMPTY_ICON := preload("res://assets/art/icons/slot_empty.png")
 const SLOT_FILLED_ICON := preload("res://assets/art/icons/slot_filled.png")
 const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
+const DeskNotebook := preload("res://scenes/desk_notebook.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -47,10 +49,18 @@ const LANDING_SCALE := 0.45
 ## worker, to play the hand-over; the documents themselves come from Game.state.desk.
 var _shown_worker := -1
 var _tween: Tween
+var _notebook: DeskNotebook
 
 
 func _ready() -> void:
 	_bell.pressed.connect(_on_bell_pressed)
+	_notebook = DeskNotebook.new()
+	_notebook.setup_notebook()
+	_desk_docs.add_child(_notebook)
+	_notebook.dropped.connect(_on_notebook_dropped)
+	_notebook.clicked.connect(_on_notebook_clicked)
+	_notebook.turn_requested.connect(func(p: int): Game.do_action("turn_notebook_page", {"page": p}))
+	_notebook.close_requested.connect(func(): Game.do_action("close_notebook"))
 	Game.state_changed.connect(_refresh)
 	_refresh()
 
@@ -87,51 +97,102 @@ func _refresh() -> void:
 	_refresh_desk(s)
 
 
-## Makes the documents on the desk match s.desk: a new worker's documents are built and
-## handed over; otherwise each is put where the state says, in the state's stacking order.
+## Makes the desk match s.desk: a new worker's documents are built and handed over; otherwise
+## everything is put where the state says, in the state's stacking order. The notebook shows
+## the form s.notebook says: in its tray, closed on the desk, or open at a page.
 func _refresh_desk(s: GameState) -> void:
+	var form := "tray" if s.notebook["place"] == "tray" else ("open" if s.notebook["open"] else "cover")
+	if (form != _notebook.form or s.notebook["page"] != _notebook.page) and not _notebook.is_dragging():
+		_notebook.show_form(form, s.notebook["page"])
 	var worker := int(s.queue[0]["id"]) if s.called and not s.queue.is_empty() else -1
-	if worker != _shown_worker or _desk_docs.get_child_count() != s.desk.size():
+	var papers := s.desk.filter(func(d): return d["doc"] != Sim.NOTEBOOK).size()
+	if worker != _shown_worker or _papers().size() != papers:
 		_build_documents(s)
 		if worker != -1 and worker != _shown_worker:
 			_play_hand_over()
 		_shown_worker = worker
-		return
 	if _tween and _tween.is_running():
 		return
+	_place_all(s)
+
+
+## Puts everything on the desk where s.desk says, stacked in its order. A document the player
+## is holding stays in their hand, on top, until it is dropped (then the state agrees).
+func _place_all(s: GameState) -> void:
 	var held: DeskDocument = null
-	for i in s.desk.size():
-		var entry: Dictionary = s.desk[i]
-		var node := _desk_docs.get_node_or_null("%sDoc" % str(entry["doc"]).to_pascal_case()) as DeskDocument
+	var stacked := 0
+	if s.notebook["place"] == "tray":
+		if not _notebook.is_dragging():
+			_notebook.place(DeskNotebook.TRAY.get_center())
+		_desk_docs.move_child(_notebook, 0)
+		stacked = 1
+	for entry in s.desk:
+		var node := _desk_node(entry["doc"])
 		if node == null:
 			continue
 		if node.is_dragging():
 			held = node
 		else:
 			node.place(Vector2(entry["x"], entry["y"]))
-		_desk_docs.move_child(node, i)
-	# The document in the player's hand stays on top until it is dropped (then the state agrees).
+		_desk_docs.move_child(node, stacked)
+		stacked += 1
 	if held:
 		held.move_to_front()
 
 
+func _desk_node(doc: String) -> DeskDocument:
+	if doc == Sim.NOTEBOOK:
+		return _notebook
+	return _desk_docs.get_node_or_null("%sDoc" % doc.to_pascal_case()) as DeskDocument
+
+
+## The worker's documents on the desk (everything but the notebook).
+func _papers() -> Array:
+	return _desk_docs.get_children().filter(func(n): return n != _notebook)
+
+
 func _build_documents(s: GameState) -> void:
 	finish_animations()
-	for child in _desk_docs.get_children():
+	for child in _papers():
 		_desk_docs.remove_child(child)
 		child.queue_free()
-	if s.desk.is_empty():
+	if not s.called or s.queue.is_empty():
 		return
 	var defs := {}
 	for doc in GameData.documents():
 		defs[doc["id"]] = doc
 	var handed: Dictionary = s.queue[0]["documents"]
 	for entry in s.desk:
+		if entry["doc"] == Sim.NOTEBOOK:
+			continue
 		var node := DeskDocument.new()
 		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
 		_desk_docs.add_child(node)
-		node.place(Vector2(entry["x"], entry["y"]))
 		node.dropped.connect(_on_document_dropped)
+	_place_all(s)
+
+
+## Dropped in its tray (it has already shrunk to its tray form while held there), the
+## notebook is stored; anywhere else on the desk it is moved (or taken out of the tray).
+## Dropping it back where it was changes nothing.
+func _on_notebook_dropped(_doc: String, center: Vector2i) -> void:
+	var s := Game.state
+	if _notebook.form == "tray":
+		if s.notebook["place"] == "desk":
+			Game.do_action("store_notebook")
+		else:
+			_place_all(s)
+		return
+	for d in s.desk:
+		if d["doc"] == Sim.NOTEBOOK and Vector2i(d["x"], d["y"]) == center and d == s.desk[-1]:
+			return
+	Game.do_action("move_document", {"doc": Sim.NOTEBOOK, "x": center.x, "y": center.y})
+
+
+## A click on the closed notebook on the desk opens it.
+func _on_notebook_clicked(_doc: String) -> void:
+	if _notebook.form == "cover":
+		Game.do_action("open_notebook")
 
 
 func _on_document_dropped(doc: String, center: Vector2i) -> void:
@@ -141,7 +202,7 @@ func _on_document_dropped(doc: String, center: Vector2i) -> void:
 ## The worker passes the pile down in the booth, then it lands on the desk. Only for show:
 ## the documents already rest where Game.state.desk says, and finish_animations() snaps there.
 func _play_hand_over() -> void:
-	var docs := _desk_docs.get_children()
+	var docs := _papers()
 	_tween = create_tween().set_parallel(true)
 	for i in docs.size():
 		var doc := docs[i] as DeskDocument
@@ -172,15 +233,12 @@ func finish_animations() -> void:
 	for child in _hand_over.get_children():
 		_hand_over.remove_child(child)
 		child.queue_free()
-	for doc in _desk_docs.get_children():
+	for doc in _papers():
 		doc.visible = true
 		doc.scale = Vector2.ONE
 		doc.mouse_filter = Control.MOUSE_FILTER_STOP
-	var s := Game.state
-	for entry in s.desk:
-		var node := _desk_docs.get_node_or_null("%sDoc" % str(entry["doc"]).to_pascal_case()) as DeskDocument
-		if node:
-			node.place(Vector2(entry["x"], entry["y"]))
+	if _notebook:
+		_place_all(Game.state)
 
 
 func _on_bell_pressed() -> void:

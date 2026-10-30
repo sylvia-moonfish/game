@@ -5,16 +5,21 @@ extends Panel
 ## Where it rests always comes from Game.state.desk; the drag itself is only on screen.
 
 signal dropped(doc: String, center: Vector2i)
+## Pressed and released without moving (less than CLICK_SLOP pixels).
+signal clicked(doc: String)
 
 const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)
 const INK := Color(0.3, 0.26, 0.22)
+const BOLD := preload("res://assets/fonts/galmuri/Galmuri11-Bold.ttf")
 const WIDTH := 156
 const PADDING := 6
+const CLICK_SLOP := 3.0
 
 var doc_id := ""
 var _dragging := false
 var _grab := Vector2.ZERO
+var _pressed_at := Vector2.ZERO
 
 
 ## Fills in the title and fields of `doc` (a GameData.documents() entry) from `values`.
@@ -22,17 +27,8 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 	doc_id = doc["id"]
 	name = "%sDoc" % doc_id.to_pascal_case()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = PAPER
-	style.set_border_width_all(1)
-	style.border_color = EDGE
-	add_theme_stylebox_override("panel", style)
-	var lines := VBoxContainer.new()
-	lines.name = "Lines"
-	lines.position = Vector2(PADDING, PADDING - 2)
-	lines.add_theme_constant_override("separation", 0)
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lines)
+	_set_paper(PAPER)
+	var lines := _make_lines()
 	_add_line(lines, "Title", doc["name"], true)
 	for f in doc["fields"]:
 		var value: Variant = values.get(f["id"], "")
@@ -74,15 +70,34 @@ func _half() -> Vector2:
 	return (size / 2).floor()
 
 
-func _add_line(box: VBoxContainer, line_name: String, text: String, bold: bool) -> void:
+func _set_paper(color: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_border_width_all(1)
+	style.border_color = EDGE
+	add_theme_stylebox_override("panel", style)
+
+
+func _make_lines() -> VBoxContainer:
+	var lines := VBoxContainer.new()
+	lines.name = "Lines"
+	lines.position = Vector2(PADDING, PADDING - 2)
+	lines.add_theme_constant_override("separation", 0)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lines)
+	return lines
+
+
+func _add_line(box: VBoxContainer, line_name: String, text: String, bold: bool) -> Label:
 	var l := Label.new()
 	l.name = line_name
 	l.text = text
 	l.add_theme_color_override("font_color", INK)
 	if bold:
-		l.add_theme_font_override("font", preload("res://assets/fonts/galmuri/Galmuri11-Bold.ttf"))
+		l.add_theme_font_override("font", BOLD)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(l)
+	return l
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -91,10 +106,13 @@ func _gui_input(event: InputEvent) -> void:
 		if button.pressed:
 			_dragging = true
 			_grab = button.position
+			_pressed_at = button.global_position
 			move_to_front()
 		elif _dragging:
 			_dragging = false
 			dropped.emit(doc_id, center())
+			if button.global_position.distance_to(_pressed_at) < CLICK_SLOP:
+				clicked.emit(doc_id)
 		accept_event()
 	var motion := event as InputEventMouseMotion
 	if motion and _dragging:

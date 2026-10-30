@@ -1,5 +1,5 @@
 {
-	"format": 8,
+	"format": 10,
 	"meta": {
 		"name": "Day 1, counter used up",
 		"description": "Day 1 with one approval left on the counter. The first worker is called, approved and handed over, which ends the morning intake (counter_empty)."
