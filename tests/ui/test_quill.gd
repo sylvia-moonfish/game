@@ -21,7 +21,7 @@ func _call_worker(rule: String) -> void:
 	await frames(2)
 	await click("CallBell")
 	node("Gameplay").finish_animations()
-	for place in [["application", 200, 80], ["id_card", 100, 235], ["permit", 230, 250]]:
+	for place in [["application", 200, 80], ["id_card", 100, 205], ["permit", 300, 235]]:
 		Game.do_action("move_document", {"doc": place[0], "x": place[1], "y": place[2]})
 	await frames(1)
 
@@ -82,7 +82,7 @@ func test_an_unrelated_pair_shakes_the_quill_away() -> void:
 	await frames(2)
 	for gone in ["QuillShake", "QuillMark1", "QuillMark2"]:
 		check(node(gone) == null, "%s gone after the shake" % gone)
-	check_eq((node("QuillButton") as Button).modulate.a, 1.0, "the quill is back in the tray")
+	check((node("QuillButton").get_node("Body") as Control).visible, "the quill is back in its place")
 
 
 func test_a_click_on_no_spot_only_shakes() -> void:

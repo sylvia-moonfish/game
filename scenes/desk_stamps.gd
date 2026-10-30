@@ -1,10 +1,11 @@
 extends Control
-## The stamp tray at the desk's right edge (plan step B5): the approve and deny stamps. The
-## quill (점검 깃펜) for pointing out evidence sits under the stamps.
+## The tools lying on the desk beside the notebook's tray, drawn over the papers: the approve
+## and deny stamps (plan step B5) and the quill (점검 깃펜) in its ink pot, for pointing out
+## evidence.
 ##
-## Clicking a stamp or the quill picks it up (the desk, scenes/gameplay.gd, carries it on the
-## cursor: a stamp stamps the application where the player clicks, the quill points at two
-## spots).
+## Clicking a stamp or the quill picks it up: it leaves its place, where a mark shows it will
+## come back to, and the desk (scenes/gameplay.gd) carries it on the cursor. A stamp stamps the
+## application where the player clicks, the quill points at two spots.
 ## Placeholder boxes until there is art.
 
 ## The player picked up a stamp: "approve" or "deny".
@@ -13,11 +14,59 @@ signal stamp_picked(verdict: String)
 signal quill_picked
 
 const DeskDocument := preload("res://scenes/desk_document.gd")
-## The tray, in desk pixels.
-const RECT := Rect2(404, 36, 52, 150)
-const GAP := 4
+## Where the tools lie, in desk pixels: to the right of the notebook's tray, along its bottom.
+const RECT := Rect2(66, 264, 148, 44)
+const GAP := 6
+const WOOD := Color(0.62, 0.44, 0.28)
+const FEATHER := Color(0.88, 0.86, 0.8)
+const NIB := Color(0.15, 0.13, 0.12)
+## A stamp: its handle stands on its face.
+const HANDLE := Vector2(20, 24)
+const BODY_SIZE := Vector2(DeskDocument.STAMP_SIZE.x, DeskDocument.STAMP_SIZE.y + HANDLE.y)
+const POT := Vector2(28, 18)
+const QUILL_SIZE := Vector2(24, 44)
+const QUILL_LEAN := 0.5
 
 var _held := ""
+
+
+## A whole stamp as it stands on the desk: the handle over the inked face (BODY_SIZE).
+static func stamp_body(verdict: String) -> Control:
+	var body := Control.new()
+	body.name = "Body"
+	body.size = BODY_SIZE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(_box(Rect2((BODY_SIZE.x - HANDLE.x) / 2, 0, HANDLE.x, HANDLE.y), WOOD))
+	var face := DeskDocument.stamp_face(verdict)
+	face.name = "Face"
+	face.position.y = HANDLE.y
+	body.add_child(face)
+	return body
+
+
+## The quill, leaning, with its nib at the bottom-left corner of QUILL_SIZE.
+static func quill_body() -> Control:
+	var body := Control.new()
+	body.name = "Body"
+	body.size = QUILL_SIZE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var feather := _box(Rect2(0, 0, 6, QUILL_SIZE.y), FEATHER)
+	feather.pivot_offset = Vector2(0, QUILL_SIZE.y)
+	feather.rotation = QUILL_LEAN
+	feather.add_child(_box(Rect2(0, QUILL_SIZE.y - 8, 6, 8), NIB))
+	body.add_child(feather)
+	return body
+
+
+static func _box(rect: Rect2, color: Color) -> Panel:
+	var box := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	box.add_theme_stylebox_override("panel", style)
+	box.position = rect.position
+	box.size = rect.size
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return box
 
 
 func _ready() -> void:
@@ -25,58 +74,53 @@ func _ready() -> void:
 	position = RECT.position
 	size = RECT.size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tray := Panel.new()
-	tray.name = "StampTrayBox"
-	tray.size = Vector2(RECT.size.x, DeskDocument.STAMP_SIZE.y * 2 + GAP * 3 + 8)
-	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tray)
-	var y := GAP + 4
+	var x := 0.0
 	for verdict in ["approve", "deny"]:
-		var b := Button.new()
-		b.name = "Stamp" + verdict.capitalize()
-		b.focus_mode = Control.FOCUS_NONE
-		b.flat = true
-		b.position = Vector2(2, y)
-		b.size = DeskDocument.STAMP_SIZE
-		var face := DeskDocument.stamp_face(verdict)
-		face.name = "Face"
-		b.add_child(face)
+		var b := _tool_button("Stamp" + verdict.capitalize(), x, BODY_SIZE.x)
+		var spot := _box(Rect2(0, HANDLE.y, BODY_SIZE.x, DeskDocument.STAMP_SIZE.y), Color(0, 0, 0, 0.25))
+		spot.name = "Spot"
+		b.add_child(spot)
+		b.add_child(stamp_body(verdict))
 		b.pressed.connect(func(): stamp_picked.emit(verdict))
-		add_child(b)
-		y += int(DeskDocument.STAMP_SIZE.y) + GAP
-
-	var quill := Button.new()
-	quill.name = "QuillButton"
-	quill.text = "tool.quill"
-	quill.focus_mode = Control.FOCUS_NONE
-	quill.position = Vector2(0, tray.size.y + GAP)
+		x += BODY_SIZE.x + GAP
+	var quill := _tool_button("QuillButton", x, RECT.size.x - x)
+	var body := quill_body()
+	body.position = Vector2(8, RECT.size.y - QUILL_SIZE.y - 2)
+	quill.add_child(body)
+	quill.add_child(_box(Rect2(2, RECT.size.y - POT.y, POT.x, POT.y), NIB))
 	quill.pressed.connect(func(): quill_picked.emit())
-	add_child(quill)
+
+
+func _tool_button(button_name: String, x: float, width: float) -> Button:
+	var b := Button.new()
+	b.name = button_name
+	b.focus_mode = Control.FOCUS_NONE
+	b.flat = true
+	b.position = Vector2(x, 0)
+	b.size = Vector2(width, RECT.size.y)
+	add_child(b)
+	return b
 
 
 ## Shows what `s` says: the tools are usable while a worker is at the counter.
 func refresh(s: GameState) -> void:
 	var judging := s.phase == "intake" and s.called
-	for verdict in ["approve", "deny"]:
-		var b := get_node("Stamp" + verdict.capitalize()) as Button
-		b.disabled = not judging
-		b.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == verdict else 1.0))
-	var quill := get_node("QuillButton") as Button
-	quill.disabled = not judging
-	quill.modulate = Color(1, 1, 1, 0.35 if not judging else (0.45 if _held == "quill" else 1.0))
+	for n in ["StampApprove", "StampDeny", "QuillButton"]:
+		(get_node(n) as Button).disabled = not judging
 
 
-## What the desk is holding: "approve", "deny", "quill" or "" for nothing; it looks lifted
-## out of the tray.
+## What the desk is holding: "approve", "deny", "quill" or "" for nothing; that tool leaves its
+## place on the desk.
 func set_held(verdict: String) -> void:
 	_held = verdict
-	refresh(Game.state)
+	(get_node("StampApprove/Body") as Control).visible = verdict != "approve"
+	(get_node("StampDeny/Body") as Control).visible = verdict != "deny"
+	(get_node("QuillButton/Body") as Control).visible = verdict != "quill"
 
 
-## Whether `point` (global) is on one of the tray's buttons, which then take the click.
+## Whether `point` (global) is on one of the tools, which then take the click.
 func is_button_at(point: Vector2) -> bool:
 	for b in find_children("*", "Button", true, false):
 		if (b as Control).is_visible_in_tree() and (b as Control).get_global_rect().has_point(point):
 			return true
 	return false
-

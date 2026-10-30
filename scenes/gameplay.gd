@@ -36,8 +36,11 @@ const LANDING_SCALE := 0.45
 const FLASH_TIME := 1.2
 ## Each step of the quill's shake (a wrong pick, or a click on no spot), in seconds.
 const SHAKE_STEP := 0.05
+## A stamp in hand: how faint the mark it will leave, and how far above it the stamp is held.
+const HELD_MARK_ALPHA := 0.5
+const HELD_LIFT := 4.0
 ## The officer (담당자), who takes approved applications, reaches in from the desk's right edge,
-## below the stamp tray. In desk pixels: where the arm can be seen, which is also where holding
+## bottom corner. In desk pixels: where the arm can be seen, which is also where holding
 ## an approved application brings it out; the arm's size; and how near the hand a held
 ## application's centre must come to snap onto it. Placeholder boxes until there is art.
 const OFFICER_SLOT := Rect2(300, 196, 160, 112)
@@ -70,7 +73,7 @@ var _stamps: DeskStamps
 ## The stamp the player is holding: "", "approve" or "deny". Only on screen, like a drag;
 ## stamping the application is the action.
 var _held_stamp := ""
-var _held_face: Panel
+var _held_face: Control
 ## "Ask for documents" (서류 요청), in the booth above the bell. Placeholder.
 var _ask: Button
 ## The officer's arm, its tween, and whether the held application has snapped onto the hand.
@@ -82,7 +85,7 @@ var _snapped := false
 ## The quill (점검 깃펜) is in hand: the player points at two spots to show a rule broken.
 ## Only on screen; a pair pointed at is the point_out action.
 var _quill_held := false
-var _quill_face: Panel
+var _quill_face: Control
 ## The first spot pointed at ("" for none), and its red frame.
 var _quill_first := ""
 var _quill_mark: Panel
@@ -459,12 +462,28 @@ func _pick_stamp(verdict: String) -> void:
 	_put_down_stamp()
 	_put_down_quill()
 	_held_stamp = verdict
-	_held_face = DeskDocument.stamp_face(verdict)
-	_held_face.name = "HeldStamp"
-	_held_face.top_level = true
+	_held_face = _held_stamp_face(verdict)
 	add_child(_held_face)
 	_held_face.position = (get_global_mouse_position() - DeskDocument.STAMP_SIZE / 2).round()
 	_stamps.set_held(verdict)
+
+
+## A stamp in hand: the stamp itself lifted up, and under it, where the cursor is, the faint
+## mark it will leave. The mark is the node's rect, so stamping lines up with what is shown.
+func _held_stamp_face(verdict: String) -> Control:
+	var held := Control.new()
+	held.name = "HeldStamp"
+	held.top_level = true
+	held.size = DeskDocument.STAMP_SIZE
+	held.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mark := DeskDocument.stamp_face(verdict)
+	mark.name = "Mark"
+	mark.modulate.a = HELD_MARK_ALPHA
+	held.add_child(mark)
+	var body := DeskStamps.stamp_body(verdict)
+	body.position.y = -body.size.y - HELD_LIFT
+	held.add_child(body)
+	return held
 
 
 func _put_down_stamp() -> void:
@@ -515,8 +534,9 @@ func _pick_quill() -> void:
 		return
 	_put_down_stamp()
 	_quill_held = true
-	_quill_face = _tool_face("tool.quill")
+	_quill_face = DeskStamps.quill_body()
 	_quill_face.name = "HeldQuill"
+	_quill_face.top_level = true
 	add_child(_quill_face)
 	_quill_face.position = _quill_face_at(get_global_mouse_position())
 	_stamps.set_held("quill")
@@ -623,9 +643,9 @@ func _clear_first_spot() -> void:
 		_quill_mark = null
 
 
-## The quill's face sits just above and right of the cursor, so the cursor's tip points.
+## The quill's nib, its bottom-left corner, is at the cursor.
 func _quill_face_at(point: Vector2) -> Vector2:
-	return (point + Vector2(3, -_quill_face.size.y - 3)).round()
+	return (point - Vector2(0, _quill_face.size.y)).round()
 
 
 ## The spot under `point` (global): "document.field", GameData.CALENDAR_SPOT,
@@ -673,20 +693,6 @@ func _field_rect(doc: DeskDocument, field: String) -> Rect2:
 
 func _calendar() -> Control:
 	return _year.get_parent() as Control
-
-
-## A small labelled box for a tool in hand (placeholder until there is art).
-func _tool_face(key: String) -> Panel:
-	var face := Panel.new()
-	face.top_level = true
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var word := Label.new()
-	word.text = key
-	word.position = Vector2(4, 1)
-	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.add_child(word)
-	face.size = Vector2(44, 18)
-	return face
 
 
 ## A red frame around `rect` (global), drawn over everything.

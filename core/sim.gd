@@ -26,7 +26,7 @@ const PILE_CENTER := Vector2i(230, 170)
 ## (the cover) and open (one page), so opening it never moves it. scenes/desk_notebook.gd
 ## draws it at this size.
 const NOTEBOOK := "notebook"
-const NOTEBOOK_SIZE := Vector2i(216, 272)
+const NOTEBOOK_SIZE := Vector2i(168, 196)
 ## The job application (GameData.STAMPED_DOCUMENT) has a fixed size, with a box near its
 ## bottom for the stamp. The box, and where a stamp lands, are in pixels from the
 ## application's centre. A stamp counts when at least balance.csv's

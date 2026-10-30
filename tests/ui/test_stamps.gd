@@ -64,6 +64,35 @@ func test_stamping_where_you_click() -> void:
 	check(app.get_node_or_null("StampMark1") != null, "both marks drawn")
 
 
+func test_a_tool_leaves_its_place_on_the_desk() -> void:
+	await _game_with_worker()
+	var tray := (node("NotebookTray") as Control).get_global_rect()
+	for n in ["StampApprove", "StampDeny", "QuillButton"]:
+		var rect := (node(n) as Control).get_global_rect()
+		check(rect.position.x >= tray.end.x and rect.end.y <= tray.end.y + 1, "%s lies beside the notebook's tray: %s" % [n, rect])
+	var body := node("StampDeny").get_node("Body") as Control
+	await click("StampDeny")
+	check(not body.visible, "the stamp left its place")
+	check((node("StampApprove").get_node("Body") as Control).visible, "the other one stays")
+	await click("StampApprove")
+	check(body.visible, "picking the other one brings it back")
+	check(not (node("StampApprove").get_node("Body") as Control).visible, "and takes that one")
+	await click("QuillButton")
+	check((node("StampApprove").get_node("Body") as Control).visible, "the stamp goes back for the quill")
+	check(not (node("QuillButton").get_node("Body") as Control).visible, "the quill left its pot")
+	await click("QuillButton")
+	check((node("QuillButton").get_node("Body") as Control).visible, "and goes back")
+
+
+func test_tools_lie_over_the_papers() -> void:
+	await _game_with_worker()
+	var deny := (node("StampDeny") as Control).get_global_rect().get_center() - DESK_ORIGIN
+	Game.do_action("move_document", {"doc": "application", "x": int(deny.x), "y": int(deny.y)})
+	await frames(1)
+	await click("StampDeny")
+	check(_held(), "a paper lying there does not hide the stamp")
+
+
 func test_a_held_stamp_can_be_put_back() -> void:
 	await _game_with_worker()
 	await click("StampDeny")
