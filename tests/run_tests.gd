@@ -13,6 +13,11 @@ func _initialize() -> void:
 		if not file.begins_with("test_") or not file.ends_with(".gd"):
 			continue
 		var script: GDScript = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			total += 1
+			failed += 1
+			print("FAIL  %s: the file doesn't load (see the SCRIPT ERROR above)" % file.get_basename())
+			continue
 		for m in script.get_script_method_list():
 			var test_name := str(m["name"])
 			var full := "%s:%s" % [file.get_basename(), test_name]

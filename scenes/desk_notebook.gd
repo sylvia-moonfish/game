@@ -55,7 +55,7 @@ func setup_notebook() -> void:
 				var origins := GameData.origins()
 				for o in origins:
 					if origins[o]["permit"]:
-						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + o, false)
+						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
 
 	_add_button("NotebookClose", "닫기", func(): close_requested.emit())
 	_add_button("NotebookPrev", "이전", func(): turn_requested.emit(page - 1))

@@ -40,7 +40,8 @@ func act_stamp(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.stamp(s, str(args.get("verdict", "")))
 
 
-## {"reason": "이름 불일치"}: picks the denial reason; "" or no reason clears it (사유 없음).
+## {"reason": "name_mismatch"}: picks the denial reason (an id in data/reasons.csv); "" or no
+## reason clears it (사유 없음).
 func act_set_reason(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.set_reason(s, str(args.get("reason", "")))
 

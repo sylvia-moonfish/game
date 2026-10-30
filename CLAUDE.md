@@ -40,7 +40,8 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 3. **Keep it deterministic.** Randomness comes only from `state.roll()`, `state.chance()` and `state.pick()`. Time moves only in ticks of 0.1 s (`Sim.TICKS_PER_SECOND`; `wait` action, or `Game.tick()`). Never use `randi()`, `randf()`, `Time` or `delta` inside rules.
 4. **Make visuals a function of state.** A scene must look right if it's built fresh from `Game.state` (refresh when `state_changed` fires). Transient animations are fine, but the resting picture comes from state.
 5. **Give clickable nodes stable, unique names** (`ApproveButton`, `PassportDoc`) so the bridge can find them.
-6. **When the state's shape changes**, bump `GameState.FORMAT` and migrate in `Snapshot.base_state()`. Player saves use the same snapshot format (`Game.make_snapshot()` into `user://saves/`).
+6. **When the state's shape changes**, bump `GameState.FORMAT` and migrate in `Snapshot.base_state()`. Player saves use the same snapshot format (`Game.make_snapshot()` into `user://saves/`). `Snapshot.OLDEST_FORMAT` (11) is the oldest format that loads; older files were not migrated (the game was unreleased).
+7. **The state holds ids, never text shown on screen.** Names, origins, species and reasons are stored as ids into `data/*.csv` (a name is `{"given", "family"}` name-part ids, plus `"typo": {"part", "seed"}` when misspelt; `GameData.name_text()` makes the typo from the seed). Look up what to show with `GameData.field_text()`, `name_text()`, `origin_name()`, `species_name()`, `reason_name()`. Every data table row has an id that never changes, so rows can be renamed or translated without breaking saves; a save pointing at a deleted row is refused (`Snapshot.missing_ids()`). `tests/test_state_ids.gd` fails if any Korean text reaches the state. See `docs/plans/02-다국어-지원.md`.
 
 ## Working loop for Claude
 
@@ -128,13 +129,14 @@ The user edits these in Excel ("CSV UTF-8"), Google Sheets or a text editor. `Ga
 
 - `days.csv`: `day,slots,counter,visitors_min,visitors_max,unqualified_min,unqualified_max,note`. A day without a row uses the closest earlier row. `Sim.roll_visitors` rolls the unqualified count, then the visitors, never leaving fewer qualified workers than slots; low reputation then takes qualified workers away.
 - `balance.csv`: `key,value,note`. Every key must be listed in `GameData.BALANCE_KEYS`. It includes the in-world calendar: day 1 is 312년 4월 10일.
-- `documents.csv`: one row per document field (`document,document_name,field,field_name,type`). Types: `text`, `origin`, `date`. A date is a game day number shown with `GameData.date_text()`.
+- `documents.csv`: one row per document field (`document,document_name,field,field_name,type`). Types (`GameData.FIELD_TYPES`): `text`, `name`, `species`, `origin`, `date`. A name, species or origin field holds ids; a date is a game day number shown with `GameData.date_text()`.
 - `notebook.csv`: the notebook's pages: `page,title,shows`, where `shows` is `rules` or `permit_origins` (`GameData.NOTEBOOK_SHOWS`).
 - `notebook_rules.csv`: the basic rules as the notebook words them: `id,text`. The notebook lists each line that some rule points at (`GameData.notebook_lines(rules)`), once, in this file's order. A line no rule points at is allowed and not shown.
-- `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,requires,reason,notebook`. `notebook` is the id of the rule's line in `notebook_rules.csv`; several rules can share one (both expiry rules point at "every document must be in date"), and an empty cell leaves the rule out of the notebook (common sense, like matching names). Fields are `document.field`. A rule is skipped when a document it reads (its fields, plus the space-separated `requires`) wasn't handed in; then only "서류 미비" applies. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason. "사유 없음" is not in the list: a denial handed over with no reason picked counts as 사유 없음.
-- `origins.csv`: `origin,permit` (yes/no). The origin names are placeholders.
+- `rules.csv`: the basic rules (기본 규칙): `rule,check,field_a,field_b,requires,reason,notebook`. `notebook` is the id of the rule's line in `notebook_rules.csv`; several rules can share one (both expiry rules point at "every document must be in date"), and an empty cell leaves the rule out of the notebook (common sense, like matching names). Fields are `document.field`. A rule is skipped when a document it reads (its fields, plus the space-separated `requires`) wasn't handed in; then only "서류 미비" applies. Checks the code knows are in `GameData.CHECKS`. Each rule's `reason` is a denial reason id from `reasons.csv`; several rules may share one. "사유 없음" is not in the list: a denial handed over with no reason picked counts as 사유 없음.
+- `reasons.csv`: `id,reason`: the denial reasons the player picks from, in list order.
+- `origins.csv`: `id,origin,permit` (yes/no). The origin names are placeholders.
 - `problems.csv`: `rule,weight`: how often an unqualified worker breaks each rule.
-- `names.csv` (`part,name`, part is given or family) and `species.csv`: placeholder pools for generated workers.
+- `names.csv` (`id,part,name`, part is given or family) and `species.csv` (`id,species`): placeholder pools for generated workers.
 - `balance.csv` also holds the generator's ranges and percentages (valid and expired days, name typos, missing documents, two problems).
 - `balance.csv`'s `reputation_*` keys: start (the baseline), limits, the drop per wrong denial or leaving, the recovery after a day with neither, and how many points below the baseline cost one qualified worker the next day (`Sim.lost_visitors`).
 

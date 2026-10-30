@@ -1,7 +1,7 @@
 ﻿rule,check,field_a,field_b,requires,reason,notebook,note
-all_documents,all_present,,,,서류 미비,documents,세 서류를 모두 내야 한다
-same_name,same,application.name,id_card.name,,이름 불일치,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
-same_origin,same,application.origin,id_card.origin,,출신지 불일치,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
-id_card_valid,not_expired,id_card.expires,,,신분증 만료,in_date,유효기간 당일까지는 유효
-permit_valid,not_expired,permit.expires,,,허가증 만료,in_date,유효기간 당일까지는 유효
-permit_origin,permit_origin,id_card.origin,,permit,허가 대상 국적 아님,permit_origin,허가증은 origins.csv에서 permit이 yes인 출신지에만 발행된다 (임시 사유 이름)
+all_documents,all_present,,,,missing_documents,documents,세 서류를 모두 내야 한다
+same_name,same,application.name,id_card.name,,name_mismatch,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
+same_origin,same,application.origin,id_card.origin,,origin_mismatch,,상식이라 수첩에 적지 않음 (튜토리얼에서 알려 줄 예정)
+id_card_valid,not_expired,id_card.expires,,,id_card_expired,in_date,유효기간 당일까지는 유효
+permit_valid,not_expired,permit.expires,,,permit_expired,in_date,유효기간 당일까지는 유효
+permit_origin,permit_origin,id_card.origin,,permit,origin_not_permitted,permit_origin,허가증은 origins.csv에서 permit이 yes인 출신지에만 발행된다 (임시 사유 이름)

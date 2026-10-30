@@ -100,13 +100,6 @@ func test_the_notebook_stays_through_workers_and_days() -> void:
 	check_eq(_entry(s)["doc"], Sim.NOTEBOOK, "still there")
 
 
-func test_old_saves_start_with_it_in_the_tray() -> void:
-	var r := Snapshot.base_state({"format": 9, "seed": 1, "state": {"desk": [{"doc": "notebook", "x": 340, "y": 160}]}})
-	var s: GameState = r["state"]
-	check_eq(_entry(s), {}, "off the desk")
-	check_eq(s.notebook, {"place": "tray", "open": false, "page": 0}, "in the tray")
-
-
 func test_pages_come_from_the_data() -> void:
 	var pages := GameData.notebook_pages()
 	check(pages.size() >= 2, "at least two pages")
@@ -159,8 +152,8 @@ func test_bad_notebook_rules_are_reported() -> void:
 func test_rules_point_at_real_lines() -> void:
 	var lines := [{"id": "in_date", "text": "x"}]
 	var head := "rule,check,field_a,field_b,requires,reason,notebook\n"
-	var bad := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,만료,indate\n", GameData.documents(), GameData.origins(), lines)
+	var bad := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,indate\n", GameData.documents(), GameData.origins(), GameData.parse_reasons("id,reason\nid_card_expired,만료\npermit_expired,만료2\n")["reasons"], lines)
 	check(" ".join(bad["errors"]).contains("line 2: notebook 'indate' is not an id in notebook_rules.csv"), "typo caught: %s" % [bad["errors"]])
-	var good := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,만료,in_date\ns,not_expired,permit.expires,,,만료2,\n", GameData.documents(), GameData.origins(), lines)
+	var good := GameData.parse_rules(head + "r,not_expired,id_card.expires,,,id_card_expired,in_date\ns,not_expired,permit.expires,,,permit_expired,\n", GameData.documents(), GameData.origins(), GameData.parse_reasons("id,reason\nid_card_expired,만료\npermit_expired,만료2\n")["reasons"], lines)
 	check_eq(good["errors"].size(), 0, "a line id or empty: %s" % [good["errors"]])
 	check_eq(good["rules"].map(func(r): return r["notebook"]), ["in_date", ""], "kept on each rule")

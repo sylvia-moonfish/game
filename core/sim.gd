@@ -105,31 +105,27 @@ static func call_next(s: GameState) -> Dictionary:
 		return fail("Worker #%d is already at the counter." % s.queue[0]["id"])
 	s.called = true
 	s.patience_left = int(s.queue[0]["patience"])
-	pile_documents(s, true)
+	pile_documents(s)
 	return ok({"id": s.queue[0]["id"]})
 
 
 ## Puts the called worker's documents on the desk as a pile, as if tossed over: in a random
-## order, each a little off PILE_CENTER. With `random` false (old saves) they are stacked
-## in file order, slightly fanned out, without using the random stream.
-static func pile_documents(s: GameState, random: bool) -> void:
+## order, each a little off PILE_CENTER.
+static func pile_documents(s: GameState) -> void:
 	var ids: Array = []
 	for doc in GameData.documents():
 		if s.queue[0]["documents"].has(doc["id"]):
 			ids.append(doc["id"])
-	if random:
-		for i in range(ids.size() - 1, 0, -1):
-			var j := s.roll(0, i)
-			var t: Variant = ids[i]
-			ids[i] = ids[j]
-			ids[j] = t
+	for i in range(ids.size() - 1, 0, -1):
+		var j := s.roll(0, i)
+		var t: Variant = ids[i]
+		ids[i] = ids[j]
+		ids[j] = t
 	var sx := GameData.balance("pile_spread_x")
 	var sy := GameData.balance("pile_spread_y")
 	_clear_documents(s)
 	for i in ids.size():
-		var x := PILE_CENTER.x + (s.roll(-sx, sx) if random else (i - 1) * 12)
-		var y := PILE_CENTER.y + (s.roll(-sy, sy) if random else (i - 1) * 8)
-		s.desk.append({"doc": ids[i], "x": x, "y": y})
+		s.desk.append({"doc": ids[i], "x": PILE_CENTER.x + s.roll(-sx, sx), "y": PILE_CENTER.y + s.roll(-sy, sy)})
 
 
 ## Moves a document on the desk to (x, y), its new centre in desk pixels, and puts it on top
@@ -389,8 +385,8 @@ static func day_report(s: GameState) -> Dictionary:
 static func worker_name(w: Dictionary) -> String:
 	for doc_id in ["application", "id_card"]:
 		var doc: Dictionary = w["documents"].get(doc_id, {})
-		if doc.get("name", "") != "":
-			return doc["name"]
+		if doc.get("name") is Dictionary:
+			return GameData.name_text(doc["name"])
 	return "#%d" % w["id"]
 
 

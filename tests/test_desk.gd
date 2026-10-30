@@ -93,14 +93,11 @@ func test_desk_clears_when_the_worker_is_done() -> void:
 	check_eq(_papers(s), [], "after the worker leaves")
 
 
-func test_old_saves_get_a_fixed_pile() -> void:
-	var a := Snapshot.base_state({"format": 7, "seed": 2, "state": {"called": true, "patience_left": 300}})
-	var b := Snapshot.base_state({"format": 7, "seed": 2, "state": {"called": true, "patience_left": 300}})
-	var s: GameState = a["state"]
-	check_eq(_papers(s).size(), _docs(s.queue[0]).size(), "documents on the desk")
-	check_eq(state_json(s), state_json(b["state"]), "same every time, and no random numbers used")
-	var fresh := Sim.new_game(2)
-	check_eq(s.rng_state, fresh.rng_state, "random stream untouched")
+func test_saves_before_format_11_are_refused() -> void:
+	var r := Snapshot.base_state({"format": 10, "seed": 2})
+	check_eq(r["ok"], false, "format 10")
+	check(str(r.get("error", "")).contains("too old"), "says why: %s" % r.get("error", ""))
+	check_eq(Snapshot.base_state({"format": 11, "seed": 2})["ok"], true, "format 11")
 
 
 func test_moves_replay_exactly() -> void:

@@ -61,22 +61,25 @@ func test_bad_balance_is_reported() -> void:
 		check(" ".join(errors).contains(cases[text]), "%s: expected '%s', got %s" % [JSON.stringify(text), cases[text], errors])
 
 
-func test_reasons_come_from_rules() -> void:
+func test_reasons_come_from_their_table() -> void:
 	GameData.load_files()
 	var reasons := GameData.reasons()
-	check_eq(reasons.size(), GameData.rules().size(), "one reason per rule (%s)" % reasons)
+	for rule in GameData.rules():
+		check(rule["reason"] in reasons, "%s's reason %s is in reasons.csv" % [rule["id"], rule["reason"]])
 	check(GameData.NO_REASON not in reasons, "사유 없음 is not a reason to pick")
+	check_eq(GameData.reason_name(""), GameData.NO_REASON, "no reason reads as 사유 없음")
+	check(GameData.reason_name("name_mismatch") != "name_mismatch", "a reason reads as its name")
 	check(GameData.date_text(1).ends_with("일"), "date_text: %s" % GameData.date_text(1))
 
 
-const DOCS := "document,document_name,field,field_name,type\napp,신청서,name,이름,text\napp,신청서,origin,출신지,origin\nid,신분증,name,이름,text\nid,신분증,expires,유효기간,date\n"
+const DOCS := "document,document_name,field,field_name,type\napp,신청서,name,이름,name\napp,신청서,origin,출신지,origin\nid,신분증,name,이름,name\nid,신분증,expires,유효기간,date\n"
 
 
 func test_bad_documents_are_reported() -> void:
 	var cases := {
 		"document,field\n": "missing column 'document_name'",
 		DOCS + "id,신분증,photo,사진,image\n": "type must be one of",
-		DOCS + "id,신분증,name,이름,text\n": "id.name appears twice",
+		DOCS + "id,신분증,name,이름,name\n": "id.name appears twice",
 		DOCS + "id,ID카드,age,나이,text\n": "id is called '신분증' on an earlier line",
 		DOCS + "id,신분증,,나이,text\n": "can't be empty",
 	}
@@ -88,9 +91,11 @@ func test_bad_documents_are_reported() -> void:
 
 func test_bad_origins_are_reported() -> void:
 	var cases := {
-		"origin,permit\n가,yes\n가,no\n": "'가' appears twice",
-		"origin,permit\n가,maybe\n": "permit must be yes or no",
-		"origin,permit\n": "there are no origins",
+		"origin,permit\n가,yes\n": "missing column 'id'",
+		"id,origin,permit\na,가,yes\na,나,no\n": "id 'a' appears twice",
+		"id,origin,permit\na,가,maybe\n": "permit must be yes or no",
+		"id,origin,permit\n,가,yes\n": "id and origin can't be empty",
+		"id,origin,permit\n": "there are no origins",
 	}
 	for text in cases:
 		var errors: PackedStringArray = GameData.parse_origins(text)["errors"]
@@ -99,23 +104,24 @@ func test_bad_origins_are_reported() -> void:
 
 func test_bad_rules_are_reported() -> void:
 	var docs: Array = GameData.parse_documents(DOCS)["documents"]
-	var origins := {"가": {"permit": true}}
+	var origins := {"ga": {"name": "가", "permit": true}}
+	var reasons := {"x": "엑스"}
 	var head := "rule,check,field_a,field_b,reason\n"
 	var cases := {
-		head + "r,same,app.name,id.nmae,이름 불일치\n": "field_b 'id.nmae' is not a document.field",
-		head + "r,same,app.name,id.expires,이상함\n": "field_a and field_b must have the same type",
-		head + "r,not_expired,app.name,,만료\n": "field_a must be a date field",
-		head + "r,all_present,app.name,,미비\n": "field_a must be empty",
-		head + "r,sniff,app.name,,냄새\n": "check must be one of",
-		head + "r,not_expired,id.expires,,\n": "reason can't be empty",
-		head + "r,not_expired,id.expires,,사유 없음\n": "reason can't be empty or '사유 없음'",
-		head + "r,all_present,,,미비\nr,all_present,,,미비\n": "rule 'r' appears twice",
+		head + "r,same,app.name,id.nmae,x\n": "field_b 'id.nmae' is not a document.field",
+		head + "r,same,app.name,id.expires,x\n": "field_a and field_b must have the same type",
+		head + "r,not_expired,app.name,,x\n": "field_a must be a date field",
+		head + "r,all_present,app.name,,x\n": "field_a must be empty",
+		head + "r,sniff,app.name,,x\n": "check must be one of",
+		head + "r,not_expired,id.expires,,\n": "reason '' is not an id in reasons.csv",
+		head + "r,not_expired,id.expires,,이름 불일치\n": "reason '이름 불일치' is not an id in reasons.csv",
+		head + "r,all_present,,,x\nr,all_present,,,x\n": "rule 'r' appears twice",
 	}
-	check_eq(GameData.parse_rules(head + "r,same,app.origin,id.name,x\n", docs, origins)["errors"].size(), 1, "origin vs text")
-	check_eq(GameData.parse_rules(head + "r,permit_origin,app.origin,,x\n", docs, {"가": {"permit": false}})["errors"].size(), 1, "permit_origin without a permit origin")
-	check_eq(GameData.parse_rules(head + "r,permit_origin,app.origin,,x\n", docs, origins)["errors"].size(), 0, "valid permit_origin")
+	check_eq(GameData.parse_rules(head + "r,same,app.origin,id.name,x\n", docs, origins, reasons)["errors"].size(), 1, "origin vs name")
+	check_eq(GameData.parse_rules(head + "r,permit_origin,app.origin,,x\n", docs, {"ga": {"name": "가", "permit": false}}, reasons)["errors"].size(), 1, "permit_origin without a permit origin")
+	check_eq(GameData.parse_rules(head + "r,permit_origin,app.origin,,x\n", docs, origins, reasons)["errors"].size(), 0, "valid permit_origin")
 	for text in cases:
-		var errors: PackedStringArray = GameData.parse_rules(text, docs, origins)["errors"]
+		var errors: PackedStringArray = GameData.parse_rules(text, docs, origins, reasons)["errors"]
 		check(" ".join(errors).contains(cases[text]), "%s: expected '%s', got %s" % [JSON.stringify(text), cases[text], errors])
 
 
@@ -132,3 +138,36 @@ func test_calendar_dates() -> void:
 	for c in cases:
 		var d := GameData.calendar_date(c[0], cal)
 		check_eq([d["year"], d["month"], d["day"]], [c[1], c[2], c[3]], "game day %d" % c[0])
+
+
+func test_bad_id_tables_are_reported() -> void:
+	var cases := [
+		[GameData.parse_reasons("id,reason\na,가\na,나\n"), "id 'a' appears twice"],
+		[GameData.parse_reasons("id,reason\na,사유 없음\n"), "can't be '사유 없음'"],
+		[GameData.parse_reasons("id,reason\n,가\n"), "id and reason can't be empty"],
+		[GameData.parse_reasons("id,reason\n"), "there are no reasons"],
+		[GameData.parse_species("species\n인간\n"), "missing column 'id'"],
+		[GameData.parse_species("id,species\nh,인간\nh,엘프\n"), "id 'h' appears twice"],
+		[GameData.parse_names("id,part,name\na,given,아렌\na,family,소\n"), "id 'a' appears twice"],
+		[GameData.parse_names("id,part,name\na,middle,아렌\n"), "part must be given or family"],
+		[GameData.parse_names("part,name\ngiven,아렌\n"), "missing column 'id'"],
+	]
+	for c in cases:
+		check(" ".join(c[0]["errors"]).contains(c[1]), "expected '%s', got %s" % [c[1], c[0]["errors"]])
+	var names := GameData.parse_names("id,part,name\naren,given,아렌\nsera,given,세라\nso,family,소\nben,family,벤\n")
+	check_eq(names["errors"].size(), 0, "good names: %s" % [names["errors"]])
+	check_eq(names["names"], {"given": ["aren", "sera"], "family": ["so", "ben"]}, "ids by part")
+	check_eq(names["texts"]["aren"], "아렌", "text by id")
+
+
+func test_shown_values_come_from_the_tables() -> void:
+	GameData.load_files()
+	var origin: String = GameData.origins().keys()[0]
+	check_eq(GameData.field_text(origin, "origin"), GameData.origins()[origin]["name"], "origin")
+	var species: String = GameData.species()[0]
+	check(GameData.field_text(species, "species") != species, "species reads as its name")
+	var given: String = GameData.names("given")[0]
+	var family: String = GameData.names("family")[0]
+	var name := {"given": given, "family": family}
+	check(not GameData.name_text(name).contains(given), "a name reads as its parts: %s" % GameData.name_text(name))
+	check_eq(GameData.field_text(name, "name"), GameData.name_text(name), "name field")

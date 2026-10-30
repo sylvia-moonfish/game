@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 10
+const FORMAT := 11
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -22,7 +22,7 @@ var queue: Array = [] ## Workers still to come today, front first. Shape in core
 var called: bool = false ## The front worker was called to the counter; their puzzle has started.
 var patience_left: int = 0 ## Ticks of patience the called worker has left.
 var stamp: String = "" ## Stamp on the front worker's application: "", "approve" or "deny".
-var reason: String = "" ## Denial reason picked for the front worker. "" is 사유 없음.
+var reason: String = "" ## Denial reason id picked for the front worker. "" is 사유 없음.
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
 ## centre in desk pixels (Sim.DESK_SIZE; it may be off the desk, see Sim.KEEP_ON_DESK). The called worker's documents, plus the notebook
 ## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.

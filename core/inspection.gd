@@ -3,10 +3,12 @@ extends RefCounted
 ## The basic rules (기본 규칙) applied to one worker's documents. Pure: no state is changed.
 ##
 ## Documents are JSON-friendly data, keyed by document id, holding only what was handed in:
-##   {"application": {"name": "...", "origin": "..."},
-##    "id_card": {"name": "...", "species": "...", "origin": "...", "expires": 12},
+##   {"application": {"name": {"given": "kael", "family": "ben"}, "origin": "philonia"},
+##    "id_card": {"name": {...}, "species": "elf", "origin": "philonia", "expires": 12},
 ##    "permit": {"expires": 9}}
-## A date is a game day number (see GameData.date_text()). A document left out is missing.
+## Values are ids into the data tables, never the names shown on screen (see
+## GameData.FIELD_TYPES). A date is a game day number (see GameData.date_text()). A document
+## left out is missing. Reasons are reason ids from data/reasons.csv.
 
 
 ## Checks `docs` against the rules in data/rules.csv on game day `today`.
@@ -45,7 +47,7 @@ static func passes(rule: Dictionary, docs: Dictionary, today: int, documents: Ar
 		"all_present":
 			return documents.all(func(d): return docs.has(d["id"]))
 		"same":
-			return str(value(docs, rule["a"])) == str(value(docs, rule["b"]))
+			return _same(value(docs, rule["a"]), value(docs, rule["b"]))
 		"not_expired":
 			return int(value(docs, rule["a"])) >= today
 		"permit_origin":
@@ -53,6 +55,14 @@ static func passes(rule: Dictionary, docs: Dictionary, today: int, documents: Ar
 			return origins.has(origin) and origins[origin]["permit"]
 	push_error("Unknown rule check '%s'." % rule["check"])
 	return false
+
+
+## Whether two field values are the same. A name ({"given", "family", maybe "typo"}) matches
+## only the same parts spelt the same way, whatever order its keys are in.
+static func _same(a: Variant, b: Variant) -> bool:
+	if a is Dictionary or b is Dictionary:
+		return JSON.stringify(a, "", true) == JSON.stringify(b, "", true)
+	return str(a) == str(b)
 
 
 ## The value of "document.field" in `docs`, or "" if it isn't there.

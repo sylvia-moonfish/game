@@ -105,7 +105,7 @@ func test_click_opens_and_pages_turn() -> void:
 	check_eq((n.get_node("NotebookNext") as Button).disabled, true, "no page after the last")
 	var origins := GameData.origins()
 	for o in origins:
-		var listed: bool = n.get_node("Page2").get_children().any(func(c): return c is Label and c.text == "· " + o)
+		var listed: bool = n.get_node("Page2").get_children().any(func(c): return c is Label and c.text == "· " + str(origins[o]["name"]))
 		check_eq(listed, origins[o]["permit"], "%s listed only if it gets a permit" % o)
 	await click("NotebookPrev")
 	await frames(1)

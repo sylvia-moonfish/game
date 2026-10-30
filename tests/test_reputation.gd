@@ -4,7 +4,7 @@ extends "res://tests/_suite.gd"
 
 
 func _worker(id: int, eligible: bool, patience: int = 600) -> Dictionary:
-	var reasons := [] if eligible else ["이름 불일치"]
+	var reasons := [] if eligible else ["name_mismatch"]
 	return {"id": id, "documents": {}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
@@ -34,7 +34,7 @@ func test_wrong_denial_lowers_it() -> void:
 	var s := _game(0, [true, false, true])
 	_judge(s, "deny")
 	check_eq(s.reputation, -_drop(), "denying a qualified worker")
-	_judge(s, "deny", "출신지 불일치")
+	_judge(s, "deny", "origin_mismatch")
 	check_eq(s.reputation, -2 * _drop(), "denying with a wrong reason")
 
 
@@ -42,7 +42,7 @@ func test_other_verdicts_leave_it_alone() -> void:
 	var s := _game(-5, [true, false, false, true])
 	_judge(s, "approve")
 	_judge(s, "approve")
-	_judge(s, "deny", "이름 불일치")
+	_judge(s, "deny", "name_mismatch")
 	check_eq(s.verdicts.map(func(v): return v["outcome"]), ["correct_approval", "wrong_approval", "correct_denial"], "outcomes")
 	check_eq(s.reputation, -5, "reputation during the day")
 
@@ -66,7 +66,7 @@ func test_a_clean_day_recovers_at_the_end() -> void:
 	var s := _game(-7, [true, false])
 	_judge(s, "approve")
 	check_eq(s.reputation, -7, "no recovery while the intake is open")
-	_judge(s, "deny", "이름 불일치")
+	_judge(s, "deny", "name_mismatch")
 	check_eq(s.phase, "intake_over", "day over")
 	check_eq(s.reputation, -7 + GameData.balance("reputation_daily_recovery"), "recovered")
 
@@ -74,7 +74,7 @@ func test_a_clean_day_recovers_at_the_end() -> void:
 func test_a_wrong_denial_means_no_recovery_that_day() -> void:
 	var s := _game(-7, [true, false])
 	_judge(s, "deny")
-	_judge(s, "deny", "이름 불일치")
+	_judge(s, "deny", "name_mismatch")
 	check_eq(s.reputation, -7 - _drop(), "only the drop")
 
 

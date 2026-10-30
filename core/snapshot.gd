@@ -2,7 +2,7 @@ class_name Snapshot
 extends RefCounted
 ## Snapshot, scenario and replay files all share one JSON format:
 ##   {
-##     "format": 10,
+##     "format": 11,
 ##     "meta": {"name": "...", "description": "..."},
 ##     "seed": 5,           optional: the new-game seed to start from (default 1)
 ##     "state": {...},      optional: GameState fields that replace the fresh game's values
@@ -12,6 +12,12 @@ extends RefCounted
 ##   }
 ## A full save has every state field and no actions. A scenario can be just a seed plus a
 ## few overrides and actions. A replay is the state a run started from plus every action since.
+## The state holds ids into data/*.csv, never names shown on screen, so a save reads the same
+## in any language and survives renamed rows.
+
+## The oldest format this build loads. Format 11 changed names, origins, species and reasons
+## from text to ids; the game was unreleased, so older files are not migrated.
+const OLDEST_FORMAT := 11
 
 
 static func read(path: String) -> Dictionary:
@@ -39,29 +45,60 @@ static func base_state(snap: Dictionary) -> Dictionary:
 	var format := int(snap.get("format", GameState.FORMAT))
 	if format > GameState.FORMAT:
 		return Sim.fail("Snapshot format %d is newer than this build (%d)." % [format, GameState.FORMAT])
-	if format < 2:
-		# Format 1 was the placeholder booth/office game; nothing in it carries over.
-		return Sim.fail("Snapshot format %d is from the placeholder game and can't be loaded." % format)
+	if format < OLDEST_FORMAT:
+		return Sim.fail("Snapshot format %d is too old to load (this build reads %d to %d). Format 11 stored ids instead of the names shown on screen." % [format, OLDEST_FORMAT, GameState.FORMAT])
 	var s := Sim.new_game(int(snap.get("seed", 1)))
 	var warnings := PackedStringArray()
 	if snap.has("state"):
 		if typeof(snap["state"]) != TYPE_DICTIONARY:
 			return Sim.fail("\"state\" must be an object.")
 		warnings = s.apply_dict(snap["state"])
-		# Format 7 added reputation_at_start. Older saves, and scenarios that only set the
-		# reputation, start the day with the reputation they give.
+		# Scenarios that only set the reputation start the day with the reputation they give.
 		if snap["state"].has("reputation") and not snap["state"].has("reputation_at_start"):
 			s.reputation_at_start = s.reputation
-		# Format 8 put the called worker's documents on the desk. Older saves with someone at
-		# the counter get them stacked in a fixed order, so loading uses no random numbers.
-		if format < 8 and s.called and not s.queue.is_empty() and s.desk.all(func(d): return d["doc"] == Sim.NOTEBOOK):
-			Sim.pile_documents(s, false)
-		# Format 9 kept the notebook on the desk at all times; format 10 gave it a tray. Older
-		# saves start with it in the tray.
-		if format < 10:
-			s.desk = s.desk.filter(func(d): return d["doc"] != Sim.NOTEBOOK)
-			s.notebook = {"place": "tray", "open": false, "page": 0}
+	var missing := missing_ids(s)
+	if not missing.is_empty():
+		return Sim.fail("This save points at rows no longer in data/*.csv: %s." % ", ".join(missing))
 	return Sim.ok({"state": s, "warnings": warnings})
+
+
+## The data rows `s` points at that the data files no longer have, as "origins.csv 'belmore'".
+## Rows can be renamed freely, since saves hold only ids; a deleted row breaks the saves that
+## used it, and this says which.
+static func missing_ids(s: GameState) -> PackedStringArray:
+	var missing := PackedStringArray()
+	var note := func(table: String, id: String) -> void:
+		var entry := "%s '%s'" % [table, id]
+		if entry not in missing:
+			missing.append(entry)
+	var origins := GameData.origins()
+	var species := GameData.species()
+	var reasons := GameData.reasons()
+	var workers: Array = s.queue + s.hired + s.verdicts.map(func(v): return v["worker"])
+	for w in workers:
+		for doc in GameData.documents():
+			var values: Dictionary = w["documents"].get(doc["id"], {})
+			for f in doc["fields"]:
+				var v: Variant = values.get(f["id"])
+				match f["type"]:
+					"origin":
+						if v != null and not origins.has(str(v)):
+							note.call("origins.csv", str(v))
+					"species":
+						if v != null and str(v) not in species:
+							note.call("species.csv", str(v))
+					"name":
+						if v is Dictionary:
+							for part in ["given", "family"]:
+								if not GameData.has_name_part(str(v.get(part, ""))):
+									note.call("names.csv", str(v.get(part, "")))
+		for r in w["answer"]["reasons"]:
+			if r not in reasons:
+				note.call("reasons.csv", r)
+	for r in [s.reason] + s.verdicts.map(func(v): return v["reason"]):
+		if r != "" and r not in reasons:
+			note.call("reasons.csv", r)
+	return missing
 
 
 ## JSON has no integer type, so whole-number floats come back as int.

@@ -9,7 +9,7 @@ func _worker(id: int, eligible: bool, reasons: Array = []) -> Dictionary:
 ## A day-1 game whose queue is: qualified #101, then unqualified #102 (이름 불일치, 신분증 만료).
 func _game() -> GameState:
 	var s := Sim.new_game(1)
-	s.queue = [_worker(101, true), _worker(102, false, ["이름 불일치", "신분증 만료"]), _worker(103, true)]
+	s.queue = [_worker(101, true), _worker(102, false, ["name_mismatch", "id_card_expired"]), _worker(103, true)]
 	return s
 
 
@@ -24,14 +24,14 @@ func _judge(s: GameState, verdict: String, reason: String = "") -> Dictionary:
 
 func test_grade_table() -> void:
 	var good := _worker(1, true)
-	var bad := _worker(2, false, ["이름 불일치", "신분증 만료"])
+	var bad := _worker(2, false, ["name_mismatch", "id_card_expired"])
 	check_eq(Sim.grade(good, "approve", ""), "correct_approval", "approve qualified")
 	check_eq(Sim.grade(bad, "approve", ""), "wrong_approval", "approve unqualified")
-	check_eq(Sim.grade(bad, "deny", "신분증 만료"), "correct_denial", "deny with one real reason")
-	check_eq(Sim.grade(bad, "deny", "출신지 불일치"), "wrong_denial", "deny with a wrong reason")
+	check_eq(Sim.grade(bad, "deny", "id_card_expired"), "correct_denial", "deny with one real reason")
+	check_eq(Sim.grade(bad, "deny", "origin_mismatch"), "wrong_denial", "deny with a wrong reason")
 	check_eq(Sim.grade(bad, "deny", ""), "wrong_denial", "deny unqualified with no reason")
 	check_eq(Sim.grade(good, "deny", ""), "wrong_denial", "deny qualified with no reason")
-	check_eq(Sim.grade(good, "deny", "이름 불일치"), "wrong_denial", "deny qualified with a reason")
+	check_eq(Sim.grade(good, "deny", "name_mismatch"), "wrong_denial", "deny qualified with a reason")
 
 
 func test_correct_approval() -> void:
@@ -52,7 +52,7 @@ func test_wrong_approval_tells_why() -> void:
 	var reputation := s.reputation
 	var r := _judge(s, "approve")
 	check_eq(r.get("outcome"), "wrong_approval", "outcome")
-	check_eq(r.get("reasons"), ["이름 불일치", "신분증 만료"], "reasons the NPC gives")
+	check_eq(r.get("reasons"), ["name_mismatch", "id_card_expired"], "reasons the NPC gives")
 	check_eq(s.counter, counter - 1, "counter")
 	check_eq(s.hired.size(), 1, "not hired")
 	check_eq(s.reputation, reputation, "reputation")
@@ -62,11 +62,11 @@ func test_denials_keep_the_counter() -> void:
 	var s := _game()
 	var counter := s.counter
 	check_eq(_judge(s, "deny").get("outcome"), "wrong_denial", "qualified worker denied with no reason")
-	check_eq(_judge(s, "deny", "신분증 만료").get("outcome"), "correct_denial", "denied with a real reason")
+	check_eq(_judge(s, "deny", "id_card_expired").get("outcome"), "correct_denial", "denied with a real reason")
 	check_eq(s.counter, counter, "counter")
 	check_eq(s.hired.size(), 0, "hired")
 	check_eq(s.verdicts.map(func(v): return [v["worker"]["id"], v["stamp"], v["reason"], v["outcome"]]),
-		[[101, "deny", "", "wrong_denial"], [102, "deny", "신분증 만료", "correct_denial"]], "verdicts")
+		[[101, "deny", "", "wrong_denial"], [102, "deny", "id_card_expired", "correct_denial"]], "verdicts")
 
 
 func test_stamp_and_reason_can_change_before_handing_over() -> void:
@@ -75,16 +75,16 @@ func test_stamp_and_reason_can_change_before_handing_over() -> void:
 	act(s, "call_next")
 	act(s, "stamp", {"verdict": "approve"})
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "출신지 불일치"})
-	act(s, "set_reason", {"reason": "이름 불일치"})
-	check_eq([s.stamp, s.reason], ["deny", "이름 불일치"], "after changes")
+	act(s, "set_reason", {"reason": "origin_mismatch"})
+	act(s, "set_reason", {"reason": "name_mismatch"})
+	check_eq([s.stamp, s.reason], ["deny", "name_mismatch"], "after changes")
 	act(s, "set_reason", {"reason": ""})
 	check_eq(s.reason, "", "reason cleared")
-	act(s, "set_reason", {"reason": "이름 불일치"})
+	act(s, "set_reason", {"reason": "name_mismatch"})
 	act(s, "stamp", {"verdict": "approve"})
 	check_eq([s.stamp, s.reason], ["approve", ""], "approve clears the reason")
 	act(s, "stamp", {"verdict": "deny"})
-	act(s, "set_reason", {"reason": "이름 불일치"})
+	act(s, "set_reason", {"reason": "name_mismatch"})
 	check_eq(act(s, "hand_over").get("outcome"), "correct_denial", "final judgement counts")
 
 
@@ -99,7 +99,7 @@ func test_refusals_change_nothing() -> void:
 		["call_next", {}, "calling a worker who is already at the counter"],
 		["hand_over", {}, "hand over without a stamp"],
 		["stamp", {"verdict": "maybe"}, "unknown verdict"],
-		["set_reason", {"reason": "이름 불일치"}, "reason without a deny stamp"],
+		["set_reason", {"reason": "name_mismatch"}, "reason without a deny stamp"],
 	]
 	for step in steps:
 		var r := act(s, step[0], step[1])
@@ -108,7 +108,7 @@ func test_refusals_change_nothing() -> void:
 	check_eq(state_json(s), before, "state")
 	act(s, "stamp", {"verdict": "deny"})
 	before = state_json(s)
-	check_eq(act(s, "set_reason", {"reason": "기분 나쁨"})["ok"], false, "unknown reason")
+	check_eq(act(s, "set_reason", {"reason": "bad_mood"})["ok"], false, "unknown reason")
 	check_eq(act(s, "set_reason", {"reason": GameData.NO_REASON})["ok"], false, "사유 없음 is not a reason to pick")
 	check_eq(state_json(s), before, "state after bad reasons")
 

@@ -3,7 +3,7 @@ extends "res://tests/_suite.gd"
 
 
 func _worker(id: int, eligible: bool, patience: int) -> Dictionary:
-	var reasons := [] if eligible else ["이름 불일치"]
+	var reasons := [] if eligible else ["name_mismatch"]
 	return {"id": id, "documents": {}, "planned": [], "patience": patience, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 

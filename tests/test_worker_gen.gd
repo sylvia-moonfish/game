@@ -85,13 +85,38 @@ func test_dates_stay_in_their_ranges() -> void:
 
 
 func test_name_typo_changes_one_vowel() -> void:
-	for seed_value in SEEDS:
-		var s := GameState.create(seed_value)
-		var typo := WorkerGen.name_typo(s, "아렌 소")
+	for seed_value in range(1, 200):
+		var typo := GameData.name_typo("아렌 소", seed_value)
 		check_eq(typo.length(), 4, "length of '%s'" % typo)
 		var diff := 0
 		for i in typo.length():
 			if typo[i] != "아렌 소"[i]:
 				diff += 1
 		check_eq(diff, 1, "'%s' differs in one place" % typo)
-	check_eq(WorkerGen.name_typo(GameState.create(1), "Aren"), "Aren", "no Hangul")
+		check_eq(GameData.name_typo("아렌 소", seed_value), typo, "seed %d gives the same typo every time" % seed_value)
+	check(GameData.name_typo("Aren", 5) != "Aren", "no Hangul still differs")
+
+
+func test_every_name_part_can_be_misspelt() -> void:
+	for part in ["given", "family"]:
+		for id in GameData.names(part):
+			for seed_value in [1, 2, 777, 999999]:
+				var plain := {"given": GameData.names("given")[0], "family": GameData.names("family")[0]}
+				plain[part] = id
+				var typo := plain.duplicate()
+				typo["typo"] = {"part": part, "seed": seed_value}
+				check(GameData.name_text(typo) != GameData.name_text(plain), "%s with seed %d: %s" % [id, seed_value, GameData.name_text(typo)])
+
+
+func test_misspelt_names_store_a_seed_not_text() -> void:
+	var found := false
+	for seed_value in SEEDS:
+		var s := GameState.create(seed_value)
+		var w := WorkerGen.make_worker(s, true)
+		var a: Variant = w["documents"].get("application", {}).get("name")
+		var b: Variant = w["documents"].get("id_card", {}).get("name")
+		for n in [a, b]:
+			if n is Dictionary and n.has("typo"):
+				found = true
+				check(n["typo"]["part"] in ["given", "family"] and n["typo"]["seed"] is int, "typo: %s" % [n])
+	check(found, "some worker in %d seeds has a misspelt name" % SEEDS)

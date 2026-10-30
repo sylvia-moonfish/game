@@ -7,22 +7,27 @@ extends RefCounted
 ##                       last row.
 ##   data/balance.csv    one value per row: key, value, note. Also holds the calendar.
 ##   data/documents.csv  one row per document field: document, document_name, field,
-##                       field_name, type (text | origin | date).
+##                       field_name, type (one of FIELD_TYPES).
+##   data/reasons.csv    the denial reasons (반려 사유) the player picks from, in order: id, reason.
 ##   data/rules.csv      the basic rules (기본 규칙): rule, check, field_a, field_b, requires,
-##                       reason, notebook (an id in notebook_rules.csv, or empty when the
+##                       reason (an id in reasons.csv), notebook (an id in notebook_rules.csv, or empty when the
 ##                       notebook doesn't mention the rule). Fields are written
 ##                       document.field. Checks are listed in CHECKS. A rule is checked
 ##                       only when every document its fields name, and every document in
 ##                       `requires` (space-separated), was handed in.
-##   data/origins.csv    the origins (출신지): origin, permit (yes | no).
+##   data/origins.csv    the origins (출신지): id, origin, permit (yes | no).
 ##   data/problems.csv   how often each rule is broken by an unqualified worker: rule, weight.
-##   data/names.csv      name parts for generated workers: part (given | family), name.
-##   data/species.csv    species for generated workers: species.
+##   data/names.csv      name parts for generated workers: id, part (given | family), name.
+##   data/species.csv    species for generated workers: id, species.
 ##   data/notebook.csv   the notebook's pages (수첩), in order: page, title, shows (what the
 ##                       page lists, one of NOTEBOOK_SHOWS).
 ##   data/notebook_rules.csv  the basic rules as the notebook words them, in order: id,
 ##                       text. Rules point at a line by its id; several rules may share
 ##                       one, and the notebook shows each line some rule points at, once.
+##
+## Every table is keyed like a database table: each row has an id that never changes, and
+## other tables and the game state point at rows only by id. The names shown on screen can
+## change freely without breaking saves (docs/plans/02-다국어-지원.md).
 ##
 ## Rules read these only when a day starts, and copy what they use into GameState. A saved
 ## state therefore keeps the values it was played with, even after the files change.
@@ -37,6 +42,7 @@ const ORIGINS_PATH := "res://data/origins.csv"
 const PROBLEMS_PATH := "res://data/problems.csv"
 const NAMES_PATH := "res://data/names.csv"
 const SPECIES_PATH := "res://data/species.csv"
+const REASONS_PATH := "res://data/reasons.csv"
 const NOTEBOOK_PATH := "res://data/notebook.csv"
 const NOTEBOOK_RULES_PATH := "res://data/notebook_rules.csv"
 ## What a notebook page can list: the lines of notebook_rules.csv, or the origins a permit
@@ -72,7 +78,9 @@ const BALANCE_KEYS := {
 	"pile_spread_x": [0, 200],
 	"pile_spread_y": [0, 150],
 }
-const FIELD_TYPES := ["text", "origin", "date"]
+## Field types. A name field holds {"given", "family"} name-part ids (plus "typo" when it is
+## misspelt, see name_text()); origin and species fields hold ids; a date is a game day.
+const FIELD_TYPES := ["text", "name", "species", "origin", "date"]
 ## Rule checks the code knows, and the field type each needs in field_a and field_b.
 ## "" means the column stays empty; "any" takes any field; "same_as_a" must match field_a's type.
 const CHECKS := {
@@ -88,10 +96,12 @@ static var _days: Array = [] ## Rows as {"day": int, "slots": int, ...}, sorted 
 static var _balance: Dictionary = {}
 static var _documents: Array = [] ## [{"id", "name", "fields": [{"id", "name", "type"}]}] in file order.
 static var _rules: Array = [] ## [{"id", "check", "a", "b", "requires": [doc ids], "reason", "notebook"}] in file order.
-static var _origins: Dictionary = {} ## origin -> {"permit": bool}, in file order.
+static var _origins: Dictionary = {} ## id -> {"name", "permit": bool}, in file order.
 static var _problems: Array = [] ## [{"rule", "weight"}] with weight > 0.
-static var _names: Dictionary = {} ## {"given": [...], "family": [...]}
-static var _species: Array = []
+static var _names: Dictionary = {} ## {"given": [ids], "family": [ids]}
+static var _name_parts: Dictionary = {} ## name-part id -> its text
+static var _species: Dictionary = {} ## id -> name, in file order.
+static var _reasons: Dictionary = {} ## id -> name, in file order.
 static var _notebook: Array = [] ## [{"title", "shows"}], page 1 first.
 static var _notebook_rules: Array = [] ## [{"id", "text"}] in file order.
 static var _loaded := false
@@ -104,14 +114,15 @@ static func load_files() -> Dictionary:
 	var balance := parse_balance(_read(BALANCE_PATH))
 	var documents := parse_documents(_read(DOCUMENTS_PATH))
 	var origins := parse_origins(_read(ORIGINS_PATH))
+	var reasons := parse_reasons(_read(REASONS_PATH))
 	var notebook_rules := parse_notebook_rules(_read(NOTEBOOK_RULES_PATH))
-	var rules := parse_rules(_read(RULES_PATH), documents["documents"], origins["origins"], notebook_rules["lines"])
+	var rules := parse_rules(_read(RULES_PATH), documents["documents"], origins["origins"], reasons["reasons"], notebook_rules["lines"])
 	var problems := parse_problems(_read(PROBLEMS_PATH), rules["rules"])
 	var names := parse_names(_read(NAMES_PATH))
 	var species := parse_species(_read(SPECIES_PATH))
 	var notebook := parse_notebook(_read(NOTEBOOK_PATH))
 	var errors := PackedStringArray()
-	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["rules.csv", rules], ["problems.csv", problems], ["names.csv", names], ["species.csv", species], ["notebook.csv", notebook], ["notebook_rules.csv", notebook_rules]]:
+	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["reasons.csv", reasons], ["rules.csv", rules], ["problems.csv", problems], ["names.csv", names], ["species.csv", species], ["notebook.csv", notebook], ["notebook_rules.csv", notebook_rules]]:
 		for e in part[1]["errors"]:
 			errors.append("%s: %s" % [part[0], e])
 	if not errors.is_empty():
@@ -125,7 +136,9 @@ static func load_files() -> Dictionary:
 	_rules = rules["rules"]
 	_problems = problems["problems"]
 	_names = names["names"]
+	_name_parts = names["texts"]
 	_species = species["species"]
+	_reasons = reasons["reasons"]
 	_notebook = notebook["pages"]
 	_notebook_rules = notebook_rules["lines"]
 	_loaded = true
@@ -158,9 +171,15 @@ static func rules() -> Array:
 	return _rules.duplicate(true)
 
 
+## id -> {"name", "permit": bool}, in file order.
 static func origins() -> Dictionary:
 	_ensure_loaded()
 	return _origins.duplicate(true)
+
+
+static func origin_name(id: String) -> String:
+	_ensure_loaded()
+	return str(_origins[id]["name"]) if _origins.has(id) else id
 
 
 static func problems() -> Array:
@@ -168,15 +187,88 @@ static func problems() -> Array:
 	return _problems.duplicate(true)
 
 
-## part is "given" or "family".
+## The name-part ids for `part`, "given" or "family".
 static func names(part: String) -> Array:
 	_ensure_loaded()
 	return _names[part].duplicate()
 
 
+## Whether `id` is a name part in names.csv.
+static func has_name_part(id: String) -> bool:
+	_ensure_loaded()
+	return _name_parts.has(id)
+
+
+## The species ids, in file order.
 static func species() -> Array:
 	_ensure_loaded()
-	return _species.duplicate()
+	return _species.keys()
+
+
+static func species_name(id: String) -> String:
+	_ensure_loaded()
+	return str(_species.get(id, id))
+
+
+## How a name field (see FIELD_TYPES) reads: "given family", with the misspelt part changed
+## by name_typo() when the name has a "typo" ({"part", "seed"}). The typo is made from its
+## seed every time, never stored as text, so it follows the names in the data.
+static func name_text(name: Dictionary) -> String:
+	_ensure_loaded()
+	var parts := PackedStringArray()
+	for part in ["given", "family"]:
+		var text := str(_name_parts.get(str(name.get(part, "")), "?"))
+		var typo: Dictionary = name.get("typo", {})
+		if typo.get("part", "") == part:
+			text = name_typo(text, int(typo.get("seed", 0)))
+		parts.append(text)
+	return " ".join(parts)
+
+
+## Vowels a Korean name typo may switch to (ㅏ ㅐ ㅓ ㅔ ㅗ ㅜ ㅡ ㅣ), as Hangul medial indices.
+const TYPO_VOWELS := [0, 1, 4, 5, 8, 13, 18, 20]
+const HANGUL_FIRST := 0xAC00
+const HANGUL_LAST := 0xD7A3
+
+
+## `text` with one letter changed, chosen by `seed` alone, and always different from `text`.
+## For Korean, the vowel of one syllable changes (아렌 → 아란). It uses its own random
+## numbers, so drawing a name never touches the game's.
+static func name_typo(text: String, seed_value: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var spots: Array = []
+	for i in text.length():
+		var c := text.unicode_at(i)
+		if c >= HANGUL_FIRST and c <= HANGUL_LAST:
+			spots.append(i)
+	if spots.is_empty():
+		return text + "?"
+	var i: int = spots[rng.randi_range(0, spots.size() - 1)]
+	var code := text.unicode_at(i) - HANGUL_FIRST
+	@warning_ignore("integer_division")
+	var lead := code / (21 * 28)
+	@warning_ignore("integer_division")
+	var vowel := (code / 28) % 21
+	var tail := code % 28
+	var vowels: Array = TYPO_VOWELS.filter(func(v): return v != vowel)
+	var new_vowel: int = vowels[rng.randi_range(0, vowels.size() - 1)]
+	var swapped := String.chr(HANGUL_FIRST + (lead * 21 + new_vowel) * 28 + tail)
+	return text.substr(0, i) + swapped + text.substr(i + 1)
+
+
+## A field's value as it reads on a document. Dates are shown by the caller (date_text()).
+static func field_text(value: Variant, type: String) -> String:
+	match type:
+		"name":
+			return name_text(value) if value is Dictionary else str(value)
+		"origin":
+			return origin_name(str(value))
+		"species":
+			return species_name(str(value))
+		"date":
+			return date_text(int(value))
+	return str(value)
 
 
 ## The notebook's pages, page 1 first: [{"title", "shows"}].
@@ -195,15 +287,17 @@ static func notebook_lines(rules: Array) -> Array:
 	return _notebook_rules.filter(func(l): return used.has(l["id"])).map(func(l): return l.duplicate())
 
 
-## The denial reasons the player picks from: each rule's reason once, in file order.
-## Leaving the reason empty means NO_REASON; it is not in this list.
+## The denial reason ids the player picks from, in reasons.csv order. Leaving the reason
+## empty means NO_REASON; it is not in this list.
 static func reasons() -> PackedStringArray:
 	_ensure_loaded()
-	var out := PackedStringArray()
-	for r in _rules:
-		if r["reason"] not in out:
-			out.append(r["reason"])
-	return out
+	return PackedStringArray(_reasons.keys())
+
+
+## How a reason id reads; "" is NO_REASON.
+static func reason_name(id: String) -> String:
+	_ensure_loaded()
+	return NO_REASON if id == "" else str(_reasons.get(id, id))
 
 
 ## Game days are numbered from 1; a date field holds a game day number too (0 is the day
@@ -327,28 +421,29 @@ static func parse_documents(text: String) -> Dictionary:
 
 
 static func parse_origins(text: String) -> Dictionary:
-	var t := parse_table(text, ["origin", "permit"])
+	var t := parse_table(text, ["id", "origin", "permit"])
 	var errors: PackedStringArray = t["errors"]
 	var origins := {}
 	for row in t["rows"]:
 		var at := "line %d: " % row["_line"]
-		if row["origin"] == "":
-			errors.append(at + "origin can't be empty.")
-		elif origins.has(row["origin"]):
-			errors.append(at + "'%s' appears twice." % row["origin"])
+		if row["id"] == "" or row["origin"] == "":
+			errors.append(at + "id and origin can't be empty.")
+		elif origins.has(row["id"]):
+			errors.append(at + "id '%s' appears twice." % row["id"])
 		elif row["permit"] not in ["yes", "no"]:
 			errors.append(at + "permit must be yes or no, got '%s'." % row["permit"])
 		else:
-			origins[row["origin"]] = {"permit": row["permit"] == "yes"}
+			origins[row["id"]] = {"name": row["origin"], "permit": row["permit"] == "yes"}
 	if origins.is_empty() and errors.is_empty():
 		errors.append("there are no origins.")
 	return {"origins": origins, "errors": errors}
 
 
-## `documents` and `origins` are what parse_documents() and parse_origins() returned, so
-## field references and the permit check can be validated; `notebook_lines` is what
-## parse_notebook_rules() returned, for the notebook column.
-static func parse_rules(text: String, documents: Array, origins: Dictionary, notebook_lines: Array = []) -> Dictionary:
+## `documents`, `origins` and `reasons` are what parse_documents(), parse_origins() and
+## parse_reasons() returned, so field references, the permit check and the reason column can
+## be validated; `notebook_lines` is what parse_notebook_rules() returned, for the notebook
+## column.
+static func parse_rules(text: String, documents: Array, origins: Dictionary, reasons: Dictionary, notebook_lines: Array = []) -> Dictionary:
 	var t := parse_table(text, ["rule", "check", "field_a", "field_b", "reason"])
 	var errors: PackedStringArray = t["errors"]
 	var rules: Array = []
@@ -363,8 +458,8 @@ static func parse_rules(text: String, documents: Array, origins: Dictionary, not
 			problems.append("rule can't be empty.")
 		elif rules.any(func(r): return r["id"] == row["rule"]):
 			problems.append("rule '%s' appears twice." % row["rule"])
-		if row["reason"] == "" or row["reason"] == NO_REASON:
-			problems.append("reason can't be empty or '%s'." % NO_REASON)
+		if not reasons.has(row["reason"]):
+			problems.append("reason '%s' is not an id in reasons.csv." % row["reason"])
 		if row["check"] not in CHECKS:
 			problems.append("check must be one of %s, got '%s'." % [", ".join(PackedStringArray(CHECKS.keys())), row["check"]])
 		else:
@@ -423,21 +518,25 @@ static func parse_problems(text: String, rules: Array) -> Dictionary:
 
 
 static func parse_names(text: String) -> Dictionary:
-	var t := parse_table(text, ["part", "name"])
+	var t := parse_table(text, ["id", "part", "name"])
 	var errors: PackedStringArray = t["errors"]
 	var names := {"given": [], "family": []}
+	var texts := {}
 	for row in t["rows"]:
 		var at := "line %d: " % row["_line"]
-		if row["part"] not in names:
+		if row["id"] == "" or row["name"] == "":
+			errors.append(at + "id and name can't be empty.")
+		elif texts.has(row["id"]):
+			errors.append(at + "id '%s' appears twice." % row["id"])
+		elif row["part"] not in names:
 			errors.append(at + "part must be given or family, got '%s'." % row["part"])
-		elif row["name"] == "":
-			errors.append(at + "name can't be empty.")
-		elif row["name"] not in names[row["part"]]:
-			names[row["part"]].append(row["name"])
+		else:
+			names[row["part"]].append(row["id"])
+			texts[row["id"]] = row["name"]
 	for part in names:
 		if names[part].size() < 2 and t["errors"].is_empty():
 			errors.append("needs at least two %s names." % part)
-	return {"names": names, "errors": errors}
+	return {"names": names, "texts": texts, "errors": errors}
 
 
 ## A line no rule points at is allowed (it may be for a rule added later); it just isn't shown.
@@ -487,17 +586,37 @@ static func parse_notebook(text: String) -> Dictionary:
 
 
 static func parse_species(text: String) -> Dictionary:
-	var t := parse_table(text, ["species"])
+	var t := _parse_named(text, "species")
+	if t["rows"].is_empty() and t["errors"].is_empty():
+		t["errors"].append("there are no species.")
+	return {"species": t["rows"], "errors": t["errors"]}
+
+
+## A reason named NO_REASON would be confused with picking none.
+static func parse_reasons(text: String) -> Dictionary:
+	var t := _parse_named(text, "reason")
+	for id in t["rows"]:
+		if t["rows"][id] == NO_REASON:
+			t["errors"].append("reason '%s' can't be '%s'; that is how no reason reads." % [id, NO_REASON])
+	if t["rows"].is_empty() and t["errors"].is_empty():
+		t["errors"].append("there are no reasons.")
+	return {"reasons": t["rows"], "errors": t["errors"]}
+
+
+## A table of `id` plus one name column to {"rows": {id: name}, "errors"}.
+static func _parse_named(text: String, column: String) -> Dictionary:
+	var t := parse_table(text, ["id", column])
 	var errors: PackedStringArray = t["errors"]
-	var species: Array = []
+	var rows := {}
 	for row in t["rows"]:
-		if row["species"] == "":
-			errors.append("line %d: species can't be empty." % row["_line"])
-		elif row["species"] not in species:
-			species.append(row["species"])
-	if species.is_empty() and errors.is_empty():
-		errors.append("there are no species.")
-	return {"species": species, "errors": errors}
+		var at := "line %d: " % row["_line"]
+		if row["id"] == "" or row[column] == "":
+			errors.append(at + "id and %s can't be empty." % column)
+		elif rows.has(row["id"]):
+			errors.append(at + "id '%s' appears twice." % row["id"])
+		else:
+			rows[row["id"]] = row[column]
+	return {"rows": rows, "errors": errors}
 
 
 ## A CSV with a header row to {"rows": [{column: cell, "_line": n}], "errors"}. Columns not

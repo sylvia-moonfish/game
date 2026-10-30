@@ -3,7 +3,7 @@ extends "res://tests/_suite.gd"
 
 
 func _worker(id: int, eligible: bool) -> Dictionary:
-	var reasons := [] if eligible else ["이름 불일치"]
+	var reasons := [] if eligible else ["name_mismatch"]
 	return {"id": id, "documents": {}, "planned": [], "patience": 600, "answer": {"eligible": eligible, "broken": [], "reasons": reasons}}
 
 
@@ -49,15 +49,15 @@ func test_using_the_counter_ends_it() -> void:
 
 func test_denials_never_use_the_counter() -> void:
 	var s := _game(6, 1, [false, false, true])
-	_judge(s, "deny", "이름 불일치")
-	_judge(s, "deny", "이름 불일치")
+	_judge(s, "deny", "name_mismatch")
+	_judge(s, "deny", "name_mismatch")
 	check_eq(s.phase, "intake", "still open after two denials")
 
 
 func test_running_out_of_workers_ends_it() -> void:
 	var s := _game(6, 8, [true, false])
 	_judge(s, "approve")
-	_judge(s, "deny", "이름 불일치")
+	_judge(s, "deny", "name_mismatch")
 	check_eq(s.phase, "intake_over", "phase")
 	check_eq(s.end_reasons, ["no_workers"], "reasons")
 	check_eq(s.unseen, 0, "unseen")

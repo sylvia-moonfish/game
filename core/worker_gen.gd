@@ -13,10 +13,8 @@ extends RefCounted
 
 ## Attempts at making a worker whose answer matches what was asked for.
 const MAX_TRIES := 20
-## Vowels a name typo may switch to (ㅏ ㅐ ㅓ ㅔ ㅗ ㅜ ㅡ ㅣ), as Hangul medial indices.
-const TYPO_VOWELS := [0, 1, 4, 5, 8, 13, 18, 20]
-const HANGUL_FIRST := 0xAC00
-const HANGUL_LAST := 0xD7A3
+## The largest seed a name typo is drawn with (GameData.name_typo()).
+const TYPO_SEEDS := 1000000
 
 
 ## `visitors` workers, `unqualified` of them with at least one broken rule, in random order.
@@ -73,7 +71,7 @@ static func valid_documents(s: GameState) -> Dictionary:
 	for o in origins:
 		if origins[o]["permit"]:
 			permit_origins.append(o)
-	var name := "%s %s" % [s.pick(GameData.names("given")), s.pick(GameData.names("family"))]
+	var name := {"given": s.pick(GameData.names("given")), "family": s.pick(GameData.names("family"))}
 	var species: String = s.pick(GameData.species())
 	var origin: String = s.pick(permit_origins if not permit_origins.is_empty() else origins.keys())
 	var docs := {}
@@ -81,12 +79,16 @@ static func valid_documents(s: GameState) -> Dictionary:
 		var d := {}
 		for f in doc["fields"]:
 			match f["type"]:
+				"name":
+					d[f["id"]] = name.duplicate()
+				"species":
+					d[f["id"]] = species
 				"origin":
 					d[f["id"]] = origin
 				"date":
 					d[f["id"]] = valid_date(s)
 				_:
-					d[f["id"]] = name if f["id"] == "name" else (species if f["id"] == "species" else "")
+					d[f["id"]] = ""
 		docs[doc["id"]] = d
 	return docs
 
@@ -132,7 +134,7 @@ static func break_rule(s: GameState, docs: Dictionary, rule_id: String) -> void:
 			var doc_id := ref.get_slice(".", 0)
 			var field := ref.get_slice(".", 1)
 			if docs.has(doc_id):
-				docs[doc_id][field] = different_value(s, docs[doc_id][field], _field_type(ref), field)
+				docs[doc_id][field] = different_value(s, docs[doc_id][field], _field_type(ref))
 		"not_expired":
 			var doc_id: String = rule["a"].get_slice(".", 0)
 			if docs.has(doc_id):
@@ -150,51 +152,35 @@ static func break_rule(s: GameState, docs: Dictionary, rule_id: String) -> void:
 
 
 ## A value that differs from `current`, of the given field type.
-static func different_value(s: GameState, current: Variant, type: String, field: String) -> Variant:
+static func different_value(s: GameState, current: Variant, type: String) -> Variant:
 	match type:
 		"origin":
 			var others: Array = GameData.origins().keys().filter(func(o): return o != current)
 			return s.pick(others) if not others.is_empty() else current
+		"species":
+			var others: Array = GameData.species().filter(func(o): return o != current)
+			return s.pick(others) if not others.is_empty() else current
 		"date":
 			return int(current) + s.roll(1, 30) * (1 if s.chance(0.5) else -1)
-	if field == "name":
-		return different_name(s, str(current))
+		"name":
+			return different_name(s, current)
 	return str(current) + "?"
 
 
-## A near miss (one vowel changed) or, name_typo_percent of the time otherwise, another name.
-static func different_name(s: GameState, current: String) -> String:
-	if s.roll(1, 100) <= GameData.balance("name_typo_percent"):
-		var typo := name_typo(s, current)
-		if typo != current:
-			return typo
+## A near miss (name_typo_percent of the time: one part misspelt, see GameData.name_text())
+## or another name.
+static func different_name(s: GameState, current: Dictionary) -> Dictionary:
+	if s.roll(1, 100) <= GameData.balance("name_typo_percent") and not current.has("typo"):
+		var typo := current.duplicate()
+		typo["typo"] = {"part": s.pick(["given", "family"]), "seed": s.roll(1, TYPO_SEEDS)}
+		return typo
 	for _i in 10:
-		var other := "%s %s" % [s.pick(GameData.names("given")), s.pick(GameData.names("family"))]
+		var other := {"given": s.pick(GameData.names("given")), "family": s.pick(GameData.names("family"))}
 		if other != current:
 			return other
-	return current + "?"
-
-
-## `text` with the vowel of one Hangul syllable changed (아렌 → 아란). Unchanged if it has none.
-static func name_typo(s: GameState, text: String) -> String:
-	var spots: Array = []
-	for i in text.length():
-		var c := text.unicode_at(i)
-		if c >= HANGUL_FIRST and c <= HANGUL_LAST:
-			spots.append(i)
-	if spots.is_empty():
-		return text
-	var i: int = s.pick(spots)
-	var code := text.unicode_at(i) - HANGUL_FIRST
-	@warning_ignore("integer_division")
-	var lead := code / (21 * 28)
-	@warning_ignore("integer_division")
-	var vowel := (code / 28) % 21
-	var tail := code % 28
-	var vowels: Array = TYPO_VOWELS.filter(func(v): return v != vowel)
-	var new_vowel: int = s.pick(vowels)
-	var swapped := String.chr(HANGUL_FIRST + (lead * 21 + new_vowel) * 28 + tail)
-	return text.substr(0, i) + swapped + text.substr(i + 1)
+	var marked := current.duplicate()
+	marked["typo"] = {"part": "family", "seed": 1}
+	return marked
 
 
 static func _field_type(ref: String) -> String:

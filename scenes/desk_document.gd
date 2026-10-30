@@ -38,7 +38,7 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 			_add_line(lines, f["id"].to_pascal_case(), "%s:" % f["name"], false)
 			_add_line(lines, f["id"].to_pascal_case() + "Date", "%s까지 유효" % GameData.date_text(int(value)), false)
 		else:
-			_add_line(lines, f["id"].to_pascal_case(), "%s: %s" % [f["name"], value], false)
+			_add_line(lines, f["id"].to_pascal_case(), "%s: %s" % [f["name"], GameData.field_text(value, f["type"])], false)
 	_fit()
 
 

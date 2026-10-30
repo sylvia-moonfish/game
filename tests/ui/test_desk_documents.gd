@@ -2,8 +2,11 @@ extends "res://tests/ui/_ui_suite.gd"
 ## The called worker's documents on the desk: the hand-over, reading them, dragging them.
 
 ## New game, ring the bell, let the hand-over finish.
+## A new game on a fixed seed, whose first worker hands in all three documents. (New Game
+## from the menu picks a random seed, and a worker with one document, or a pile with the top
+## paper hiding the rest, made these tests fail now and then.)
 func _call() -> void:
-	await click("NewGameButton")
+	await App.start_new_game(1)
 	await expect_screen("gameplay")
 	await frames(2)
 	await click("CallBell")
@@ -96,7 +99,7 @@ func test_documents_show_their_fields() -> void:
 			var value: Variant = w["documents"][doc["id"]][f["id"]]
 			var line_name: String = f["id"].to_pascal_case() + ("Date" if f["type"] == "date" else "")
 			var l := c.find_child(line_name, true, false) as Label
-			var expected: String = "%s까지 유효" % GameData.date_text(int(value)) if f["type"] == "date" else "%s: %s" % [f["name"], value]
+			var expected: String = "%s까지 유효" % GameData.date_text(int(value)) if f["type"] == "date" else "%s: %s" % [f["name"], GameData.field_text(value, f["type"])]
 			check(l != null and l.text == expected, "%s.%s reads '%s'" % [doc["id"], f["id"], expected])
 		var desk := Rect2(Vector2.ZERO, Vector2(Sim.DESK_SIZE))
 		check(desk.encloses(Rect2(c.position, c.size)), "%s lands fully on the desk" % doc["id"])
