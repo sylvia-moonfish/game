@@ -1,7 +1,7 @@
 extends "res://tests/_suite.gd"
 ## Asking the worker for missing documents (서류 요청): a forgetful worker hands them over,
-## one without them is sent away (a correct denial for missing documents), and asking when
-## nothing is missing costs patience.
+## one without them says so and stays (that line in the scroll is the evidence for a denial),
+## and asking when nothing is missing costs patience. Everything said goes in the scroll.
 
 
 ## Day 1 with the front worker called and, if `forgot`, holding back their permit; or, if
@@ -107,18 +107,78 @@ func test_approving_a_worker_without_it_is_wrong() -> void:
 	check("missing_documents" in r["reasons"], "the reason is missing documents")
 
 
-func test_a_worker_without_it_is_sent_away() -> void:
+func test_a_worker_without_it_says_so_and_stays() -> void:
 	var s := _called(false, true)
 	var w: Dictionary = s.queue[0]
-	var reputation := s.reputation
-	var counter := s.counter
 	var r := act(s, "ask_documents")
-	check_eq([r["reply"], r["outcome"]], ["sent_away", "correct_denial"], "sent away, correctly")
-	check_eq(s.verdicts[-1], {"worker": w, "stamp": "deny", "reason": "missing_documents", "outcome": "correct_denial", "sent_away": true}, "recorded as a denial for missing documents")
-	check_eq([s.called, s.reputation, s.counter, s.reply], [false, reputation, counter, "sent_away"], "nobody at the counter, nothing else changed, the reply shown")
-	check(s.queue.is_empty() or s.queue[0]["id"] != w["id"], "the next worker is up")
-	act(s, "call_next")
-	check_eq(s.reply, "", "the reply clears when the next worker is called")
+	check_eq(r["reply"], "lacks", "they don't have it")
+	check_eq([s.called, s.queue[0], s.reply], [true, w, "lacks"], "still at the counter, the reply shown")
+	check_eq(s.verdicts, [], "nothing judged yet")
+	check_eq(s.dialogue, [Sim.ASK_LINE, Sim.LACKS_LINE], "question and answer in the scroll")
+
+
+func test_denying_one_without_it_shows_the_line_and_the_notebook() -> void:
+	var s := _called(false, true)
+	var reputation := s.reputation
+	var spots := GameData.evidence(GameData.rules().filter(func(r): return r["id"] == "all_documents")[0])
+	check_eq(act(s, "point_out", {"a": spots[0], "b": spots[1]})["ok"], false, "not said yet")
+	act(s, "ask_documents")
+	check_eq(act(s, "point_out", {"a": spots[0], "b": spots[1]})["ok"], false, "the scroll is in its place")
+	act(s, "move_document", {"doc": Sim.SCROLL, "x": 300, "y": 40})
+	check_eq(act(s, "point_out", {"a": spots[0], "b": spots[1]})["ok"], false, "the notebook is shut")
+	open_notebook_at(s, "permit_origins")
+	check_eq(act(s, "point_out", {"a": spots[0], "b": spots[1]})["ok"], false, "the notebook is at another page")
+	open_notebook_at(s, "rules")
+	check_eq(act(s, "point_out", {"a": spots[1], "b": spots[0]})["found"], true, "found, either order")
+	check_eq(s.findings, ["all_documents"], "kept")
+	act(s, "stamp", {"verdict": "deny"})
+	var r := act(s, "hand_over")
+	check_eq([r["outcome"], s.verdicts[-1]["reason"], s.reputation], ["correct_denial", "missing_documents", reputation], "a correct denial for missing documents")
+
+
+func test_saying_it_is_not_evidence_against_someone_else() -> void:
+	var s := _called(false)
+	act(s, "ask_documents")
+	act(s, "move_document", {"doc": Sim.SCROLL, "x": 300, "y": 40})
+	open_notebook_at(s, "rules")
+	var r := act(s, "point_out", {"a": GameData.SCROLL_SPOT + "reply.all_there", "b": GameData.NOTEBOOK_LINE_SPOT + "documents"})
+	check_eq([r["ok"], r["found"], r["comparable"]], [true, false, false], "nothing compares those")
+	check_eq(act(s, "point_out", {"a": GameData.SCROLL_SPOT + Sim.LACKS_LINE, "b": GameData.NOTEBOOK_LINE_SPOT + "documents"})["ok"], false, "they never said they had none")
+
+
+func test_asking_again_gets_the_same_answer_and_costs_patience() -> void:
+	var s := _called(false, true)
+	act(s, "ask_documents")
+	var before := s.patience_left
+	check_eq(act(s, "ask_documents")["reply"], "lacks", "the same answer")
+	check_eq(s.patience_left, before - GameData.balance("ask_patience_seconds") * Sim.TICKS_PER_SECOND, "patience lost")
+	check_eq(s.dialogue, [Sim.ASK_LINE, Sim.LACKS_LINE, Sim.ASK_LINE, Sim.LACKS_LINE], "all of it written down")
+
+
+func test_the_scroll_keeps_everything_said_for_one_worker() -> void:
+	var s := _called(true)
+	act(s, "ask_documents")
+	act(s, "ask_documents")
+	check_eq(s.dialogue.slice(0, 4), [Sim.ASK_LINE, "reply.provided", Sim.ASK_LINE, "reply.all_there"], "questions and answers in order")
+	s.patience_left = 1 + int(s.queue[0]["patience"] * GameData.balance("nervous_percent") / 100)
+	act(s, "wait", {"ticks": 2})
+	act(s, "wait", {"ticks": 2})
+	check_eq(s.dialogue.count("patience.nervous"), 1, "getting nervous is said once")
+	act(s, "move_document", {"doc": Sim.SCROLL, "x": 300, "y": -500})
+	check_eq(s.desk[-1], {"doc": Sim.SCROLL, "x": 300, "y": -500}, "it can be pulled far up to read")
+	act(s, "stamp", {"verdict": "deny"})
+	act(s, "hand_over")
+	check_eq(s.dialogue, [], "the next worker starts a new one")
+	check(not s.desk.any(func(d): return d["doc"] == Sim.SCROLL), "and it went back to its place")
+
+
+func test_storing_the_scroll() -> void:
+	var s := _called(false)
+	check_eq(act(s, "store_scroll")["ok"], false, "already in its place")
+	act(s, "move_document", {"doc": Sim.SCROLL, "x": 300, "y": 40})
+	check_eq(act(s, "store_scroll")["ok"], true, "stored")
+	check(not s.desk.any(func(d): return d["doc"] == Sim.SCROLL), "off the desk")
+	check_eq(act(Sim.new_game(1), "move_document", {"doc": Sim.SCROLL, "x": 300, "y": 40})["ok"], false, "nobody at the counter")
 
 
 func test_denying_without_asking_needs_another_real_reason() -> void:
@@ -146,12 +206,6 @@ func test_asking_when_nothing_is_missing_costs_patience() -> void:
 	check_eq(s.patience_left, 1, "never below 1 from asking; the clock decides when they leave")
 
 
-func test_missing_documents_has_no_evidence_to_point_at() -> void:
-	for r in GameData.rules():
-		check_eq(GameData.evidence(r).is_empty(), r["check"] == "all_present", "%s: evidence %s" % [r["id"], GameData.evidence(r)])
-	check_eq(GameData.missing_documents_reason(), "missing_documents", "the reason for sending away")
-
-
 func test_nobody_to_ask() -> void:
 	var s := Sim.new_game(1)
 	check_eq(act(s, "ask_documents")["ok"], false, "nobody at the counter")
@@ -169,6 +223,12 @@ func test_forgetful_workers_are_judged_on_everything() -> void:
 		all.merge(w["held"])
 		check_eq(w["answer"], WorkerGen._answer_data(Inspection.evaluate(all, s.day)), "seed %d: answer with everything" % seed_value)
 	check(forgetful > 30 and forgetful < 150, "about forgot_percent of workers forget something: %d of 300" % forgetful)
+
+
+func test_an_older_save_drops_the_sent_away_reply() -> void:
+	var state := Sim.new_game(1).to_dict()
+	state["reply"] = "sent_away"
+	check_eq(Snapshot.base_state({"format": 17, "state": state})["state"].reply, "", "that line no longer exists")
 
 
 func test_an_older_save_uses_the_full_answer() -> void:

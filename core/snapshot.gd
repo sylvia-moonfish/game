@@ -54,6 +54,9 @@ static func base_state(snap: Dictionary) -> Dictionary:
 			return Sim.fail("\"state\" must be an object.")
 		if format < 17:
 			_use_full_answers(snap["state"])
+		# Workers without a document used to be sent away, with that reply; now they stay.
+		if format < 18 and snap["state"].get("reply", "") == "sent_away":
+			snap["state"]["reply"] = ""
 		warnings = s.apply_dict(snap["state"])
 		# Scenarios that only set the reputation start the day with the reputation they give.
 		if snap["state"].has("reputation") and not snap["state"].has("reputation_at_start"):
@@ -109,6 +112,9 @@ static func missing_ids(s: GameState) -> PackedStringArray:
 	for id in s.findings:
 		if not GameData.rules().any(func(r): return r["id"] == id):
 			note.call("rules.csv", id)
+	for line in s.dialogue:
+		if not Locale.has(line):
+			note.call("locale", line)
 	for r in s.reply_reasons + s.verdicts.map(func(v): return v["reason"]):
 		if r != "" and r not in reasons:
 			note.call("reasons.csv", r)

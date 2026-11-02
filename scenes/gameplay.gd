@@ -22,6 +22,7 @@ const SLOT_FILLED_ICON := preload("res://assets/art/icons/slot_filled.png")
 const COUNTER_ICON := preload("res://assets/art/icons/counter.png")
 const DeskDocument := preload("res://scenes/desk_document.gd")
 const DeskNotebook := preload("res://scenes/desk_notebook.gd")
+const DeskScroll := preload("res://scenes/desk_scroll.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
 const DeskReport := preload("res://scenes/desk_report.gd")
 const PauseMenu := preload("res://scenes/pause_menu.gd")
@@ -95,6 +96,7 @@ const DAY_BUTTON_AT := Vector2(46, 216)
 var _shown_worker := -1
 var _tween: Tween
 var _notebook: DeskNotebook
+var _scroll: DeskScroll
 var _stamps: DeskStamps
 ## The stamp the player is holding: "", "approve" or "deny". Only on screen, like a drag;
 ## stamping the application is the action.
@@ -171,6 +173,10 @@ func _ready() -> void:
 	_notebook.clicked.connect(_on_notebook_clicked)
 	_notebook.turn_requested.connect(func(p: int): Game.do_action("turn_notebook_page", {"page": p}))
 	_notebook.close_requested.connect(func(): Game.do_action("close_notebook"))
+	_scroll = DeskScroll.new()
+	_desk_docs.add_child(_scroll)
+	_scroll.setup_scroll()
+	_scroll.dropped.connect(_on_scroll_dropped)
 	Game.state_changed.connect(_refresh)
 	_refresh()
 
@@ -207,6 +213,8 @@ func _refresh() -> void:
 	_day.text = str(d["day"])
 	_feedback.text = _feedback_text(s)
 	_refresh_desk(s)
+	if _scroll.show_log(s.dialogue) and _scroll.newest_hidden():
+		_scroll.nudge()
 	# After the desk: rebuilding the papers ends any animation, the leaving face included.
 	_refresh_worker(s, at_counter)
 	_stamps.refresh(s)
@@ -322,6 +330,7 @@ func _notification(what: int) -> void:
 func _relabel() -> void:
 	_build_documents(Game.state)
 	_notebook.relabel()
+	_scroll.relabel()
 	_clear_report()
 	_refresh()
 
@@ -333,8 +342,11 @@ func _refresh_desk(s: GameState) -> void:
 	var form := "tray" if s.notebook["place"] == "tray" else ("open" if s.notebook["open"] else "cover")
 	if (form != _notebook.form or s.notebook["page"] != _notebook.page) and not _notebook.is_dragging():
 		_notebook.show_form(form, s.notebook["page"])
+	var scroll_form := "open" if s.desk.any(func(d): return d["doc"] == Sim.SCROLL) else "tray"
+	if scroll_form != _scroll.form and not _scroll.is_dragging():
+		_scroll.show_form(scroll_form)
 	var worker := int(s.queue[0]["id"]) if s.called and not s.queue.is_empty() else -1
-	var papers := s.desk.filter(func(d): return d["doc"] != Sim.NOTEBOOK).size()
+	var papers := s.desk.filter(func(d): return d["doc"] not in [Sim.NOTEBOOK, Sim.SCROLL]).size()
 	if worker != _shown_worker or _papers().size() != papers:
 		var before := _papers().map(func(n): return n.doc_id)
 		_build_documents(s)
@@ -361,6 +373,13 @@ func _place_all(s: GameState) -> void:
 			held = _notebook
 		_desk_docs.move_child(_notebook, 0)
 		stacked = 1
+	if not s.desk.any(func(d): return d["doc"] == Sim.SCROLL):
+		if not _scroll.is_dragging():
+			_scroll.place(DeskScroll.TRAY_CENTER)
+		if _scroll.is_lifted():
+			held = _scroll
+		_desk_docs.move_child(_scroll, stacked)
+		stacked += 1
 	for entry in s.desk:
 		var node := _desk_node(entry["doc"])
 		if node == null:
@@ -378,12 +397,14 @@ func _place_all(s: GameState) -> void:
 func _desk_node(doc: String) -> DeskDocument:
 	if doc == Sim.NOTEBOOK:
 		return _notebook
+	if doc == Sim.SCROLL:
+		return _scroll
 	return _desk_docs.get_node_or_null("%sDoc" % doc.to_pascal_case()) as DeskDocument
 
 
-## The worker's documents on the desk (everything but the notebook).
+## The worker's documents on the desk (everything but the notebook and the scroll).
 func _papers() -> Array:
-	return _desk_docs.get_children().filter(func(n): return n != _notebook)
+	return _desk_docs.get_children().filter(func(n): return n != _notebook and n != _scroll)
 
 
 func _build_documents(s: GameState) -> void:
@@ -398,7 +419,7 @@ func _build_documents(s: GameState) -> void:
 		defs[doc["id"]] = doc
 	var handed: Dictionary = s.queue[0]["documents"]
 	for entry in s.desk:
-		if entry["doc"] == Sim.NOTEBOOK:
+		if entry["doc"] in [Sim.NOTEBOOK, Sim.SCROLL]:
 			continue
 		var node := DeskDocument.new()
 		node.setup(defs[entry["doc"]], handed.get(entry["doc"], {}))
@@ -423,6 +444,20 @@ func _on_notebook_dropped(_doc: String, center: Vector2i) -> void:
 		if d["doc"] == Sim.NOTEBOOK and Vector2i(d["x"], d["y"]) == center and d == s.desk[-1]:
 			return
 	Game.do_action("move_document", {"doc": Sim.NOTEBOOK, "x": center.x, "y": center.y})
+
+
+## Dropped with its head over its place (it already shows only its head), the scroll is stored;
+## anywhere else on the desk it is moved, or taken out. With no worker at the counter it can't
+## come out, and goes back.
+func _on_scroll_dropped(_doc: String, center: Vector2i) -> void:
+	if _scroll.form == "tray":
+		if Game.state.desk.any(func(d): return d["doc"] == Sim.SCROLL):
+			Game.do_action("store_scroll")
+		else:
+			_place_all(Game.state)
+		return
+	if not Game.do_action("move_document", {"doc": Sim.SCROLL, "x": center.x, "y": center.y})["ok"]:
+		_refresh()
 
 
 ## A click on the closed notebook on the desk opens it.
@@ -789,8 +824,8 @@ func _put_down_quill() -> void:
 	_stamps.set_held("")
 
 
-## While the quill is held it follows the cursor. A click on a spot (a line on a paper, the
-## calendar, the notebook open at the permit origins) frames it; a click on a second spot
+## While the quill is held it follows the cursor. A click on a spot (a line on a paper or in the
+## scroll, the calendar, the notebook open at the permit origins or a rule line) frames it; a click on a second spot
 ## frames that too and points out the pair (point_out). Either way the quill then goes back
 ## to the tray: evidence found flashes a red line between the two; anything else (a pair
 ## that matches, or one nothing compares) shakes the quill first, and the frames go with it.
@@ -884,14 +919,21 @@ func _quill_face_at(point: Vector2) -> Vector2:
 
 
 ## The spot under `point` (global): "document.field", GameData.CALENDAR_SPOT,
-## GameData.NOTEBOOK_SPOT, or "" for none. Only what lies on top counts.
+## GameData.NOTEBOOK_SPOT, a notebook rule line (GameData.NOTEBOOK_LINE_SPOT), a line in the
+## scroll (GameData.SCROLL_SPOT), or "" for none. Only what lies on top counts.
 func _spot_at(point: Vector2) -> String:
 	var top := _top_at(point)
 	if top == _notebook:
 		var pages := GameData.notebook_pages()
-		if _notebook.form == "open" and _notebook.page < pages.size() and pages[_notebook.page]["shows"] == "permit_origins":
+		if _notebook.form != "open" or _notebook.page >= pages.size():
+			return ""
+		if pages[_notebook.page]["shows"] == "permit_origins":
 			return GameData.NOTEBOOK_SPOT
-		return ""
+		var rule := _notebook.rule_line_at(point)
+		return GameData.NOTEBOOK_LINE_SPOT + rule if rule != "" else ""
+	if top == _scroll:
+		var line := _scroll.line_at(point)
+		return GameData.SCROLL_SPOT + line if line != "" else ""
 	if top is DeskDocument:
 		var doc := top as DeskDocument
 		for d in GameData.documents():
@@ -912,6 +954,10 @@ func _spot_rect(spot: String) -> Rect2:
 		return _calendar().get_global_rect()
 	if spot == GameData.NOTEBOOK_SPOT:
 		return _notebook.get_global_rect()
+	if spot.begins_with(GameData.NOTEBOOK_LINE_SPOT):
+		return _notebook.rule_line_rect(spot.trim_prefix(GameData.NOTEBOOK_LINE_SPOT))
+	if spot.begins_with(GameData.SCROLL_SPOT):
+		return _scroll.line_rect(spot.trim_prefix(GameData.SCROLL_SPOT))
 	var doc := _desk_node(spot.get_slice(".", 0))
 	return _field_rect(doc, spot.get_slice(".", 1)) if doc else Rect2()
 

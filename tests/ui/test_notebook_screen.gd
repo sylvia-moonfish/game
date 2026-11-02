@@ -164,7 +164,7 @@ func test_documents_and_notebook_stack_by_last_touched() -> void:
 	Game.do_action("stamp", {"verdict": "deny"})
 	Game.do_action("hand_over")
 	await frames(1)
-	check_eq(desk.get_child_count(), 1, "only the notebook is left")
+	check_eq(desk.get_child_count(), 2, "only the notebook and the scroll are left")
 	check_eq(Game.state.notebook["open"], true, "still open")
 
 

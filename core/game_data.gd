@@ -94,11 +94,14 @@ const CHECKS := {
 	"not_expired": ["date", ""], ## The date is today or later.
 	"permit_origin": ["origin", ""], ## The origin has permit = yes in origins.csv.
 }
-## Spots for the quill that are not document fields: the tear-off calendar (today) and the
-## notebook's page of origins a permit is issued to.
+## Spots for the quill that are not document fields: the tear-off calendar (today), the
+## notebook's page of origins a permit is issued to, a rule line in the notebook (this plus its
+## id in notebook_rules.csv) and a line in the scroll (this plus its locale key).
 const CALENDAR_SPOT := "calendar.today"
 const NOTEBOOK_SPOT := "notebook.permit_origins"
-## The document every worker has (though they may forget to hand it in at first) and the
+const NOTEBOOK_LINE_SPOT := "notebook_rule."
+const SCROLL_SPOT := "scroll."
+## The document every worker has and always hands in, and the
 ## player stamps (구인 신청서). documents.csv
 ## must have it.
 const STAMPED_DOCUMENT := "application"
@@ -152,6 +155,9 @@ static func load_files() -> Dictionary:
 			errors.append("%s: %s" % [part[0], e])
 	if errors.is_empty() and not documents["documents"].any(func(d): return d["id"] == STAMPED_DOCUMENT):
 		errors.append("documents.csv: there is no '%s'; every worker has it and the player stamps it." % STAMPED_DOCUMENT)
+	for r in rules["rules"] if errors.is_empty() else []:
+		if r["check"] == "all_present" and r["notebook"] == "":
+			errors.append("rules.csv: '%s' needs a notebook line: it is the evidence for missing documents." % r["id"])
 	if errors.is_empty():
 		var texts := {
 			"documents.csv": [["document", documents["documents"].map(func(d): return d["id"])],
@@ -401,17 +407,9 @@ static func evidence(rule: Dictionary) -> Array:
 			return [rule["a"], CALENDAR_SPOT]
 		"permit_origin":
 			return [rule["a"], NOTEBOOK_SPOT]
+		"all_present":
+			return [SCROLL_SPOT + Sim.LACKS_LINE, NOTEBOOK_LINE_SPOT + rule["notebook"]]
 	return []
-
-
-## The reason a worker sent away for missing documents is denied with: the reason of the
-## missing-documents rule (check all_present).
-static func missing_documents_reason() -> String:
-	_ensure_loaded()
-	for r in _rules:
-		if r["check"] == "all_present":
-			return r["reason"]
-	return ""
 
 
 ## How a reason id reads in the current language; "" is no reason (사유 없음).

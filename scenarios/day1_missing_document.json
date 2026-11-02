@@ -1,0 +1,15 @@
+{
+	"format": 18,
+	"meta": {
+		"name": "Missing document, scroll out",
+		"description": "Day 1: the first worker has no permit, says so when asked, and the scroll with the notebook at its rules are out to point at."
+	},
+	"seed": 26,
+	"actions": [
+		{"type": "call_next", "args": {}},
+		{"type": "ask_documents", "args": {}},
+		{"type": "move_document", "args": {"doc": "notebook", "x": 90, "y": 110}},
+		{"type": "open_notebook", "args": {}},
+		{"type": "move_document", "args": {"doc": "scroll", "x": 360, "y": 40}}
+	]
+}

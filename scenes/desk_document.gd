@@ -14,6 +14,8 @@ const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)
 const INK := Color(0.3, 0.26, 0.22)
 const BOLD := preload("res://assets/fonts/galmuri/Galmuri11-Bold.ttf")
+const BODY := preload("res://assets/fonts/galmuri/Galmuri11.ttf")
+const FONT_SIZE := 12
 const WIDTH := 156
 const PADDING := 6
 const CLICK_SLOP := 3.0
@@ -226,6 +228,22 @@ func _add_line(box: VBoxContainer, line_name: String, text: String, bold: bool) 
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(l)
 	return l
+
+
+## Long lines wrap inside `width` at spaces only. (Godot's own wrapping may split a Korean word
+## between syllables.) Continued lines are indented.
+func _wrap(l: Label, width: float) -> void:
+	var lines: PackedStringArray = []
+	var line := ""
+	for word in l.text.split(" ", false):
+		var tried := word if line == "" else line + " " + word
+		if line != "" and BODY.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > width:
+			lines.append(line)
+			line = "  " + word
+		else:
+			line = tried
+	lines.append(line)
+	l.text = "\n".join(lines)
 
 
 func _gui_input(event: InputEvent) -> void:

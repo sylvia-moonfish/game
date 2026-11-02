@@ -18,14 +18,14 @@ func _settle() -> void:
 	await frames(1)
 
 
-## The worker's documents on screen (everything on the desk but the notebook).
+## The worker's documents on screen (everything on the desk but the notebook and the scroll).
 func _doc_nodes() -> Array:
-	return node("DeskDocs").get_children().filter(func(n): return n.name != "Notebook")
+	return node("DeskDocs").get_children().filter(func(n): return n.name not in ["Notebook", "Scroll"])
 
 
-## Everything on the desk, bottom first.
+## Everything on the desk but the scroll, bottom first.
 func _desk_nodes() -> Array:
-	return node("DeskDocs").get_children()
+	return node("DeskDocs").get_children().filter(func(n): return n.name != "Scroll")
 
 
 func _node_for(doc: String) -> Control:
@@ -57,7 +57,7 @@ func _grab_point(c: Control) -> Array:
 
 
 func _visible_point(c: Control) -> Array:
-	var above: Array = _desk_nodes().slice(c.get_index() + 1).map(func(n): return (n as Control).get_global_rect())
+	var above: Array = _desk_nodes().slice(_desk_nodes().find(c) + 1).map(func(n): return (n as Control).get_global_rect())
 	var r := c.get_global_rect()
 	for y in range(int(r.position.y) + 2, int(r.end.y) - 1, 3):
 		for x in range(int(r.position.x) + 2, int(r.end.x) - 1, 3):
@@ -80,7 +80,7 @@ func test_bell_hands_the_documents_over() -> void:
 		var c := _node_for(entry["doc"])
 		check(c != null and c.visible, "%s shown" % entry["doc"])
 		if c:
-			check_eq(c.get_index(), i + 1, "%s stacked as in the state, above the notebook in its tray" % entry["doc"])
+			check_eq(_desk_nodes().find(c), i + 1, "%s stacked as in the state, above the notebook in its tray" % entry["doc"])
 			check_eq(_center(c), Vector2i(entry["x"], entry["y"]), "%s where the state says" % entry["doc"])
 			check_eq(c.scale, Vector2.ONE, "%s full size" % entry["doc"])
 
@@ -116,7 +116,7 @@ func test_dragging_moves_a_document_and_puts_it_on_top() -> void:
 	await frames(1)
 	var top: Dictionary = Game.state.desk[-1]
 	check_eq(top["doc"], bottom, "on top in the state")
-	check_eq(c.get_index(), _desk_nodes().size() - 1, "on top on screen")
+	check_eq(_desk_nodes().find(c), _desk_nodes().size() - 1, "on top on screen")
 	check_eq(Vector2i(top["x"], top["y"]), before + Vector2i(-60, 40), "moved as far as it was dragged")
 	check_eq(_center(c), Vector2i(top["x"], top["y"]), "screen matches the state")
 
@@ -165,9 +165,9 @@ func test_a_held_document_stays_on_top_while_time_passes() -> void:
 		InputSim.mouse_move(tree, grab + Vector2(10, 6) * (step + 1), MOUSE_BUTTON_MASK_LEFT)
 		Game.tick(1)
 		await frames(1)
-		check_eq(c.get_index(), _desk_nodes().size() - 1, "on top while held, tick %d" % (step + 1))
+		check_eq(_desk_nodes().find(c), _desk_nodes().size() - 1, "on top while held, tick %d" % (step + 1))
 	check(Game.state.desk[-1]["doc"] != str(c.doc_id), "the state only changes on release")
 	InputSim.mouse_button(tree, grab + Vector2(30, 18), MOUSE_BUTTON_LEFT, false)
 	await frames(1)
 	check_eq(Game.state.desk[-1]["doc"], str(c.doc_id), "on top in the state after release")
-	check_eq(c.get_index(), _desk_nodes().size() - 1, "still on top on screen")
+	check_eq(_desk_nodes().find(c), _desk_nodes().size() - 1, "still on top on screen")

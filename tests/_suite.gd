@@ -60,7 +60,8 @@ func broken_for(reasons: Array) -> Array:
 
 
 ## Points the quill at the evidence for `reason` on the called worker (opening the notebook at
-## the permit origins page when needed), as a player would. True if some was found.
+## the page needed, and for missing documents asking for them with the scroll out), as a player
+## would. True if some was found.
 func point_out_reason(s: GameState, reason: String) -> bool:
 	for r in GameData.rules():
 		var spots := GameData.evidence(r)
@@ -68,6 +69,11 @@ func point_out_reason(s: GameState, reason: String) -> bool:
 			continue
 		if GameData.NOTEBOOK_SPOT in spots:
 			open_notebook_at_origins(s)
+		if r["check"] == "all_present":
+			if Sim.LACKS_LINE not in s.dialogue:
+				act(s, "ask_documents")
+			act(s, "move_document", {"doc": Sim.SCROLL, "x": 300, "y": 40})
+			open_notebook_at(s, "rules")
 		if act(s, "point_out", {"a": spots[0], "b": spots[1]}).get("found", false):
 			return true
 	return false
@@ -75,11 +81,16 @@ func point_out_reason(s: GameState, reason: String) -> bool:
 
 ## Takes the notebook out (if in its tray), opens it and turns to the permit origins page.
 func open_notebook_at_origins(s: GameState) -> void:
+	open_notebook_at(s, "permit_origins")
+
+
+## Takes the notebook out (if in its tray), opens it and turns to the page that shows `shows`.
+func open_notebook_at(s: GameState, shows: String) -> void:
 	if s.notebook["place"] == "tray":
 		act(s, "move_document", {"doc": Sim.NOTEBOOK, "x": 300, "y": 160})
 	if not s.notebook["open"]:
 		act(s, "open_notebook")
 	var pages := GameData.notebook_pages()
 	for i in pages.size():
-		if pages[i]["shows"] == "permit_origins":
+		if pages[i]["shows"] == shows:
 			act(s, "turn_notebook_page", {"page": i})

@@ -10,8 +10,7 @@ func _play_day(s: GameState, how: String) -> void:
 		act(s, "call_next")
 		fetch_application(s)
 		if how == "right" and w["documents"].size() < GameData.documents().size():
-			if act(s, "ask_documents")["reply"] == "sent_away":
-				continue
+			act(s, "ask_documents")
 		if how == "deny_all" or not w["answer"]["eligible"]:
 			act(s, "stamp", {"verdict": "deny"})
 			if how == "right":

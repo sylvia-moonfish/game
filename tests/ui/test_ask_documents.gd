@@ -50,15 +50,13 @@ func test_a_forgetful_worker_hands_it_over() -> void:
 	check(arrived != null and arrived.is_visible_in_tree(), "and lies on the desk")
 
 
-func test_a_worker_without_it_is_sent_away() -> void:
+func test_a_worker_without_it_says_so_and_stays() -> void:
 	await _call_worker("lacks")
 	await click("AskButton")
-	check_eq(_feedback(), Locale.text("reply.sent_away"), "the worker says so")
-	check(not (node("WorkerPortrait") as Control).visible, "gone from the booth")
-	check(node("ApplicationDoc") == null, "the papers go with them")
-	check_eq(Game.state.verdicts[-1]["outcome"], "correct_denial", "a correct denial")
-	await click("CallBell")
-	check_eq(_feedback(), Locale.text("feedback.placeholder"), "the line clears for the next worker")
+	check_eq(_feedback(), Locale.text("reply.lacks"), "the worker says so")
+	check((node("WorkerPortrait") as Control).visible, "still in the booth")
+	check(node("ApplicationDoc") != null, "with their papers")
+	check_eq(Game.state.verdicts, [], "nothing judged yet")
 
 
 func test_asking_when_nothing_is_missing() -> void:

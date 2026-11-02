@@ -24,7 +24,7 @@ func test_each_rule_has_its_spots() -> void:
 	check_eq(GameData.evidence(_rule("same_name")), ["application.name", "id_card.name"], "names on two papers")
 	check_eq(GameData.evidence(_rule("id_card_valid")), ["id_card.expires", GameData.CALENDAR_SPOT], "a date and the calendar")
 	check_eq(GameData.evidence(_rule("permit_origin")), ["id_card.origin", GameData.NOTEBOOK_SPOT], "an origin and the notebook")
-	check_eq(GameData.evidence(_rule("all_documents")), [], "missing documents are asked for")
+	check_eq(GameData.evidence(_rule("all_documents")), [GameData.SCROLL_SPOT + Sim.LACKS_LINE, GameData.NOTEBOOK_LINE_SPOT + "documents"], "the worker saying so and the notebook's line")
 
 
 func test_finding_a_broken_rule() -> void:

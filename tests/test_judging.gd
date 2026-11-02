@@ -126,10 +126,7 @@ func test_judging_a_generated_queue() -> void:
 		var r: Dictionary
 		if w["documents"].size() < GameData.documents().size():
 			act(s, "call_next")
-			r = act(s, "ask_documents")
-			if r["reply"] == "sent_away":
-				check_eq(r["outcome"], "correct_denial", "worker %d sent away" % w["id"])
-				continue
+			act(s, "ask_documents")
 			r = _judge_called(s, w)
 		elif w["answer"]["eligible"]:
 			r = _judge(s, "approve")

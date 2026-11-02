@@ -23,7 +23,9 @@ stamp.approve,승인,APPROVED,승인 도장과 그 자국. en 임시 번역
 stamp.deny,반려,DENIED,반려 도장과 그 자국. en 임시 번역
 booth.ask,서류 요청,Any more papers?,창구의 서류 요청 버튼 (임시). en 임시 번역
 reply.provided,"(임시) 일꾼: 아, 깜빡했네요. 여기요.","(temp) Worker: Oh, I forgot. Here.",빠뜨린 서류를 냄 (임시 대사). en 임시 번역
-reply.sent_away,(임시) 일꾼: 그 서류는 없어요. (돌려보냄),(temp) Worker: I don't have that one. (Sent away),서류가 없어 돌려보냄 (임시 대사). en 임시 번역
+reply.lacks,(임시) 일꾼: 그 서류는 없어요.,(temp) Worker: I don't have that one.,서류가 정말 없음. 두루마리의 이 줄이 반려의 증거 (임시 대사). en 임시 번역
+ask.documents,(임시) 나: 더 낼 서류가 있습니까?,(temp) Me: Any more papers to hand in?,서류 요청 때 두루마리에 적히는 플레이어의 질문 (임시 대사). en 임시 번역
+scroll.title,대화 기록,Transcript,두루마리 머리. en 임시 번역
 reply.all_there,(임시) 일꾼: 다 드렸는데요?,(temp) Worker: I gave you everything?,빠진 서류가 없는데 물음 (임시 대사). en 임시 번역
 doc.findings,점검: {reasons},Found: {reasons},"찾은 증거, 구인 신청서에 빨간 글씨로. en 임시 번역"
 reply.approved_ok,(임시) 담당자: 확인했습니다.,(temp) Officer: Confirmed.,맞은 승인 (임시 대사). en 임시 번역

@@ -20,6 +20,15 @@ const DESK_SIZE := Vector2i(460, 312)
 ## them, across and down, stay on it so the player can grab them again. The scenes hold them
 ## to this while dragging; whatever is off the desk is cut off at its edge.
 const KEEP_ON_DESK := 24
+## The scroll (두루마리) with what was said at the counter: its id on the desk, while it is out
+## of its place at the desk's edge. Its x, y in `desk` are the middle of its head, since it
+## grows downward as lines are added. Pulled up to read, its head may go this far above the desk.
+const SCROLL := "scroll"
+const SCROLL_REACH := 4000
+## The line in the scroll where a worker says they don't have a document.
+const LACKS_LINE := "reply.lacks"
+## The player's question in the scroll, asking for documents.
+const ASK_LINE := "ask.documents"
 ## Where the handed-over pile lands, before balance.csv's pile_spread_x / pile_spread_y.
 const PILE_CENTER := Vector2i(230, 170)
 ## The notebook (수첩) of basic rules: its id on the desk, and its size there, the same closed
@@ -109,6 +118,15 @@ static func advance(s: GameState, ticks: int) -> void:
 			s.patience_left -= 1
 			if s.patience_left <= 0:
 				worker_leaves(s)
+			else:
+				_note_patience(s)
+
+
+## Writes in the scroll what the called worker says as their patience runs out, once per stage.
+static func _note_patience(s: GameState) -> void:
+	var stage := patience_stage(s)
+	if stage in ["nervous", "angry"] and "patience." + stage not in s.dialogue:
+		s.dialogue.append("patience." + stage)
 
 
 ## Calls the front worker to the counter (the bell). Their puzzle starts and their patience
@@ -153,15 +171,17 @@ static func pile_documents(s: GameState) -> void:
 ## (the notebook); the scene keeps each document to its own size.
 ## The notebook moves the same way at any time; dragged out of its tray, it lands on the desk
 ## closed, at (x, y) or just far enough in for the whole cover to be on the desk.
+## The scroll comes out of its place the same way while a worker is at the counter.
 static func move_document(s: GameState, doc: String, x: int, y: int) -> Dictionary:
 	if doc != NOTEBOOK:
 		var refused := _check_judging(s)
 		if refused != "":
 			return fail(refused)
-		if _desk_index(s, doc) < 0:
+		if doc != SCROLL and _desk_index(s, doc) < 0:
 			return fail("'%s' is not on the desk." % doc)
 	var reach := NOTEBOOK_SIZE / 2 - Vector2i.ONE * KEEP_ON_DESK
-	if x < -reach.x or y < -reach.y or x > DESK_SIZE.x + reach.x or y > DESK_SIZE.y + reach.y:
+	var top := -SCROLL_REACH if doc == SCROLL else -reach.y
+	if x < -reach.x or y < top or x > DESK_SIZE.x + reach.x or y > DESK_SIZE.y + reach.y:
 		return fail("(%d, %d) is too far off the desk (%d x %d)." % [x, y, DESK_SIZE.x, DESK_SIZE.y])
 	if doc == NOTEBOOK and s.notebook["place"] == "tray":
 		s.notebook["place"] = "desk"
@@ -184,6 +204,15 @@ static func store_notebook(s: GameState) -> Dictionary:
 	s.desk.remove_at(_desk_index(s, NOTEBOOK))
 	s.notebook["place"] = "tray"
 	s.notebook["open"] = false
+	return ok()
+
+
+## Puts the scroll back in its place at the desk's edge, only its head showing.
+static func store_scroll(s: GameState) -> Dictionary:
+	var at := _desk_index(s, SCROLL)
+	if at < 0:
+		return fail("The scroll is already in its place.")
+	s.desk.remove_at(at)
 	return ok()
 
 
@@ -225,7 +254,8 @@ static func _desk_index(s: GameState, doc: String) -> int:
 	return -1
 
 
-## Takes the worker's documents off the desk. The notebook stays.
+## Takes the worker's documents off the desk, and puts the scroll back in its place. The
+## notebook stays.
 static func _clear_documents(s: GameState) -> void:
 	s.desk = s.desk.filter(func(d): return d["doc"] == NOTEBOOK)
 
@@ -255,22 +285,26 @@ static func patience_stage(s: GameState) -> String:
 
 
 ## Asks the worker at the counter for the documents missing from what they handed in
-## (서류 요청). Their reply goes in s.reply for the screen:
+## (서류 요청). The question and their reply go in the scroll (s.dialogue), and the reply in
+## s.reply for the screen:
 ##   "all_there"  nothing was missing; they are put out and lose ask_patience_seconds.
 ##   "provided"   they forgot it and hand it over now (it lands on the desk). Their answer
 ##                already counted it, so this changes only what can be seen and pointed at.
-##   "sent_away"  they don't have it and are sent away at once: a correct denial for missing
-##                documents, with no stamp or evidence needed and no reputation lost.
+##   "lacks"      they don't have it, and stay. That line in the scroll is the evidence for a
+##                denial (GameData.evidence). Asked again, they are put out the same way.
 static func ask_documents(s: GameState) -> Dictionary:
 	var refused := _check_judging(s)
 	if refused != "":
 		return fail(refused)
 	var w: Dictionary = s.queue[0]
+	s.dialogue.append(ASK_LINE)
 	var missing := GameData.documents().filter(func(d): return not w["documents"].has(d["id"]))
-	if missing.is_empty():
-		s.reply = "all_there"
+	if missing.is_empty() or (LACKS_LINE in s.dialogue and w.get("held", {}).is_empty()):
+		s.reply = "all_there" if missing.is_empty() else "lacks"
+		s.dialogue.append("reply." + s.reply)
 		s.patience_left = maxi(1, s.patience_left - GameData.balance("ask_patience_seconds") * TICKS_PER_SECOND)
-		s.add_event("Worker #%d had handed everything in." % w["id"])
+		_note_patience(s)
+		s.add_event("Worker #%d had no more to hand in." % w["id"])
 		return ok({"reply": s.reply})
 	var held: Dictionary = w.get("held", {})
 	if not held.is_empty():
@@ -281,15 +315,13 @@ static func ask_documents(s: GameState) -> Dictionary:
 			s.desk.append({"doc": doc_id, "x": PILE_CENTER.x + s.roll(-sx, sx), "y": PILE_CENTER.y + s.roll(-sy, sy)})
 		w["held"] = {}
 		s.reply = "provided"
+		s.dialogue.append("reply.provided")
 		s.add_event("Worker #%d handed over %s." % [w["id"], ", ".join(PackedStringArray(held.keys()))])
 		return ok({"reply": s.reply})
-	s.queue.pop_front()
-	var reason := GameData.missing_documents_reason()
-	s.verdicts.append({"worker": w, "stamp": "deny", "reason": reason, "outcome": "correct_denial", "sent_away": true})
-	s.add_event("Worker #%d had no %s and was sent away." % [w["id"], ", ".join(PackedStringArray(missing.map(func(d): return d["id"])))])
-	_next_worker(s)
-	s.reply = "sent_away"
-	return ok({"reply": s.reply, "outcome": "correct_denial", "phase": s.phase})
+	s.reply = "lacks"
+	s.dialogue.append(LACKS_LINE)
+	s.add_event("Worker #%d has no %s." % [w["id"], ", ".join(PackedStringArray(missing.map(func(d): return d["id"])))])
+	return ok({"reply": s.reply})
 
 
 ## Stamps the front worker's application "approve" or "deny", its mark centred (x, y) pixels
@@ -316,8 +348,8 @@ static func stamp(s: GameState, verdict: String, x: int = 0, y: int = 0) -> Dict
 ## (GameData.evidence()) that the worker at the counter really broke. Found, the rule goes
 ## into s.findings (once); a denial then needs no more. Otherwise nothing changes, and
 ## "comparable" says whether some rule compares the two at all ("they match") or not (an
-## unrelated pair). Every spot must be there to point at: its document on the desk, or the
-## notebook open at the permit origins page.
+## unrelated pair). Every spot must be there to point at: its document on the desk, the notebook
+## open at the page with it, or a line said, in the scroll out on the desk.
 ## Returns ok({"found": true, "rule", "reason"}) or ok({"found": false, "comparable"}).
 static func point_out(s: GameState, a: String, b: String) -> Dictionary:
 	var refused := _check_judging(s)
@@ -353,6 +385,21 @@ static func _spot_unavailable(s: GameState, spot: String) -> String:
 		var pages := GameData.notebook_pages()
 		if s.notebook["place"] != "desk" or not s.notebook["open"] or page >= pages.size() or pages[page]["shows"] != "permit_origins":
 			return "Open the notebook at the permit origins page to point at it."
+		return ""
+	if spot.begins_with(GameData.NOTEBOOK_LINE_SPOT):
+		var line := spot.trim_prefix(GameData.NOTEBOOK_LINE_SPOT)
+		var page: int = s.notebook["page"]
+		var pages := GameData.notebook_pages()
+		if not GameData.notebook_lines(GameData.rules()).any(func(l): return l["id"] == line):
+			return "'%s' is not a line in the notebook." % line
+		if s.notebook["place"] != "desk" or not s.notebook["open"] or page >= pages.size() or pages[page]["shows"] != "rules":
+			return "Open the notebook at the rules page to point at it."
+		return ""
+	if spot.begins_with(GameData.SCROLL_SPOT):
+		if _desk_index(s, SCROLL) < 0:
+			return "Pull the scroll out onto the desk to point at it."
+		if spot.trim_prefix(GameData.SCROLL_SPOT) not in s.dialogue:
+			return "Nobody said that: '%s'." % spot
 		return ""
 	var doc_id := spot.get_slice(".", 0)
 	var field := spot.get_slice(".", 1)
@@ -542,6 +589,7 @@ static func _clear_judgement(s: GameState) -> void:
 	s.stamp = ""
 	s.stamps = []
 	s.findings = []
+	s.dialogue = []
 
 
 ## Clears the counter after a worker is done, then checks whether the intake is over.

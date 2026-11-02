@@ -62,6 +62,11 @@ func act_move_document(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.move_document(s, str(args.get("doc", "")), int(args["x"]), int(args["y"]))
 
 
+## Puts the scroll back in its place, only its head showing.
+func act_store_scroll(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.store_scroll(s)
+
+
 ## Puts the notebook back in its tray.
 func act_store_notebook(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.store_notebook(s)

@@ -15,8 +15,6 @@ const TRAY := Rect2(4, 238, 56, 70)
 const TRAY_SIZE := Vector2(40, 52)
 const COVER := Color(0.42, 0.3, 0.24)
 const COVER_INK := Color(0.95, 0.92, 0.84)
-const BODY := preload("res://assets/fonts/galmuri/Galmuri11.ttf")
-const FONT_SIZE := 12
 
 var form := ""
 var page := 0
@@ -76,7 +74,9 @@ func _build_pages() -> void:
 		match pages[i]["shows"]:
 			"rules":
 				for line in GameData.notebook_lines(GameData.rules()):
-					_wrap(_add_line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false))
+					var rule := _add_line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false)
+					rule.set_meta("rule", line["id"])
+					_wrap(rule, Sim.NOTEBOOK_SIZE.x - PADDING * 2)
 			"permit_origins":
 				var origins := GameData.origins()
 				for o in origins:
@@ -155,18 +155,17 @@ func _gui_input(event: InputEvent) -> void:
 			_grab = cursor - position
 
 
-## Long rule lines wrap inside the page at spaces only. (Godot's own wrapping may split a
-## Korean word between syllables.) Continued lines are indented under the bullet.
-func _wrap(l: Label) -> void:
-	var width := Sim.NOTEBOOK_SIZE.x - PADDING * 2
-	var lines: PackedStringArray = []
-	var line := ""
-	for word in l.text.split(" ", false):
-		var tried := word if line == "" else line + " " + word
-		if line != "" and BODY.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > width:
-			lines.append(line)
-			line = "  " + word
-		else:
-			line = tried
-	lines.append(line)
-	l.text = "\n".join(lines)
+## The rule line under `point` (global) on the open page, or "": its id in notebook_rules.csv.
+func rule_line_at(point: Vector2) -> String:
+	for l in get_node("Page%d" % (page + 1)).get_children():
+		if l.has_meta("rule") and (l as Control).get_global_rect().has_point(point):
+			return l.get_meta("rule")
+	return ""
+
+
+## Where the rule line `id` is on screen (global).
+func rule_line_rect(id: String) -> Rect2:
+	for l in get_node("Page%d" % (page + 1)).get_children():
+		if l.get_meta("rule", "") == id:
+			return (l as Control).get_global_rect()
+	return Rect2()

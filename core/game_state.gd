@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 17
+const FORMAT := 18
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -27,13 +27,17 @@ var stamps: Array = [] ## Every stamp mark on that application, oldest first: {"
 var findings: Array = [] ## Rules the player has shown broken with the quill (증거 짚기) for the front worker,
 ## as rule ids, in the order found. A denial needs one; the first gives its reason.
 var reply: String = "" ## The called worker's answer to a document request, for the screen until the next
-## call: "", "provided" (handed over what they forgot), "sent_away" (had none; sent away) or
+## call: "", "provided" (handed over what they forgot), "lacks" (has none) or
 ## "all_there" (nothing was missing). After handing over: "approved_ok", "approved_wrong" (the
 ## officer's answers) or "denied" (the worker's). "left": they ran out of patience. It stays until the next call.
 var reply_reasons: Array = [] ## With "approved_wrong": the worker's real problems, as reason ids.
+var dialogue: Array = [] ## What was said at the counter with the called worker, oldest first, as locale
+## keys: written in the scroll (두루마리), the player's questions too. A new worker starts a new one.
 var desk: Array = [] ## What lies on the desk, bottom first: {"doc", "x", "y"}, where x, y is the
 ## centre in desk pixels (Sim.DESK_SIZE; it may be off the desk, see Sim.KEEP_ON_DESK). The called worker's documents, plus the notebook
 ## ("notebook", Sim.NOTEBOOK) while it is out of its tray; it stays when workers come and go.
+## The scroll (Sim.SCROLL) is here while it is out of its place; x, y is then the middle of its
+## head, and it goes back when the worker goes.
 var notebook: Dictionary = {"place": "tray", "open": false, "page": 0} ## The notebook (수첩):
 ## "place" is "tray" (stored small at the desk's edge) or "desk" (in `desk`, full size),
 ## "open" whether it lies open on the desk, "page" the page showing (0 is page 1).
