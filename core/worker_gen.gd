@@ -85,11 +85,12 @@ static func make_worker(s: GameState, unqualified: bool) -> Dictionary:
 			break
 	if answer["eligible"] == unqualified:
 		push_error("[workers] Could not make a%s worker in %d tries; check data/*.csv." % [("n unqualified" if unqualified else " qualified"), MAX_TRIES])
-	# Someone with every document may still forget to hand one in at first, the application
-	# too. Their answer stays the one with every document.
+	# Someone with every document may still forget to hand one in at first, never the
+	# application (the player stamps it). Their answer stays the one with every document.
 	var held := {}
-	if GameData.documents().all(func(d): return docs.has(d["id"])) and s.roll(1, 100) <= GameData.balance("forgot_percent"):
-		var forgot: String = s.pick(docs.keys())
+	var forgettable: Array = docs.keys().filter(func(id): return id != GameData.STAMPED_DOCUMENT)
+	if GameData.documents().all(func(d): return docs.has(d["id"])) and not forgettable.is_empty() and s.roll(1, 100) <= GameData.balance("forgot_percent"):
+		var forgot: String = s.pick(forgettable)
 		held[forgot] = docs[forgot]
 		docs.erase(forgot)
 	var w := {

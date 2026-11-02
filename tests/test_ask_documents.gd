@@ -182,16 +182,18 @@ func test_an_older_save_uses_the_full_answer() -> void:
 	check(not r["state"].queue[0].has("answer_all"), "and no second answer")
 
 
-func test_the_application_can_be_forgotten_too() -> void:
+func test_the_application_is_never_forgotten() -> void:
 	var forgot := {}
 	for seed_value in 300:
 		var w := WorkerGen.make_worker(GameState.create(seed_value), false)
 		for doc_id in w["held"]:
 			forgot[doc_id] = true
-	check(forgot.has(GameData.STAMPED_DOCUMENT), "some worker forgets the application: %s" % [forgot.keys()])
+	check(not forgot.is_empty(), "some worker forgets something")
+	check(not forgot.has(GameData.STAMPED_DOCUMENT), "but not the application: %s" % [forgot.keys()])
 
 
-## Without the application there is nothing to stamp or point at on it until it is asked for.
+## A save from before could still hold the application back: nothing to stamp or point at on
+## it until it is asked for.
 func test_no_stamp_or_evidence_without_the_application() -> void:
 	var s := Sim.new_game(1)
 	var w: Dictionary = s.queue[0]
