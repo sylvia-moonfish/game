@@ -7,7 +7,7 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 16
+const FORMAT := 17
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.

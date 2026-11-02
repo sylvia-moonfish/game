@@ -120,7 +120,7 @@ func test_nothing_to_judge_with_an_empty_queue() -> void:
 
 func test_judging_a_generated_queue() -> void:
 	var s := Sim.new_game(1)
-	var qualified := s.queue.filter(func(w): return WorkerGen.qualified(w)).size()
+	var qualified := s.queue.filter(func(w): return w["answer"]["eligible"]).size()
 	while not s.queue.is_empty():
 		var w: Dictionary = s.queue[0]
 		var r: Dictionary

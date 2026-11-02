@@ -28,7 +28,7 @@ func _copy(s: GameState) -> GameState:
 
 
 func _qualified(s: GameState) -> int:
-	return s.queue.filter(func(w): return WorkerGen.qualified(w)).size()
+	return s.queue.filter(func(w): return w["answer"]["eligible"]).size()
 
 
 func test_refused_during_the_intake() -> void:
@@ -65,7 +65,9 @@ func test_documents_are_dated_for_the_new_day() -> void:
 		act(s, "next_day")
 	check_eq(s.day, 4, "day 4")
 	for w in s.queue:
-		var again := Inspection.evaluate(w["documents"], s.day)
+		var all: Dictionary = w["documents"].duplicate()
+		all.merge(w["held"])
+		var again := Inspection.evaluate(all, s.day)
 		check_eq(w["answer"]["eligible"], again["eligible"], "worker %d judged against day 4" % w["id"])
 
 

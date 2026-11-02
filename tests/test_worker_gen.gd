@@ -18,7 +18,7 @@ func test_queue_size_and_unqualified_count() -> void:
 	for seed_value in SEEDS:
 		var s := Sim.new_game(seed_value)
 		check_eq(s.queue.size(), s.visitors, "seed %d queue size" % seed_value)
-		var bad := s.queue.filter(func(w): return not WorkerGen.qualified(w)).size()
+		var bad := s.queue.filter(func(w): return not w["answer"]["eligible"]).size()
 		check(bad >= row["unqualified_min"] and bad <= row["unqualified_max"], "seed %d: %d unqualified" % [seed_value, bad])
 		check(s.visitors <= row["visitors_max"], "seed %d: %d visitors" % [seed_value, s.visitors])
 		check(s.visitors - bad >= s.slots, "seed %d: %d qualified for %d slots" % [seed_value, s.visitors - bad, s.slots])
@@ -28,7 +28,9 @@ func test_answers_match_the_rules() -> void:
 	for seed_value in SEEDS:
 		var s := Sim.new_game(seed_value)
 		for w in s.queue:
-			var again := Inspection.evaluate(w["documents"], s.day)
+			var all: Dictionary = w["documents"].duplicate()
+			all.merge(w["held"])
+			var again := Inspection.evaluate(all, s.day)
 			check_eq(w["answer"]["broken"], again["broken"], "seed %d worker %d" % [seed_value, w["id"]])
 			check_eq(w["answer"]["eligible"], again["eligible"], "seed %d worker %d eligible" % [seed_value, w["id"]])
 
@@ -37,7 +39,7 @@ func test_unqualified_order_varies() -> void:
 	var patterns := {}
 	for seed_value in SEEDS:
 		var s := Sim.new_game(seed_value)
-		patterns[str(s.queue.map(func(w): return WorkerGen.qualified(w)))] = true
+		patterns[str(s.queue.map(func(w): return w["answer"]["eligible"]))] = true
 	check(patterns.size() > 5, "only %d different orders in %d seeds" % [patterns.size(), SEEDS])
 
 
@@ -145,7 +147,7 @@ func _denials_on_a_perfect_morning(queue: Array, slots: int) -> int:
 	var qualified := 0
 	var denials := 0
 	for w in queue:
-		if WorkerGen.qualified(w):
+		if w["answer"]["eligible"]:
 			qualified += 1
 			if qualified == slots:
 				break
@@ -159,7 +161,7 @@ func test_some_come_before_the_slots_fill() -> void:
 	check(early > 0, "days.csv asks for some")
 	for seed_value in 200:
 		var s := Sim.new_game(seed_value)
-		var bad := s.queue.filter(func(w): return not WorkerGen.qualified(w)).size()
+		var bad := s.queue.filter(func(w): return not w["answer"]["eligible"]).size()
 		var seen := _denials_on_a_perfect_morning(s.queue, s.slots)
 		check(seen >= mini(early, bad), "seed %d: only %d of %d before the slots fill" % [seed_value, seen, bad])
 
@@ -170,11 +172,11 @@ func test_the_order_stays_random() -> void:
 	var last_unqualified := 0
 	for seed_value in 200:
 		var q := WorkerGen.make_queue(GameState.create(seed_value), 9, 3, 3, 1)
-		if WorkerGen.qualified(q[0]):
+		if q[0]["answer"]["eligible"]:
 			first_qualified += 1
 		else:
 			first_unqualified += 1
-		if not WorkerGen.qualified(q[-1]):
+		if not q[-1]["answer"]["eligible"]:
 			last_unqualified += 1
 	check(first_qualified > 20 and first_unqualified > 20, "either may come first: %d, %d" % [first_qualified, first_unqualified])
 	check(last_unqualified > 0, "and some still wait at the back: %d" % last_unqualified)
@@ -185,7 +187,7 @@ func test_bringing_forward_keeps_the_numbers() -> void:
 		for early in [0, 1, 3]:
 			var q := WorkerGen.make_queue(GameState.create(seed_value), 9, 3, 3, early)
 			check_eq(q.size(), 9, "size")
-			check_eq(q.filter(func(w): return not WorkerGen.qualified(w)).size(), 3, "unqualified")
+			check_eq(q.filter(func(w): return not w["answer"]["eligible"]).size(), 3, "unqualified")
 			check(_denials_on_a_perfect_morning(q, 3) >= early, "seed %d: %d early" % [seed_value, early])
 
 

@@ -9,12 +9,11 @@ extends RefCounted
 ##    "planned": ["same_name"], the rules the generator meant to break
 ##    "patience": 750,          ticks of patience once called (Sim.TICKS_PER_SECOND a second)
 ##    "answer": {"eligible": false, "broken": [...], "reasons": [...]},   from Inspection
-##    "held": {"permit": {...}},  a document they have but forgot to hand in (forgot_percent)
-##    "answer_all": {...}}        their answer with "held" handed in too
+##    "held": {"permit": {...}}}  a document they have but forgot to hand in (forgot_percent)
 ## "answer" is what the judgement is graded against; "planned" is only for debugging.
-## A worker who forgot a document hands it over when asked (Sim.ask_documents); from then on
-## "answer_all" is their answer. Both are worked out here, so nothing is judged twice.
-## "held" and "answer_all" are {} for everyone else.
+## A worker who forgot a document hands it over when asked (Sim.ask_documents). Their "answer"
+## counts it either way, so forgetting never changes whether they qualify. "held" is {} for
+## everyone else.
 
 ## Attempts at making a worker whose answer matches what was asked for.
 const MAX_TRIES := 20
@@ -87,15 +86,12 @@ static func make_worker(s: GameState, unqualified: bool) -> Dictionary:
 	if answer["eligible"] == unqualified:
 		push_error("[workers] Could not make a%s worker in %d tries; check data/*.csv." % [("n unqualified" if unqualified else " qualified"), MAX_TRIES])
 	# Someone with every document may still forget to hand one in at first, the application
-	# too. Their answer then starts as missing documents.
+	# too. Their answer stays the one with every document.
 	var held := {}
-	var answer_all := {}
 	if GameData.documents().all(func(d): return docs.has(d["id"])) and s.roll(1, 100) <= GameData.balance("forgot_percent"):
-		answer_all = _answer_data(answer)
 		var forgot: String = s.pick(docs.keys())
 		held[forgot] = docs[forgot]
 		docs.erase(forgot)
-		answer = Inspection.evaluate(docs, s.day)
 	var w := {
 		"id": s.next_id,
 		"documents": docs,
@@ -103,17 +99,9 @@ static func make_worker(s: GameState, unqualified: bool) -> Dictionary:
 		"patience": s.roll(GameData.balance("patience_min_seconds") * Sim.TICKS_PER_SECOND, GameData.balance("patience_max_seconds") * Sim.TICKS_PER_SECOND),
 		"answer": _answer_data(answer),
 		"held": held,
-		"answer_all": answer_all,
 	}
 	s.next_id += 1
 	return w
-
-
-## Whether `w` qualifies with everything they have handed in, forgotten documents included:
-## what the day's counts of qualified and unqualified workers mean.
-static func qualified(w: Dictionary) -> bool:
-	var all: Dictionary = w.get("answer_all", {})
-	return all["eligible"] if not all.is_empty() else w["answer"]["eligible"]
 
 
 ## An Inspection answer as saved data.

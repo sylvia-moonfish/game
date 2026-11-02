@@ -52,6 +52,8 @@ static func base_state(snap: Dictionary) -> Dictionary:
 	if snap.has("state"):
 		if typeof(snap["state"]) != TYPE_DICTIONARY:
 			return Sim.fail("\"state\" must be an object.")
+		if format < 17:
+			_use_full_answers(snap["state"])
 		warnings = s.apply_dict(snap["state"])
 		# Scenarios that only set the reputation start the day with the reputation they give.
 		if snap["state"].has("reputation") and not snap["state"].has("reputation_at_start"):
@@ -60,6 +62,15 @@ static func base_state(snap: Dictionary) -> Dictionary:
 	if not missing.is_empty():
 		return Sim.fail("This save points at rows no longer in data/*.csv: %s." % ", ".join(missing))
 	return Sim.ok({"state": s, "warnings": warnings})
+
+
+## Before format 17 a waiting worker who forgot a document kept a second answer, "answer_all",
+## for after handing it in. Now it is their only answer.
+static func _use_full_answers(state: Dictionary) -> void:
+	for w in state.get("queue", []):
+		if not w.get("answer_all", {}).is_empty():
+			w["answer"] = w["answer_all"]
+		w.erase("answer_all")
 
 
 ## The data rows `s` points at that the data files no longer have, as "origins.csv 'belmore'".

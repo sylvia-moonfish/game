@@ -7,7 +7,7 @@ extends "res://tests/_suite.gd"
 func _called(rules: Array) -> GameState:
 	var s := Sim.new_game(1)
 	var reasons := GameData.rules().filter(func(r): return r["id"] in rules).map(func(r): return r["reason"])
-	s.queue[0] = {"id": 1, "documents": all_documents(), "planned": [], "patience": 600, "held": {}, "answer_all": {},
+	s.queue[0] = {"id": 1, "documents": all_documents(), "planned": [], "patience": 600, "held": {},
 		"answer": {"eligible": rules.is_empty(), "broken": rules.duplicate(), "reasons": reasons}}
 	act(s, "call_next")
 	return s

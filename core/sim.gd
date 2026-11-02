@@ -257,8 +257,8 @@ static func patience_stage(s: GameState) -> String:
 ## Asks the worker at the counter for the documents missing from what they handed in
 ## (서류 요청). Their reply goes in s.reply for the screen:
 ##   "all_there"  nothing was missing; they are put out and lose ask_patience_seconds.
-##   "provided"   they forgot it and hand it over now (it lands on the desk); from now on
-##                they are judged on every document (the worker's "answer_all").
+##   "provided"   they forgot it and hand it over now (it lands on the desk). Their answer
+##                already counted it, so this changes only what can be seen and pointed at.
 ##   "sent_away"  they don't have it and are sent away at once: a correct denial for missing
 ##                documents, with no stamp or evidence needed and no reputation lost.
 static func ask_documents(s: GameState) -> Dictionary:
@@ -280,7 +280,6 @@ static func ask_documents(s: GameState) -> Dictionary:
 			w["documents"][doc_id] = held[doc_id]
 			s.desk.append({"doc": doc_id, "x": PILE_CENTER.x + s.roll(-sx, sx), "y": PILE_CENTER.y + s.roll(-sy, sy)})
 		w["held"] = {}
-		w["answer"] = w["answer_all"]
 		s.reply = "provided"
 		s.add_event("Worker #%d handed over %s." % [w["id"], ", ".join(PackedStringArray(held.keys()))])
 		return ok({"reply": s.reply})
