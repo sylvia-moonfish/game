@@ -109,6 +109,7 @@ func test_it_opens_over_the_report() -> void:
 		Game.do_action("call_next")
 		Game.do_action("wait", {"ticks": Game.state.patience_left})
 	Game.do_action("close_booth")
+	Game.do_action("end_afternoon")
 	await frames(2)
 	await _esc()
 	check(_menu_open(), "open")

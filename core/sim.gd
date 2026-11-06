@@ -90,10 +90,18 @@ static func start_day(s: GameState) -> void:
 	check_intake_end(s)
 
 
-## Closes the booth once the day's work is over, and the 하루 끝 알림 is on the desk.
+## Closes the booth once the day's work is over, and the afternoon (오후 인력 배치) begins.
 static func close_booth(s: GameState) -> Dictionary:
 	if s.phase != "intake_over":
 		return fail("The booth can close only when the morning intake is over.")
+	s.phase = "afternoon"
+	return ok({"phase": s.phase})
+
+
+## Ends the afternoon, and the 하루 끝 알림 is on the desk. (The afternoon has nothing in it yet.)
+static func end_afternoon(s: GameState) -> Dictionary:
+	if s.phase != "afternoon":
+		return fail("The afternoon starts once the booth is closed.")
 	s.phase = "report"
 	return ok({"phase": s.phase})
 

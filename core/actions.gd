@@ -93,9 +93,14 @@ func act_hand_over(s: GameState, args: Dictionary) -> Dictionary:
 	return Sim.hand_over(s, str(args.get("to", "")))
 
 
-## Closes the booth when the day's work is over, and shows the 하루 끝 알림.
+## Closes the booth when the day's work is over, and the afternoon begins.
 func act_close_booth(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.close_booth(s)
+
+
+## Ends the afternoon and shows the 하루 끝 알림.
+func act_end_afternoon(s: GameState, _args: Dictionary) -> Dictionary:
+	return Sim.end_afternoon(s)
 
 
 ## Closes the 하루 끝 알림 and opens the next day's morning intake.

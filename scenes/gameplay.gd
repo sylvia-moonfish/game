@@ -77,6 +77,9 @@ const LEAVE_TIME := 0.3
 const ASK_AT := Vector2(46, 240)
 ## Where the button that ends the day sits, above that (placeholder; later a lever).
 const DAY_BUTTON_AT := Vector2(46, 216)
+## The afternoon screen's ground and how far its button sits from the corner (placeholder).
+const AFTERNOON_GROUND := Color(0.3, 0.36, 0.27)
+const AFTERNOON_MARGIN := 16
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -106,6 +109,8 @@ var _held_face: Control
 var _ask: Button
 ## Closes the booth (placeholder).
 var _close_booth: Button
+## The afternoon (오후 인력 배치), covering the screen. Empty for now (placeholder).
+var _afternoon: Panel
 ## The 하루 끝 알림, and the bare desk filling the screen that it lies on.
 var _report_clip: Panel
 var _report: Panel
@@ -162,6 +167,7 @@ func _ready() -> void:
 	_report_clip.size = AREAS["FeedbackBar"].end
 	_report_clip.visible = false
 	add_child(_report_clip)
+	_build_afternoon()
 	_pause = PauseMenu.new()
 	_pause.size = AREAS["FeedbackBar"].end
 	_pause.leave_requested.connect(func(): App.goto("menu"))
@@ -205,6 +211,7 @@ func _refresh() -> void:
 	_bell_label.modulate = _bell.modulate
 	_ask.disabled = not at_counter
 	_close_booth.disabled = s.phase != "intake_over"
+	_afternoon.visible = s.phase == "afternoon"
 	_refresh_report(s)
 
 	var d := GameData.date_parts(s.day)
@@ -238,6 +245,38 @@ func _day_button(button_name: String, key: String, action: String) -> Button:
 	b.pressed.connect(func(): Game.do_action(action))
 	_bell.get_parent().add_child(b)
 	return b
+
+
+## The afternoon screen: for now only its name, a note and the button that ends it.
+func _build_afternoon() -> void:
+	_afternoon = Panel.new()
+	_afternoon.name = "AfternoonScreen"
+	var style := StyleBoxFlat.new()
+	style.bg_color = AFTERNOON_GROUND
+	_afternoon.add_theme_stylebox_override("panel", style)
+	_afternoon.size = AREAS["FeedbackBar"].end
+	_afternoon.visible = false
+	add_child(_afternoon)
+	for line in [["AfternoonTitle", "afternoon.title", 24.0, true], ["AfternoonNote", "afternoon.placeholder", 168.0, false]]:
+		var l := Label.new()
+		l.name = line[0]
+		l.text = line[1]
+		if line[3]:
+			l.add_theme_font_override("font", DeskDocument.BOLD)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(0, line[2])
+		l.size = Vector2(_afternoon.size.x, 16)
+		_afternoon.add_child(l)
+	var end := Button.new()
+	end.name = "EndAfternoonButton"
+	end.text = "afternoon.end"
+	end.focus_mode = Control.FOCUS_NONE
+	end.pressed.connect(func(): Game.do_action("end_afternoon"))
+	_afternoon.add_child(end)
+	# Kept in the bottom right corner, growing to the left, whatever the language.
+	end.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	end.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, AFTERNOON_MARGIN)
 
 
 ## With the booth closed, nothing shows but the desk and the report.

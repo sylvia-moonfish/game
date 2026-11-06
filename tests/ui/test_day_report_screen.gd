@@ -1,5 +1,6 @@
 extends "res://tests/ui/_ui_suite.gd"
-## The end of the day (plan step B10): close the booth, read the long report, go on.
+## The end of the day (plan step B10): close the booth, end the (empty) afternoon, read the long
+## report, go on.
 
 
 ## Everyone runs out of patience, so every worker is on the report.
@@ -13,6 +14,14 @@ func _day_over() -> void:
 	await frames(2)
 
 
+## Closes the booth and ends the afternoon, by their buttons.
+func _to_report() -> void:
+	await click("CloseBoothButton")
+	await frames(1)
+	await click("EndAfternoonButton")
+	await frames(2)
+
+
 func test_the_booth_closes_when_the_work_is_over() -> void:
 	await App.start_new_game(complete_seed())
 	await expect_screen("gameplay")
@@ -23,7 +32,11 @@ func test_the_booth_closes_when_the_work_is_over() -> void:
 	check(node("DayReport") == null, "the report waits for that")
 	await click("CloseBoothButton")
 	await frames(1)
-	check_eq(Game.state.phase, "report", "closed")
+	check_eq(Game.state.phase, "afternoon", "closed")
+	check(node("DayReport") == null, "the afternoon comes first")
+	await click("EndAfternoonButton")
+	await frames(1)
+	check_eq(Game.state.phase, "report", "the afternoon is over")
 	check(node("DayReport") != null, "the report is on the desk")
 	check_eq((node("ReportClip") as Control).get_global_rect(), Rect2(0, 0, 640, 360), "nothing but the desk and the report")
 	var day := Game.state.day
@@ -46,8 +59,7 @@ func _report_text() -> String:
 func test_the_report_sums_up_the_day() -> void:
 	await _day_over()
 	var left: int = Game.state.verdicts.size()
-	await click("CloseBoothButton")
-	await frames(2)
+	await _to_report()
 	var text := _report_text()
 	check(text.contains(Locale.text("report.served", {"count": left})), "workers seen: %s" % text)
 	check(text.contains(Locale.text("report.left", {"count": left})), "all ran out of patience: %s" % text)
@@ -63,8 +75,7 @@ func test_a_long_report_is_pulled_up_to_read() -> void:
 	var worker: Dictionary = Game.state.verdicts[0]["worker"]
 	for _i in 40:
 		Game.state.hired.append(worker)
-	await click("CloseBoothButton")
-	await frames(2)
+	await _to_report()
 	var paper := node("DayReport") as Control
 	var clip := (node("ReportClip") as Control).get_global_rect()
 	check(paper.get_global_rect().end.y > clip.end.y, "longer than the desk: %s" % paper.get_global_rect())
@@ -84,6 +95,7 @@ func test_a_long_report_is_pulled_up_to_read() -> void:
 func test_a_fresh_scene_shows_the_report() -> void:
 	await _day_over()
 	Game.do_action("close_booth")
+	Game.do_action("end_afternoon")
 	App.goto("menu")
 	await expect_screen("menu")
 	App.goto("gameplay")

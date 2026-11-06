@@ -36,6 +36,9 @@ patience.angry,(임시) 일꾼: 더는 못 기다리겠는데요!,(temp) Worker:
 reply.left,(임시) 일꾼: 됐어요! 다른 데 알아볼게요.,(temp) Worker: Forget it! I'll go elsewhere.,참지 못하고 떠남 (임시 대사). en 임시 번역
 booth.close,창구 닫기,Close Booth,하루 업무가 끝나면 누른다 (임시. 나중에 레버). en 임시 번역
 booth.next_day,다음 날,Next Day,en 임시 번역
+afternoon.title,오후 인력 배치 (임시),Afternoon Dispatch (temp),오후 화면의 제목. en 임시 번역
+afternoon.placeholder,(임시) 여기에 임무와 오늘의 인력이 놓인다.,(temp) Missions and today's staff will go here.,빈 오후 화면의 안내. en 임시 번역
+afternoon.end,오후 끝내기,End Afternoon,오후를 끝내고 하루 끝 보고로. en 임시 번역
 report.title,하루 끝 보고: {date},End of Day: {date},en 임시 번역
 report.served,응대: {count}명,Workers seen: {count},en 임시 번역
 report.approvals,승인: 옳음 {right} / 틀림 {wrong},Approved: {right} right / {wrong} wrong,en 임시 번역
