@@ -509,12 +509,11 @@ func _play_leaving(angry: bool) -> void:
 	_portrait.get_parent().add_child(_leaving)
 	_portrait.get_parent().move_child(_leaving, _portrait.get_index() + 1)
 	var face := _leaving
-	var tween := _shake(face, face.size / 2) if angry else create_tween()
+	# The tween belongs to the face, so it stops if the face is cleared away first.
+	var tween := _shake(face, face.size / 2) if angry else face.create_tween()
 	tween.tween_property(face, "position:y", face.position.y + LEAVE_DROP, LEAVE_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.parallel().tween_property(face, "modulate:a", 0.0, LEAVE_TIME)
-	tween.tween_callback(func():
-		if is_instance_valid(face):
-			face.queue_free())
+	tween.tween_callback(face.queue_free)
 
 
 func _clear_leaving() -> void:
@@ -1105,7 +1104,8 @@ func _reject_pair(second: String) -> void:
 func _shake(face: Control, pivot: Vector2 = Vector2(-1, -1)) -> Tween:
 	face.set_meta("shakes", int(face.get_meta("shakes", 0)) + 1)
 	face.pivot_offset = pivot if pivot.x >= 0 else Vector2(0, face.size.y)
-	var tween := create_tween()
+	# The tween belongs to the face, so it stops if the face is freed while it shakes.
+	var tween := face.create_tween()
 	for angle in [-0.3, 0.3, -0.2, 0.2, 0.0]:
 		tween.tween_property(face, "rotation", angle, SHAKE_STEP)
 	return tween
