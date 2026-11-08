@@ -1,0 +1,4 @@
+id,lot,work,note
+well,4,6,임시. lot은 지도의 몇 번째 자리인가 (0부터). work는 다 지을 때까지 필요한 진행도
+bridge,1,10,임시
+storehouse,5,15,임시

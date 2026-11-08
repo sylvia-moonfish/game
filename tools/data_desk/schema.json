@@ -79,6 +79,13 @@
       "hidden": true,
       "columns": {"rule": {"ref": "rules"}, "weight": {"label": "출현 가중치"}}
     },
+    "missions": {
+      "label": "임무",
+      "file": "data/missions.csv",
+      "key": ["id"],
+      "columns": {"lot": {"label": "지도 자리 (0부터)"}, "work": {"label": "필요한 진행도"}},
+      "texts": [{"prefix": "mission.", "column": "id", "label": "이름"}]
+    },
     "days": {
       "label": "날짜별 값",
       "file": "data/days.csv",

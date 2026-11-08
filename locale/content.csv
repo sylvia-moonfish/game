@@ -16,6 +16,9 @@ reason.origin_not_permitted,허가 대상 국적 아님,Nationality not eligible
 origin.philonia,필로니아,Philonia,출신지. en 임시 번역
 origin.kairen,티르 나 브레아,Tír na breá,출신지. en 임시 번역
 origin.soldia,자하라힘,Jaharahim,출신지. en 임시 번역
+mission.well,우물 정비,Well Repair,임무 이름 (임시). en 임시 번역
+mission.bridge,다리 수리,Bridge Repair,임무 이름 (임시). en 임시 번역
+mission.storehouse,창고 짓기,Build a Storehouse,임무 이름 (임시). en 임시 번역
 species.human,메나르,Menar,종족. en 임시 번역
 species.elf,아르드바시,Ardvashi,종족. en 임시 번역
 species.dwarf,에리유,Ériu,종족. en 임시 번역

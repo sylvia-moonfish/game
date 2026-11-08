@@ -23,6 +23,9 @@ extends RefCounted
 ##   data/notebook_rules.csv  the notebook's lines about the basic rules, in order: id.
 ##                       Rules point at a line by its id; several rules may share one, and
 ##                       the notebook shows each line some rule points at, once.
+##   data/missions.csv   the missions (임무) of the afternoon: id, lot (the place on the
+##                       village map, 0 to LOT_COUNT - 1, one mission each), work (the progress
+##                       needed to finish it).
 ##
 ## The words shown on screen are not here: they are in locale/*.csv, one key per row, by
 ## language (TEXT_KEYS). Every id needs its key there, or loading fails.
@@ -47,6 +50,9 @@ const SPECIES_PATH := "res://data/species.csv"
 const REASONS_PATH := "res://data/reasons.csv"
 const NOTEBOOK_PATH := "res://data/notebook.csv"
 const NOTEBOOK_RULES_PATH := "res://data/notebook_rules.csv"
+const MISSIONS_PATH := "res://data/missions.csv"
+## The places for buildings on the village map (Gameplay.MAP_LOTS has this many).
+const LOT_COUNT := 7
 ## What a notebook page can list: the lines of notebook_rules.csv, or the origins a permit
 ## is issued to.
 const NOTEBOOK_SHOWS := ["rules", "permit_origins"]
@@ -116,6 +122,7 @@ const TEXT_KEYS := {
 	"reason": "reason.",
 	"notebook_page": "notebook_page.",
 	"notebook_rule": "notebook_rule.",
+	"mission": "mission.",
 }
 ## How a denial with no reason picked (사유 없음) reads. It is never a correct reason.
 const NO_REASON_KEY := "reason.none"
@@ -132,6 +139,7 @@ static var _species: Array = [] ## ids, in file order.
 static var _reasons: Array = [] ## ids, in file order.
 static var _notebook: Array = [] ## [{"shows"}], page 1 first.
 static var _notebook_rules: Array = [] ## [{"id"}] in file order.
+static var _missions: Array = [] ## [{"id", "lot", "work"}] in file order.
 static var _loaded := false
 
 
@@ -149,8 +157,9 @@ static func load_files() -> Dictionary:
 	var names := parse_names(_read(NAMES_PATH))
 	var species := parse_species(_read(SPECIES_PATH))
 	var notebook := parse_notebook(_read(NOTEBOOK_PATH))
+	var missions := parse_missions(_read(MISSIONS_PATH))
 	var errors := PackedStringArray()
-	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["reasons.csv", reasons], ["rules.csv", rules], ["problems.csv", problems], ["names.csv", names], ["species.csv", species], ["notebook.csv", notebook], ["notebook_rules.csv", notebook_rules]]:
+	for part in [["days.csv", days], ["balance.csv", balance], ["documents.csv", documents], ["origins.csv", origins], ["reasons.csv", reasons], ["rules.csv", rules], ["problems.csv", problems], ["names.csv", names], ["species.csv", species], ["notebook.csv", notebook], ["notebook_rules.csv", notebook_rules], ["missions.csv", missions]]:
 		for e in part[1]["errors"]:
 			errors.append("%s: %s" % [part[0], e])
 	if errors.is_empty() and not documents["documents"].any(func(d): return d["id"] == STAMPED_DOCUMENT):
@@ -168,6 +177,7 @@ static func load_files() -> Dictionary:
 			"reasons.csv": [["reason", reasons["reasons"]]],
 			"notebook.csv": [["notebook_page", range(1, notebook["pages"].size() + 1)]],
 			"notebook_rules.csv": [["notebook_rule", notebook_rules["lines"].map(func(l): return l["id"])]],
+			"missions.csv": [["mission", missions["missions"].map(func(m): return m["id"])]],
 		}
 		errors.append_array(missing_texts(texts))
 		if not Locale.has(NO_REASON_KEY):
@@ -188,6 +198,7 @@ static func load_files() -> Dictionary:
 	_reasons = reasons["reasons"]
 	_notebook = notebook["pages"]
 	_notebook_rules = notebook_rules["lines"]
+	_missions = missions["missions"]
 	_loaded = true
 	return {"ok": true, "errors": errors}
 
@@ -701,6 +712,35 @@ static func parse_reasons(text: String) -> Dictionary:
 	if t["ids"].is_empty() and t["errors"].is_empty():
 		t["errors"].append("there are no reasons.")
 	return {"reasons": t["ids"], "errors": t["errors"]}
+
+
+## The missions: id, lot (a place on the village map, 0 to LOT_COUNT - 1, each used once) and
+## work (the progress needed, at least 1). There may be none.
+static func parse_missions(text: String) -> Dictionary:
+	var t := parse_table(text, ["id", "lot", "work"])
+	var errors: PackedStringArray = t["errors"]
+	var missions: Array = []
+	for row in t["rows"]:
+		var at := "line %d: " % row["_line"]
+		if row["id"] == "":
+			errors.append(at + "id can't be empty.")
+		elif missions.any(func(m): return m["id"] == row["id"]):
+			errors.append(at + "id '%s' appears twice." % row["id"])
+		elif not row["lot"].is_valid_int() or int(row["lot"]) < 0 or int(row["lot"]) >= LOT_COUNT:
+			errors.append(at + "lot must be a place on the map, 0 to %d, got '%s'." % [LOT_COUNT - 1, row["lot"]])
+		elif missions.any(func(m): return m["lot"] == int(row["lot"])):
+			errors.append(at + "lot %s already has a mission." % row["lot"])
+		elif not row["work"].is_valid_int() or int(row["work"]) < 1:
+			errors.append(at + "work must be a whole number, at least 1, got '%s'." % row["work"])
+		else:
+			missions.append({"id": row["id"], "lot": int(row["lot"]), "work": int(row["work"])})
+	return {"missions": missions, "errors": errors}
+
+
+## The missions in missions.csv order: [{"id", "lot", "work"}].
+static func missions() -> Array:
+	_ensure_loaded()
+	return _missions.duplicate(true)
 
 
 ## A table keyed by an `id` column to {"ids": [ids in file order], "errors"}.

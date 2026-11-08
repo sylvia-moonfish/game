@@ -112,6 +112,10 @@ static func missing_ids(s: GameState) -> PackedStringArray:
 	for id in s.findings:
 		if not GameData.rules().any(func(r): return r["id"] == id):
 			note.call("rules.csv", id)
+	var mission_ids := GameData.missions().map(func(m): return m["id"])
+	for m in s.missions:
+		if m["id"] not in mission_ids:
+			note.call("missions.csv", m["id"])
 	for line in s.dialogue:
 		if not Locale.has(line):
 			note.call("locale", line)

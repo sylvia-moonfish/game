@@ -7,7 +7,8 @@ extends RefCounted
 ## int, float, bool, String, and Arrays / Dictionaries of those.
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
-const FORMAT := 18
+## 19 added `missions`; an older file starts with the new game's.
+const FORMAT := 19
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -42,6 +43,8 @@ var notebook: Dictionary = {"place": "tray", "open": false, "page": 0} ## The no
 ## "place" is "tray" (stored small at the desk's edge) or "desk" (in `desk`, full size),
 ## "open" whether it lies open on the desk, "page" the page showing (0 is page 1).
 var hired: Array = [] ## Workers correctly approved today (인력). Each fills a slot.
+var missions: Array = [] ## The afternoon's missions (임무), copied from missions.csv when the game starts:
+## {"id", "lot" (its place on the village map), "work" (progress needed), "progress"}. Progress stays from day to day.
 var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}. A worker who
 ## ran out of patience has outcome "left" and the stamp and reason they had when they left.
 var end_reasons: Array = [] ## Why today's intake ended: "slots_full", "counter_empty", "no_workers".

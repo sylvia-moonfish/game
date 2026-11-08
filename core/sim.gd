@@ -58,8 +58,16 @@ static func fail(message: String) -> Dictionary:
 static func new_game(seed_value: int) -> GameState:
 	var s := GameState.create(seed_value)
 	s.reputation = GameData.balance("reputation_start")
+	s.missions = GameData.missions().map(func(m): return {"id": m["id"], "lot": m["lot"], "work": m["work"], "progress": 0})
 	start_day(s)
 	return s
+
+
+## How a mission's place on the map stands: "open" (no progress yet), "building" or "done".
+static func mission_stage(m: Dictionary) -> String:
+	if m["progress"] >= m["work"]:
+		return "done"
+	return "building" if m["progress"] > 0 else "open"
 
 
 ## Opens the morning intake of s.day with that day's values from data/days.csv and a new

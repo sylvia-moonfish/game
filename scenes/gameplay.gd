@@ -81,15 +81,27 @@ const DAY_BUTTON_AT := Vector2(46, 216)
 const AFTERNOON_GROUND := Color(0.3, 0.36, 0.27)
 const AFTERNOON_MARGIN := 16
 ## The village map on the afternoon screen: where each place for a building lies (in screen
-## pixels), and how an empty one looks. Placeholder boxes until there is art.
+## pixels; GameData.LOT_COUNT of them), and how each looks. Placeholder boxes until there is art.
 const MAP_LOTS := [
 	Rect2(64, 48, 88, 56), Rect2(200, 40, 88, 56), Rect2(368, 52, 88, 56),
 	Rect2(504, 64, 88, 56), Rect2(120, 152, 88, 56), Rect2(296, 144, 88, 56),
 	Rect2(456, 168, 88, 56),
 ]
-const LOT_GROUND := Color(0.55, 0.47, 0.34)
-const LOT_EDGE := Color(0.4, 0.33, 0.24)
+## Each stage of a place (see _refresh_lots): its ground and its edge.
+const LOT_LOOK := {
+	"empty": [Color(0.55, 0.47, 0.34), Color(0.4, 0.33, 0.24)],
+	"open": [Color(0.55, 0.47, 0.34), Color(0.95, 0.85, 0.45)],
+	"building": [Color(0.5, 0.42, 0.3), Color(0.95, 0.85, 0.45)],
+	"done": [Color(0.42, 0.5, 0.62), Color(0.27, 0.33, 0.42)],
+}
+## What a place says at each stage.
+const LOT_WORD := {"empty": "map.lot_empty", "open": "map.lot_open", "building": "map.lot_building", "done": "map.lot_done"}
 const LOT_INK := Color(0.95, 0.92, 0.84)
+## The progress bar along the bottom of a place with a mission.
+const LOT_BAR_HEIGHT := 6
+const LOT_BAR_INSET := 6
+const BAR_GROUND := Color(0.25, 0.2, 0.15)
+const BAR_FILL := Color(0.95, 0.85, 0.45)
 ## Today's staff along the bottom left: the strip they lie in, a small card (the name only), the
 ## large one shown under the cursor, and the gaps between them.
 const STAFF_TRAY := Rect2(16, 300, 400, 44)
@@ -322,7 +334,8 @@ func _build_afternoon() -> void:
 	_afternoon.add_child(_staff_zoom)
 
 
-## A place on the map where a building will go: for now always an empty lot (공터).
+## A place on the map where a building will go: its mission's name, how it stands, and a bar of
+## the mission's progress. _refresh_lots() fills them in from the state.
 func _map_lot(i: int, rect: Rect2) -> Panel:
 	var lot := Panel.new()
 	lot.name = "MapLot%d" % i
@@ -330,19 +343,66 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 	lot.size = rect.size
 	lot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = LOT_GROUND
 	style.set_border_width_all(1)
-	style.border_color = LOT_EDGE
 	lot.add_theme_stylebox_override("panel", style)
-	var word := Label.new()
-	word.name = "State"
-	word.text = "map.lot_empty"
-	word.add_theme_color_override("font_color", LOT_INK)
-	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	word.size = rect.size
-	lot.add_child(word)
+	for line in [["Name", 6.0, true], ["State", 20.0, false]]:
+		var l := Label.new()
+		l.name = line[0]
+		l.add_theme_color_override("font_color", LOT_INK)
+		if line[2]:
+			l.add_theme_font_override("font", DeskDocument.BOLD)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.position = Vector2(2, line[1])
+		l.size = Vector2(rect.size.x - 4, 14)
+		lot.add_child(l)
+	var bar := Panel.new()
+	bar.name = "Bar"
+	var ground := StyleBoxFlat.new()
+	ground.bg_color = BAR_GROUND
+	bar.add_theme_stylebox_override("panel", ground)
+	bar.position = Vector2(LOT_BAR_INSET, rect.size.y - LOT_BAR_INSET - LOT_BAR_HEIGHT)
+	bar.size = Vector2(rect.size.x - LOT_BAR_INSET * 2, LOT_BAR_HEIGHT)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lot.add_child(bar)
+	var fill := Panel.new()
+	fill.name = "Fill"
+	var ink := StyleBoxFlat.new()
+	ink.bg_color = BAR_FILL
+	fill.add_theme_stylebox_override("panel", ink)
+	fill.size = Vector2(0, LOT_BAR_HEIGHT)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(fill)
 	return lot
+
+
+## Each place on the map shows the mission there (s.missions): an empty lot without one; with
+## one its name, how it stands (Sim.mission_stage) and its progress, until it is built. Its
+## "stage" meta is "empty", "open", "building" or "done".
+func _refresh_lots(s: GameState) -> void:
+	var lots := _afternoon.get_node("MapLots")
+	for i in lots.get_child_count():
+		var lot := lots.get_child(i) as Panel
+		var mission: Dictionary = {}
+		for m in s.missions:
+			if m["lot"] == i:
+				mission = m
+		var stage := "empty" if mission.is_empty() else Sim.mission_stage(mission)
+		lot.set_meta("stage", stage)
+		var style := lot.get_theme_stylebox("panel") as StyleBoxFlat
+		style.bg_color = LOT_LOOK[stage][0]
+		style.border_color = LOT_LOOK[stage][1]
+		var name_line := lot.get_node("Name") as Label
+		var state_line := lot.get_node("State") as Label
+		name_line.text = "" if mission.is_empty() else GameData.text_of("mission", mission["id"])
+		state_line.text = Locale.text(LOT_WORD[stage])
+		# Without a mission the word sits in the middle of the lot.
+		state_line.position.y = (lot.size.y - state_line.size.y) / 2 if mission.is_empty() else 20.0
+		var bar := lot.get_node("Bar") as Control
+		bar.visible = stage in ["open", "building"]
+		if bar.visible:
+			var share := clampf(float(mission["progress"]) / mission["work"], 0.0, 1.0)
+			(bar.get_node("Fill") as Control).size.x = roundf(bar.size.x * share)
 
 
 ## One small card for each worker taken on today (s.hired), in the order they came, along the
@@ -350,6 +410,7 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 ## Rebuilt only when that changes (or the language does). With nobody, a note says so.
 func _refresh_afternoon(s: GameState) -> void:
 	_afternoon.visible = s.phase == "afternoon"
+	_refresh_lots(s)
 	var ids := s.hired.map(func(w): return w["id"])
 	if ids == _staff_shown:
 		return

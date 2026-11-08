@@ -63,17 +63,57 @@ func _hover(target: Control) -> void:
 	await frames(2)
 
 
-func test_the_map_has_empty_lots() -> void:
+func test_the_map_has_its_places() -> void:
 	await _afternoon_with_staff(0)
 	var lots := node("MapLots").get_children()
-	check(lots.size() > 0, "there are places to build")
+	check_eq(lots.size(), GameData.LOT_COUNT, "as many places as the data knows")
 	var tray := (node("StaffCards") as Control).get_global_rect()
 	var end := (node("EndAfternoonButton") as Control).get_global_rect()
 	for lot in lots:
 		var rect := (lot as Control).get_global_rect()
-		check_eq((lot.get_node("State") as Label).text, "map.lot_empty", "%s is an empty lot" % lot.name)
 		check(Rect2(0, 0, 640, 360).encloses(rect), "%s is on the screen" % lot.name)
 		check(not rect.intersects(tray) and not rect.intersects(end), "%s keeps clear of the cards and the button" % lot.name)
+
+
+func _lot(i: int) -> Control:
+	return node("MapLot%d" % i) as Control
+
+
+func test_missions_show_on_their_places() -> void:
+	await _afternoon_with_staff(0)
+	var with_mission := {}
+	for m in Game.state.missions:
+		with_mission[m["lot"]] = m
+		var lot := _lot(m["lot"])
+		check_eq(lot.get_meta("stage"), "open", "%s is open" % m["id"])
+		check_eq((lot.get_node("Name") as Label).text, GameData.text_of("mission", m["id"]), "%s is named" % m["id"])
+		check_eq((lot.get_node("State") as Label).text, Locale.text("map.lot_open"), "%s says it is new" % m["id"])
+		check((lot.get_node("Bar") as Control).visible, "%s shows its progress" % m["id"])
+		check_eq((lot.get_node("Bar/Fill") as Control).size.x, 0.0, "%s has none yet" % m["id"])
+	for i in GameData.LOT_COUNT:
+		if not with_mission.has(i):
+			check_eq(_lot(i).get_meta("stage"), "empty", "place %d is an empty lot" % i)
+			check_eq((_lot(i).get_node("State") as Label).text, Locale.text("map.lot_empty"), "place %d says so" % i)
+			check(not (_lot(i).get_node("Bar") as Control).visible, "place %d has no bar" % i)
+
+
+func test_progress_and_a_finished_building_show() -> void:
+	await _afternoon_with_staff(0)
+	var building: Dictionary = Game.state.missions[0]
+	var done: Dictionary = Game.state.missions[1]
+	building["progress"] = building["work"] / 2
+	done["progress"] = done["work"]
+	Game.state_changed.emit()
+	await frames(1)
+	var lot := _lot(building["lot"])
+	check_eq(lot.get_meta("stage"), "building", "under construction")
+	var bar := lot.get_node("Bar") as Control
+	check_eq((bar.get_node("Fill") as Control).size.x, roundf(bar.size.x * float(building["progress"]) / building["work"]), "the bar shows how far")
+	check_eq((lot.get_node("State") as Label).text, Locale.text("map.lot_building"), "says so")
+	lot = _lot(done["lot"])
+	check_eq(lot.get_meta("stage"), "done", "built")
+	check(not (lot.get_node("Bar") as Control).visible, "no bar once built")
+	check_eq((lot.get_node("State") as Label).text, Locale.text("map.lot_done"), "says so")
 
 
 func test_a_small_card_for_each_worker_taken_on() -> void:
