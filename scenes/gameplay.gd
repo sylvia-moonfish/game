@@ -80,6 +80,23 @@ const DAY_BUTTON_AT := Vector2(46, 216)
 ## The afternoon screen's ground and how far its button sits from the corner (placeholder).
 const AFTERNOON_GROUND := Color(0.3, 0.36, 0.27)
 const AFTERNOON_MARGIN := 16
+## The village map on the afternoon screen: where each place for a building lies (in screen
+## pixels), and how an empty one looks. Placeholder boxes until there is art.
+const MAP_LOTS := [
+	Rect2(64, 48, 88, 56), Rect2(200, 40, 88, 56), Rect2(368, 52, 88, 56),
+	Rect2(504, 64, 88, 56), Rect2(120, 152, 88, 56), Rect2(296, 144, 88, 56),
+	Rect2(456, 168, 88, 56),
+]
+const LOT_GROUND := Color(0.55, 0.47, 0.34)
+const LOT_EDGE := Color(0.4, 0.33, 0.24)
+const LOT_INK := Color(0.95, 0.92, 0.84)
+## Today's staff along the bottom left: the strip they lie in, a small card (the name only), the
+## large one shown under the cursor, and the gaps between them.
+const STAFF_TRAY := Rect2(16, 300, 400, 44)
+const STAFF_SMALL := Vector2(72, 20)
+const STAFF_CARD := Vector2(144, 52)
+const STAFF_GAP := 4
+const STAFF_INSET := 4
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -109,8 +126,12 @@ var _held_face: Control
 var _ask: Button
 ## Closes the booth (placeholder).
 var _close_booth: Button
-## The afternoon (오후 인력 배치), covering the screen. Empty for now (placeholder).
+## The afternoon (오후 인력 배치), covering the screen: the village map and today's staff as cards.
+## The ids of the workers whose cards show, to build them again only when that changes, and the
+## large card shown under the cursor.
 var _afternoon: Panel
+var _staff_shown: Array = []
+var _staff_zoom: Control
 ## The 하루 끝 알림, and the bare desk filling the screen that it lies on.
 var _report_clip: Panel
 var _report: Panel
@@ -211,7 +232,7 @@ func _refresh() -> void:
 	_bell_label.modulate = _bell.modulate
 	_ask.disabled = not at_counter
 	_close_booth.disabled = s.phase != "intake_over"
-	_afternoon.visible = s.phase == "afternoon"
+	_refresh_afternoon(s)
 	_refresh_report(s)
 
 	var d := GameData.date_parts(s.day)
@@ -247,7 +268,8 @@ func _day_button(button_name: String, key: String, action: String) -> Button:
 	return b
 
 
-## The afternoon screen: for now only its name, a note and the button that ends it.
+## The afternoon screen: the village map (MapLots, the places where buildings will go), today's
+## staff as small cards along the bottom left (StaffCards), and the button that ends it.
 func _build_afternoon() -> void:
 	_afternoon = Panel.new()
 	_afternoon.name = "AfternoonScreen"
@@ -257,16 +279,31 @@ func _build_afternoon() -> void:
 	_afternoon.size = AREAS["FeedbackBar"].end
 	_afternoon.visible = false
 	add_child(_afternoon)
-	for line in [["AfternoonTitle", "afternoon.title", 24.0, true], ["AfternoonNote", "afternoon.placeholder", 168.0, false]]:
-		var l := Label.new()
-		l.name = line[0]
-		l.text = line[1]
-		if line[3]:
-			l.add_theme_font_override("font", DeskDocument.BOLD)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.position = Vector2(0, line[2])
-		l.size = Vector2(_afternoon.size.x, 16)
-		_afternoon.add_child(l)
+	var title := Label.new()
+	title.name = "AfternoonTitle"
+	title.text = "afternoon.title"
+	title.add_theme_font_override("font", DeskDocument.BOLD)
+	title.position = Vector2(AFTERNOON_MARGIN, 8)
+	_afternoon.add_child(title)
+	var lots := Control.new()
+	lots.name = "MapLots"
+	lots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_afternoon.add_child(lots)
+	for i in MAP_LOTS.size():
+		lots.add_child(_map_lot(i, MAP_LOTS[i]))
+	var cards := Control.new()
+	cards.name = "StaffCards"
+	cards.position = STAFF_TRAY.position
+	cards.size = STAFF_TRAY.size
+	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_afternoon.add_child(cards)
+	var none := Label.new()
+	none.name = "StaffNone"
+	none.text = "afternoon.staff_none"
+	none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	none.position = STAFF_TRAY.position
+	none.size = STAFF_TRAY.size
+	_afternoon.add_child(none)
 	var end := Button.new()
 	end.name = "EndAfternoonButton"
 	end.text = "afternoon.end"
@@ -277,6 +314,135 @@ func _build_afternoon() -> void:
 	end.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	end.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	end.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, AFTERNOON_MARGIN)
+	# The card under the cursor, shown large above everything else on the screen.
+	_staff_zoom = Control.new()
+	_staff_zoom.name = "StaffZoom"
+	_staff_zoom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_staff_zoom.visible = false
+	_afternoon.add_child(_staff_zoom)
+
+
+## A place on the map where a building will go: for now always an empty lot (공터).
+func _map_lot(i: int, rect: Rect2) -> Panel:
+	var lot := Panel.new()
+	lot.name = "MapLot%d" % i
+	lot.position = rect.position
+	lot.size = rect.size
+	lot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = LOT_GROUND
+	style.set_border_width_all(1)
+	style.border_color = LOT_EDGE
+	lot.add_theme_stylebox_override("panel", style)
+	var word := Label.new()
+	word.name = "State"
+	word.text = "map.lot_empty"
+	word.add_theme_color_override("font_color", LOT_INK)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	word.size = rect.size
+	lot.add_child(word)
+	return lot
+
+
+## One small card for each worker taken on today (s.hired), in the order they came, along the
+## bottom left; when they don't fit side by side they overlap, each a little over the last.
+## Rebuilt only when that changes (or the language does). With nobody, a note says so.
+func _refresh_afternoon(s: GameState) -> void:
+	_afternoon.visible = s.phase == "afternoon"
+	var ids := s.hired.map(func(w): return w["id"])
+	if ids == _staff_shown:
+		return
+	_staff_shown = ids
+	_hide_staff_zoom()
+	var cards := _afternoon.get_node("StaffCards") as Control
+	for card in cards.get_children():
+		cards.remove_child(card)
+		card.queue_free()
+	var step := STAFF_SMALL.x + STAFF_GAP
+	if s.hired.size() > 1:
+		step = minf(step, (STAFF_TRAY.size.x - STAFF_SMALL.x) / (s.hired.size() - 1))
+	for i in s.hired.size():
+		var card := _staff_small(s.hired[i], i)
+		card.position = Vector2(roundf(i * step), STAFF_TRAY.size.y - STAFF_SMALL.y)
+		cards.add_child(card)
+	(_afternoon.get_node("StaffNone") as Control).visible = s.hired.is_empty()
+
+
+## A worker's small card: only their name. The cursor over it shows the large card.
+func _staff_small(w: Dictionary, i: int) -> Panel:
+	var card := _card_panel("StaffCard%d" % i, STAFF_SMALL)
+	var name_line := _card_line(card, "Name", Sim.worker_name(w), true)
+	name_line.position = Vector2(STAFF_INSET, 0)
+	name_line.size = Vector2(STAFF_SMALL.x - STAFF_INSET * 2, STAFF_SMALL.y)
+	name_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card.mouse_entered.connect(_show_staff_zoom.bind(card, w))
+	card.mouse_exited.connect(_hide_staff_zoom)
+	return card
+
+
+## The large card for `w` over its small card `small`, its bottom on the small card's top edge,
+## kept on the screen: the name, then the species and origin as their papers give them.
+func _show_staff_zoom(small: Control, w: Dictionary) -> void:
+	_hide_staff_zoom()
+	var card := _card_panel("StaffCardLarge", STAFF_CARD)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var y := DeskDocument.PADDING - 2
+	for line in [["Name", Sim.worker_name(w), true], ["Species", _worker_field(w, "species"), false], ["Origin", _worker_field(w, "origin"), false]]:
+		var l := _card_line(card, line[0], line[1], line[2])
+		l.position = Vector2(DeskDocument.PADDING, y)
+		l.size = Vector2(STAFF_CARD.x - DeskDocument.PADDING * 2, 14)
+		y += 14
+	_staff_zoom.add_child(card)
+	var at := small.global_position - _afternoon.global_position + Vector2(0, -STAFF_CARD.y - STAFF_GAP)
+	_staff_zoom.position = at.clamp(Vector2.ZERO, _afternoon.size - STAFF_CARD).round()
+	_staff_zoom.visible = true
+
+
+func _hide_staff_zoom() -> void:
+	if _staff_zoom == null:
+		return
+	for child in _staff_zoom.get_children():
+		_staff_zoom.remove_child(child)
+		child.queue_free()
+	_staff_zoom.visible = false
+
+
+## A paper-coloured card box (placeholder until there is art).
+func _card_panel(card_name: String, card_size: Vector2) -> Panel:
+	var card := Panel.new()
+	card.name = card_name
+	card.size = card_size
+	var style := StyleBoxFlat.new()
+	style.bg_color = DeskDocument.PAPER
+	style.set_border_width_all(1)
+	style.border_color = DeskDocument.EDGE
+	card.add_theme_stylebox_override("panel", style)
+	return card
+
+
+func _card_line(card: Control, line_name: String, text: String, bold: bool) -> Label:
+	var l := Label.new()
+	l.name = line_name
+	l.text = text
+	l.add_theme_color_override("font_color", DeskDocument.INK)
+	if bold:
+		l.add_theme_font_override("font", DeskDocument.BOLD)
+	l.clip_text = true
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(l)
+	return l
+
+
+## "Field: value" for the first field of `type` on the worker's papers, handed in or still held;
+## "" if none has one.
+func _worker_field(w: Dictionary, type: String) -> String:
+	for doc in GameData.documents():
+		var values: Dictionary = w["documents"].get(doc["id"], w.get("held", {}).get(doc["id"], {}))
+		for f in doc["fields"]:
+			if f["type"] == type and values.has(f["id"]):
+				return Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(values[f["id"]], type)})
+	return ""
 
 
 ## With the booth closed, nothing shows but the desk and the report.
@@ -370,6 +536,7 @@ func _relabel() -> void:
 	_build_documents(Game.state)
 	_notebook.relabel()
 	_scroll.relabel()
+	_staff_shown = [null]
 	_clear_report()
 	_refresh()
 
