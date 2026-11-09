@@ -102,13 +102,24 @@ const LOT_BAR_HEIGHT := 6
 const LOT_BAR_INSET := 6
 const BAR_GROUND := Color(0.25, 0.2, 0.15)
 const BAR_FILL := Color(0.95, 0.85, 0.45)
-## Today's staff along the bottom left: the strip they lie in, a small card (the name only), the
-## large one shown under the cursor, and the gaps between them.
-const STAFF_TRAY := Rect2(16, 300, 400, 44)
-const STAFF_SMALL := Vector2(72, 20)
-const STAFF_CARD := Vector2(144, 52)
+const BAR_EXPECT := Color(0.95, 0.85, 0.45, 0.45)
+## A worker's mark under the place they are sent to; the frame round the place a carried card
+## would go to; how faint a card is while it is carried.
+const CREW_MARK := Vector2(16, 16)
+const DROP_EDGE := Color(1, 1, 1)
+const CARRIED_ALPHA := 0.4
+## Today's staff along the bottom left, held like a hand of cards: the strip they lie in (down to
+## the screen's bottom edge), a card in the hand, and the larger card the cursor pulls up out of
+## it (the same one a crew mark shows and a carried card is). In the hand only each card's top
+## shows, its name: HAND_PEEK in the middle of the hand, HAND_ARC less at its ends, so the tops
+## make an arc. Cards overlap at least HAND_OVERLAP, more when they don't fit.
+const STAFF_TRAY := Rect2(16, 296, 400, 64)
+const HAND_CARD := Vector2(100, 52)
+const STAFF_CARD := Vector2(112, 56)
+const HAND_PEEK := 22
+const HAND_ARC := 4
+const HAND_OVERLAP := 28
 const STAFF_GAP := 4
-const STAFF_INSET := 4
 
 @onready var _queue_icons: HBoxContainer = %QueueIcons
 @onready var _slot_icons: HBoxContainer = %SlotIcons
@@ -139,11 +150,15 @@ var _ask: Button
 ## Closes the booth (placeholder).
 var _close_booth: Button
 ## The afternoon (오후 인력 배치), covering the screen: the village map and today's staff as cards.
-## The ids of the workers whose cards show, to build them again only when that changes, and the
-## large card shown under the cursor.
+## Whose cards show and where they are sent, to build them again only when that changes, and
+## the large card shown under the cursor.
 var _afternoon: Panel
 var _staff_shown: Array = []
 var _staff_zoom: Control
+## While a worker's card is carried: their large card under the cursor, and the place on the map
+## it would go to (-1: none). Only on screen; sending them is the assign action.
+var _carried: Panel
+var _drop_lot := -1
 ## The 하루 끝 알림, and the bare desk filling the screen that it lies on.
 var _report_clip: Panel
 var _report: Panel
@@ -334,8 +349,9 @@ func _build_afternoon() -> void:
 	_afternoon.add_child(_staff_zoom)
 
 
-## A place on the map where a building will go: its mission's name, how it stands, and a bar of
-## the mission's progress. _refresh_lots() fills them in from the state.
+## A place on the map where a building will go: its mission's name, how it stands, a bar of the
+## mission's progress, and under it the marks of the workers sent there. _refresh_lots() and
+## _refresh_afternoon() fill them in from the state.
 func _map_lot(i: int, rect: Rect2) -> Panel:
 	var lot := Panel.new()
 	lot.name = "MapLot%d" % i
@@ -373,25 +389,39 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 	fill.size = Vector2(0, LOT_BAR_HEIGHT)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(fill)
+	var expect := Panel.new()
+	expect.name = "Expect"
+	var pale := StyleBoxFlat.new()
+	pale.bg_color = BAR_EXPECT
+	expect.add_theme_stylebox_override("panel", pale)
+	expect.size = Vector2(0, LOT_BAR_HEIGHT)
+	expect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(expect)
+	# The marks of the workers sent here, under the place.
+	var crew := Control.new()
+	crew.name = "Crew"
+	crew.position = Vector2(0, rect.size.y + 2)
+	crew.size = Vector2(rect.size.x, CREW_MARK.y)
+	crew.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lot.add_child(crew)
 	return lot
 
 
 ## Each place on the map shows the mission there (s.missions): an empty lot without one; with
-## one its name, how it stands (Sim.mission_stage) and its progress, until it is built. Its
-## "stage" meta is "empty", "open", "building" or "done".
+## one its name, how it stands (Sim.mission_stage) and its progress, until it is built, with the
+## progress the workers sent there will add (Sim.expected_progress) in a paler part of the bar.
+## Its "stage" meta is "empty", "open", "building" or "done". While a card is carried, the place
+## it would go to is framed.
 func _refresh_lots(s: GameState) -> void:
 	var lots := _afternoon.get_node("MapLots")
 	for i in lots.get_child_count():
 		var lot := lots.get_child(i) as Panel
-		var mission: Dictionary = {}
-		for m in s.missions:
-			if m["lot"] == i:
-				mission = m
+		var mission := _mission_at(s, i)
 		var stage := "empty" if mission.is_empty() else Sim.mission_stage(mission)
 		lot.set_meta("stage", stage)
 		var style := lot.get_theme_stylebox("panel") as StyleBoxFlat
 		style.bg_color = LOT_LOOK[stage][0]
-		style.border_color = LOT_LOOK[stage][1]
+		style.border_color = DROP_EDGE if i == _drop_lot else LOT_LOOK[stage][1]
 		var name_line := lot.get_node("Name") as Label
 		var state_line := lot.get_node("State") as Label
 		name_line.text = "" if mission.is_empty() else GameData.text_of("mission", mission["id"])
@@ -401,63 +431,241 @@ func _refresh_lots(s: GameState) -> void:
 		var bar := lot.get_node("Bar") as Control
 		bar.visible = stage in ["open", "building"]
 		if bar.visible:
-			var share := clampf(float(mission["progress"]) / mission["work"], 0.0, 1.0)
-			(bar.get_node("Fill") as Control).size.x = roundf(bar.size.x * share)
+			var done := roundf(bar.size.x * clampf(float(mission["progress"]) / mission["work"], 0.0, 1.0))
+			var after := roundf(bar.size.x * clampf(float(mission["progress"] + Sim.expected_progress(s, mission["id"])) / mission["work"], 0.0, 1.0))
+			(bar.get_node("Fill") as Control).size.x = done
+			var expect := bar.get_node("Expect") as Control
+			expect.position.x = done
+			expect.size.x = after - done
 
 
-## One small card for each worker taken on today (s.hired), in the order they came, along the
-## bottom left; when they don't fit side by side they overlap, each a little over the last.
-## Rebuilt only when that changes (or the language does). With nobody, a note says so.
+## The mission on place `i` of the map, or {}.
+func _mission_at(s: GameState, i: int) -> Dictionary:
+	for m in s.missions:
+		if m["lot"] == i:
+			return m
+	return {}
+
+
+## Today's staff (s.hired), in the order they came: those not sent anywhere as a hand of cards
+## along the bottom left, fanned in an arc, each over the last (with nobody taken on, a note says
+## so); those sent to a mission as small marks under its place
+## (CrewMark0, ...), likewise. Rebuilt only when that changes (or the language does).
 func _refresh_afternoon(s: GameState) -> void:
 	_afternoon.visible = s.phase == "afternoon"
 	_refresh_lots(s)
-	var ids := s.hired.map(func(w): return w["id"])
-	if ids == _staff_shown:
+	var shown := [s.hired.map(func(w): return w["id"]), s.dispatch.duplicate(true)]
+	if shown == _staff_shown:
 		return
-	_staff_shown = ids
+	_staff_shown = shown
 	_hide_staff_zoom()
 	var cards := _afternoon.get_node("StaffCards") as Control
 	for card in cards.get_children():
-		cards.remove_child(card)
 		card.queue_free()
-	var step := STAFF_SMALL.x + STAFF_GAP
-	if s.hired.size() > 1:
-		step = minf(step, (STAFF_TRAY.size.x - STAFF_SMALL.x) / (s.hired.size() - 1))
-	for i in s.hired.size():
-		var card := _staff_small(s.hired[i], i)
-		card.position = Vector2(roundf(i * step), STAFF_TRAY.size.y - STAFF_SMALL.y)
+		cards.remove_child(card)
+	var sent := {}
+	for d in s.dispatch:
+		sent[d["worker"]] = d["mission"]
+	var waiting := s.hired.filter(func(w): return not sent.has(w["id"]))
+	for i in waiting.size():
+		var card := _staff_card(waiting[i], "StaffCard%d" % i, HAND_CARD)
+		card.set_meta("rest", _hand_spot(i, waiting.size()))
+		card.position = card.get_meta("rest")
+		_hold_staff(card, waiting[i])
 		cards.add_child(card)
 	(_afternoon.get_node("StaffNone") as Control).visible = s.hired.is_empty()
+	var lots := _afternoon.get_node("MapLots")
+	for lot in lots.get_children():
+		var crew := lot.get_node("Crew") as Control
+		for mark in crew.get_children():
+			crew.remove_child(mark)
+			mark.queue_free()
+		var mission := _mission_at(s, lot.get_index())
+		if mission.is_empty():
+			continue
+		var ids := Sim.crew(s, mission["id"])
+		var mark_step := CREW_MARK.x + 2
+		if ids.size() > 1:
+			mark_step = minf(mark_step, (crew.size.x - CREW_MARK.x) / (ids.size() - 1))
+		for i in ids.size():
+			var w: Dictionary = s.hired.filter(func(h): return h["id"] == ids[i])[0]
+			var mark := _crew_mark(w, i)
+			mark.position = Vector2(roundf(i * mark_step), 0)
+			crew.add_child(mark)
 
 
-## A worker's small card: only their name. The cursor over it shows the large card.
-func _staff_small(w: Dictionary, i: int) -> Panel:
-	var card := _card_panel("StaffCard%d" % i, STAFF_SMALL)
-	var name_line := _card_line(card, "Name", Sim.worker_name(w), true)
-	name_line.position = Vector2(STAFF_INSET, 0)
-	name_line.size = Vector2(STAFF_SMALL.x - STAFF_INSET * 2, STAFF_SMALL.y)
-	name_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	card.mouse_entered.connect(_show_staff_zoom.bind(card, w))
-	card.mouse_exited.connect(_hide_staff_zoom)
-	return card
+## Where card `i` of `count` rests in the hand (in the strip): the hand centred in the strip,
+## the cards overlapping, the middle ones showing more of themselves than the ends.
+func _hand_spot(i: int, count: int) -> Vector2:
+	var step := HAND_CARD.x - HAND_OVERLAP
+	if count > 1:
+		step = minf(step, (STAFF_TRAY.size.x - HAND_CARD.x) / (count - 1))
+	var width := HAND_CARD.x + step * (count - 1)
+	var x := (STAFF_TRAY.size.x - width) / 2 + i * step
+	# -1 at the left end, 0 in the middle, 1 at the right end.
+	var from_middle := 0.0 if count < 2 else (i - (count - 1) / 2.0) / ((count - 1) / 2.0)
+	var peek := HAND_PEEK - HAND_ARC * from_middle * from_middle
+	return Vector2(roundf(x), roundf(STAFF_TRAY.size.y - peek))
 
 
-## The large card for `w` over its small card `small`, its bottom on the small card's top edge,
-## kept on the screen: the name, then the species and origin as their papers give them.
+## A mark under a mission's place for a worker sent there: the first letter of their name. It
+## shows the large card and is dragged like a small card.
+func _crew_mark(w: Dictionary, i: int) -> Panel:
+	var mark := _card_panel("CrewMark%d" % i, CREW_MARK)
+	var letter := _card_line(mark, "Name", Sim.worker_name(w).left(1), true)
+	letter.size = CREW_MARK
+	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.set_meta("worker", w["id"])
+	mark.mouse_entered.connect(_show_staff_zoom.bind(mark, w))
+	mark.mouse_exited.connect(_hide_staff_zoom)
+	mark.gui_input.connect(_on_staff_input.bind(mark, w))
+	return mark
+
+
+## A card in the hand: the cursor over it pulls it up (_pull_card); it is dragged to send them out.
+func _hold_staff(card: Control, w: Dictionary) -> void:
+	card.mouse_entered.connect(_pull_card.bind(card, true))
+	card.mouse_exited.connect(_pull_card.bind(card, false))
+	card.gui_input.connect(_on_staff_input.bind(card, w))
+
+
+## Pulled up, a card in the hand comes out in front of the others, grown to the large card's
+## size, all of it showing, its bottom on the screen's; let go, it goes back to its place in the
+## hand. Its rect always covers where it rests, so the cursor that pulled it stays on it. Not
+## while a card is being carried.
+func _pull_card(card: Control, up: bool) -> void:
+	if (up and _carried) or card.is_queued_for_deletion():
+		return
+	var rest: Vector2 = card.get_meta("rest")
+	var cards := card.get_parent()
+	if up:
+		cards.move_child(card, -1)
+		_lay_staff_card(card, STAFF_CARD)
+		var x := clampf(rest.x - (STAFF_CARD.x - HAND_CARD.x) / 2, -STAFF_TRAY.position.x, _afternoon.size.x - STAFF_TRAY.position.x - STAFF_CARD.x)
+		card.position = Vector2(roundf(x), STAFF_TRAY.size.y - STAFF_CARD.y)
+	else:
+		# Put back in its place later: the screen may be leaving the tree, which forbids it now.
+		_order_hand.call_deferred()
+		_lay_staff_card(card, HAND_CARD)
+		card.position = rest
+	card.set_meta("pulled", up)
+
+
+## Where a card goes in the hand's drawing order: by its number, a pulled-up one after all.
+func _hand_rank(card: Node) -> int:
+	return int(String(card.name).trim_prefix("StaffCard")) + (100000 if card.get_meta("pulled", false) else 0)
+
+
+## The cards in the hand in their order again, each over the last, a pulled-up one in front.
+func _order_hand() -> void:
+	var cards := _afternoon.get_node("StaffCards")
+	var order := cards.get_children()
+	order.sort_custom(func(a: Node, b: Node) -> bool: return _hand_rank(a) < _hand_rank(b))
+	for i in order.size():
+		cards.move_child(order[i], i)
+
+
+## Pressed, a worker's card (or mark) is carried as their large card under the cursor; the place
+## it would go to is framed. Let go on a mission that isn't built, they are sent there
+## (assign); let go on the strip of waiting staff, they are taken off their mission (unassign);
+## anywhere else nothing changes.
+func _on_staff_input(event: InputEvent, card: Control, w: Dictionary) -> void:
+	var button := event as InputEventMouseButton
+	if button and button.button_index == MOUSE_BUTTON_LEFT:
+		card.accept_event()
+		if button.pressed:
+			_hide_staff_zoom()
+			if card.has_meta("rest"):
+				_pull_card(card, false)
+			_carried = _staff_card(w, "StaffDragged", STAFF_CARD)
+			_afternoon.add_child(_carried)
+			card.modulate.a = CARRIED_ALPHA
+			_carry_to(button.global_position)
+		elif _carried:
+			_drop_staff(w, button.global_position)
+		return
+	var motion := event as InputEventMouseMotion
+	if motion and _carried:
+		card.accept_event()
+		_carry_to(motion.global_position)
+
+
+func _carry_to(cursor: Vector2) -> void:
+	var at := cursor - _afternoon.global_position - STAFF_CARD / 2
+	_carried.position = at.clamp(Vector2.ZERO, _afternoon.size - STAFF_CARD).round()
+	var lot := _lot_under(cursor)
+	_drop_lot = lot if lot >= 0 and Sim.mission_stage(_mission_at(Game.state, lot)) != "done" else -1
+	_refresh_lots(Game.state)
+
+
+## The place on the map with a mission under `point` (global), or -1.
+func _lot_under(point: Vector2) -> int:
+	for lot in _afternoon.get_node("MapLots").get_children():
+		if (lot as Control).get_global_rect().has_point(point) and not _mission_at(Game.state, lot.get_index()).is_empty():
+			return lot.get_index()
+	return -1
+
+
+func _drop_staff(w: Dictionary, cursor: Vector2) -> void:
+	var lot := _drop_lot
+	_end_carry()
+	var tray := Rect2(_afternoon.global_position + STAFF_TRAY.position, STAFF_TRAY.size)
+	var sent := Game.state.dispatch.any(func(d): return d["worker"] == w["id"])
+	# The cards are built again either way, so the carried one isn't left faint. (Deferred: the
+	# card is still handling its input.)
+	_staff_shown = []
+	if lot >= 0:
+		Game.do_action.call_deferred("assign", {"worker": w["id"], "mission": _mission_at(Game.state, lot)["id"]})
+	elif sent and tray.has_point(cursor):
+		Game.do_action.call_deferred("unassign", {"worker": w["id"]})
+	else:
+		_refresh.call_deferred()
+
+
+func _end_carry() -> void:
+	if _carried:
+		_carried.queue_free()
+		_carried = null
+	_drop_lot = -1
+	_refresh_lots(Game.state)
+
+
+## The large card for `w` over its card or mark `small`, its bottom on the small one's top
+## edge, kept on the screen. Not while a card is being carried.
 func _show_staff_zoom(small: Control, w: Dictionary) -> void:
 	_hide_staff_zoom()
-	var card := _card_panel("StaffCardLarge", STAFF_CARD)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var y := DeskDocument.PADDING - 2
-	for line in [["Name", Sim.worker_name(w), true], ["Species", _worker_field(w, "species"), false], ["Origin", _worker_field(w, "origin"), false]]:
-		var l := _card_line(card, line[0], line[1], line[2])
-		l.position = Vector2(DeskDocument.PADDING, y)
-		l.size = Vector2(STAFF_CARD.x - DeskDocument.PADDING * 2, 14)
-		y += 14
-	_staff_zoom.add_child(card)
+	if _carried:
+		return
+	_staff_zoom.add_child(_staff_card(w, "StaffCardLarge", STAFF_CARD))
 	var at := small.global_position - _afternoon.global_position + Vector2(0, -STAFF_CARD.y - STAFF_GAP)
 	_staff_zoom.position = at.clamp(Vector2.ZERO, _afternoon.size - STAFF_CARD).round()
 	_staff_zoom.visible = true
+
+
+## A worker's card, `card_size` (HAND_CARD in the hand, STAFF_CARD otherwise): the name, then
+## the species and origin as their papers give them. Only a card in the hand takes the mouse.
+func _staff_card(w: Dictionary, card_name: String, card_size: Vector2) -> Panel:
+	var card := _card_panel(card_name, card_size)
+	if card_size != HAND_CARD:
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for line in [["Name", Sim.worker_name(w), true], ["Species", _worker_field(w, "species"), false], ["Origin", _worker_field(w, "origin"), false]]:
+		_card_line(card, line[0], line[1], line[2])
+	_lay_staff_card(card, card_size)
+	return card
+
+
+## Sizes a worker's card and sets its lines from the top, with a margin that grows with it.
+func _lay_staff_card(card: Control, card_size: Vector2) -> void:
+	card.size = card_size
+	var inset := Vector2(DeskDocument.PADDING, DeskDocument.PADDING) + (card_size - HAND_CARD) / 2
+	# The name stands apart, so the hand can show it without the line under it.
+	var y := inset.y - 2
+	for line in [["Name", 20], ["Species", 14], ["Origin", 14]]:
+		var l := card.get_node(line[0]) as Control
+		l.position = Vector2(inset.x, y)
+		l.size = Vector2(card_size.x - inset.x * 2, 14)
+		y += line[1]
 
 
 func _hide_staff_zoom() -> void:

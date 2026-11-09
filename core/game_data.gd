@@ -88,6 +88,7 @@ const BALANCE_KEYS := {
 	"forgot_percent": [0, 100],
 	"ask_patience_seconds": [0, BIG],
 	"stamp_min_overlap_percent": [1, 100],
+	"work_per_worker": [1, BIG],
 }
 ## Field types. A name field holds {"given", "family"} name-part ids (plus "typo" when it is
 ## misspelt, see name_text()); origin and species fields hold ids; a date is a game day.

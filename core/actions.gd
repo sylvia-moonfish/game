@@ -98,6 +98,16 @@ func act_close_booth(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.close_booth(s)
 
 
+## {"worker": id, "mission": id}: sends one of today's staff to a mission in the afternoon.
+func act_assign(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.assign(s, int(args.get("worker", -1)), str(args.get("mission", "")))
+
+
+## {"worker": id}: takes a worker off the mission they were sent to.
+func act_unassign(s: GameState, args: Dictionary) -> Dictionary:
+	return Sim.unassign(s, int(args.get("worker", -1)))
+
+
 ## Ends the afternoon and shows the 하루 끝 알림.
 func act_end_afternoon(s: GameState, _args: Dictionary) -> Dictionary:
 	return Sim.end_afternoon(s)

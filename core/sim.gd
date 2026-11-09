@@ -63,6 +63,56 @@ static func new_game(seed_value: int) -> GameState:
 	return s
 
 
+## Sends worker `worker` (one of today's staff) to mission `mission` in the afternoon (배치). A
+## worker already sent somewhere moves there. A finished mission takes nobody.
+static func assign(s: GameState, worker: int, mission: String) -> Dictionary:
+	if s.phase != "afternoon":
+		return fail("Workers are sent out in the afternoon.")
+	if not s.hired.any(func(w): return w["id"] == worker):
+		return fail("Worker #%d isn't on today's staff." % worker)
+	var m := find_mission(s, mission)
+	if m.is_empty():
+		return fail("There is no mission '%s'." % mission)
+	if mission_stage(m) == "done":
+		return fail("'%s' is already built." % mission)
+	s.dispatch = s.dispatch.filter(func(d): return d["worker"] != worker)
+	s.dispatch.append({"worker": worker, "mission": mission})
+	return ok()
+
+
+## Takes worker `worker` off the mission they were sent to; they wait with the others again.
+static func unassign(s: GameState, worker: int) -> Dictionary:
+	if s.phase != "afternoon":
+		return fail("Workers are sent out in the afternoon.")
+	if not s.dispatch.any(func(d): return d["worker"] == worker):
+		return fail("Worker #%d isn't sent anywhere." % worker)
+	s.dispatch = s.dispatch.filter(func(d): return d["worker"] != worker)
+	return ok()
+
+
+## The mission with id `id`, or {}.
+static func find_mission(s: GameState, id: String) -> Dictionary:
+	for m in s.missions:
+		if m["id"] == id:
+			return m
+	return {}
+
+
+## The ids of the workers sent to `mission`, in the order sent.
+static func crew(s: GameState, mission: String) -> Array:
+	return s.dispatch.filter(func(d): return d["mission"] == mission).map(func(d): return d["worker"])
+
+
+## The progress the workers sent to `mission` will add at the end of the afternoon
+## (balance.csv work_per_worker each, for now), no more than the work left.
+static func expected_progress(s: GameState, mission: String) -> int:
+	var m := find_mission(s, mission)
+	if m.is_empty():
+		return 0
+	var added: int = crew(s, mission).size() * GameData.balance("work_per_worker")
+	return mini(added, maxi(0, m["work"] - m["progress"]))
+
+
 ## How a mission's place on the map stands: "open" (no progress yet), "building" or "done".
 static func mission_stage(m: Dictionary) -> String:
 	if m["progress"] >= m["work"]:
@@ -91,6 +141,7 @@ static func start_day(s: GameState) -> void:
 	_clear_judgement(s)
 	_clear_documents(s)
 	s.hired = []
+	s.dispatch = []
 	s.verdicts = []
 	s.end_reasons = []
 	s.unseen = 0
