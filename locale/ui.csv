@@ -54,6 +54,10 @@ report.reputation_same,평판: 그대로,Reputation: unchanged,en 임시 번역
 report.reputation_down,평판: 나빠짐,Reputation: worse,en 임시 번역
 report.roster,오늘 들어온 인력,New Staff Today,en 임시 번역
 report.roster_none,없음,None,en 임시 번역
+report.work,오늘의 공사,Today's Work,en 임시 번역
+report.work_none,보낸 인력 없음,Nobody was sent,en 임시 번역
+report.work_line,· {mission}: +{added} ({progress}/{work}),· {mission}: +{added} ({progress}/{work}),en 임시 번역
+report.work_built,· {mission}: +{added} 완공,· {mission}: +{added}: built,en 임시 번역
 pause.title,일시정지,Paused,en 임시 번역
 pause.resume,계속하기,Resume,en 임시 번역
 pause.to_menu,메인 메뉴로,Main Menu,en 임시 번역

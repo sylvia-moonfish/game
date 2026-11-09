@@ -54,6 +54,14 @@ func setup(report: Dictionary, slots: int) -> void:
 	for n in names:
 		_line(lines, "· " + str(n))
 	_line(lines, "")
+	# The afternoon's work on the missions (temporary form).
+	_line(lines, Locale.text("report.work"), true)
+	if report["work"].is_empty():
+		_line(lines, Locale.text("report.work_none"))
+	for w in report["work"]:
+		var values := {"mission": GameData.text_of("mission", w["mission"]), "added": w["added"], "progress": w["progress"], "work": w["work"]}
+		_line(lines, Locale.text("report.work_built" if w["built"] else "report.work_line", values))
+	_line(lines, "")
 	var next := Button.new()
 	next.name = "NextDayButton"
 	next.text = "booth.next_day"

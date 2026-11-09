@@ -142,6 +142,7 @@ static func start_day(s: GameState) -> void:
 	_clear_documents(s)
 	s.hired = []
 	s.dispatch = []
+	s.work_done = []
 	s.verdicts = []
 	s.end_reasons = []
 	s.unseen = 0
@@ -157,12 +158,22 @@ static func close_booth(s: GameState) -> Dictionary:
 	return ok({"phase": s.phase})
 
 
-## Ends the afternoon, and the 하루 끝 알림 is on the desk. (The afternoon has nothing in it yet.)
+## Ends the afternoon: each mission someone was sent to gains the progress they add
+## (expected_progress; what would go past the work needed is lost), noted in `work_done`, and
+## the 하루 끝 알림 is on the desk.
 static func end_afternoon(s: GameState) -> Dictionary:
 	if s.phase != "afternoon":
 		return fail("The afternoon starts once the booth is closed.")
+	s.work_done = []
+	for m in s.missions:
+		if crew(s, m["id"]).is_empty():
+			continue
+		var added := expected_progress(s, m["id"])
+		s.work_done.append({"mission": m["id"], "added": added})
+	for w in s.work_done:
+		find_mission(s, w["mission"])["progress"] += w["added"]
 	s.phase = "report"
-	return ok({"phase": s.phase})
+	return ok({"phase": s.phase, "work_done": s.work_done.duplicate(true)})
 
 
 ## Moves on from the 하루 끝 알림 (phase "report", or "intake_over" to skip it) to the next day's
@@ -601,7 +612,16 @@ static func day_report(s: GameState) -> Dictionary:
 		"hired_names": s.hired.map(func(w): return worker_name(w)),
 		"reputation_before": s.reputation_at_start,
 		"reputation_after": s.reputation,
+		# The afternoon's work: {"mission", "added", "progress", "work"} for each mission someone
+		# was sent to; "progress" is after the work, and "built" whether it finished it.
+		"work": s.work_done.map(func(w): return _work_line(s, w)),
 	}
+
+
+static func _work_line(s: GameState, w: Dictionary) -> Dictionary:
+	var m := find_mission(s, w["mission"])
+	return {"mission": w["mission"], "added": w["added"], "progress": m["progress"], "work": m["work"],
+		"built": m["progress"] >= m["work"] and m["progress"] - w["added"] < m["work"]}
 
 
 ## The name a worker gave: the application's, else the ID card's, else "#id" when both

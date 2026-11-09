@@ -113,7 +113,7 @@ static func missing_ids(s: GameState) -> PackedStringArray:
 		if not GameData.rules().any(func(r): return r["id"] == id):
 			note.call("rules.csv", id)
 	var mission_ids := GameData.missions().map(func(m): return m["id"])
-	for m in s.missions + s.dispatch.map(func(d): return {"id": d["mission"]}):
+	for m in s.missions + (s.dispatch + s.work_done).map(func(d): return {"id": d["mission"]}):
 		if m["id"] not in mission_ids:
 			note.call("missions.csv", m["id"])
 	for line in s.dialogue:

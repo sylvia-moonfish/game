@@ -8,7 +8,8 @@ extends RefCounted
 
 ## Bump when the saved shape changes, and migrate old files in Snapshot.base_state().
 ## 19 added `missions`; an older file starts with the new game's. 20 added `dispatch` (empty).
-const FORMAT := 20
+## 21 added `work_done` (empty).
+const FORMAT := 21
 const MAX_EVENTS := 50
 
 var status: String = "playing" ## Only "playing" for now; the game has no ending yet.
@@ -47,6 +48,8 @@ var missions: Array = [] ## The afternoon's missions (임무), copied from missi
 ## {"id", "lot" (its place on the village map), "work" (progress needed), "progress"}. Progress stays from day to day.
 var dispatch: Array = [] ## Who today's staff are sent to in the afternoon (배치), in the order sent:
 ## {"worker": a worker id in `hired`, "mission": a mission id}. Each worker at most once; cleared when a day starts.
+var work_done: Array = [] ## The progress added when the afternoon ended, in the missions' order: {"mission",
+## "added"} for each mission someone was sent to. Cleared when a day starts.
 var verdicts: Array = [] ## Today's judgements: {"worker", "stamp", "reason", "outcome"}. A worker who
 ## ran out of patience has outcome "left" and the stamp and reason they had when they left.
 var end_reasons: Array = [] ## Why today's intake ended: "slots_full", "counter_empty", "no_workers".

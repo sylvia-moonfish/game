@@ -79,3 +79,36 @@ func test_a_new_day_clears_it() -> void:
 	act(s, "end_afternoon")
 	act(s, "next_day")
 	check_eq(s.dispatch, [], "a new day, nobody sent")
+
+
+func test_the_afternoon_ends_with_the_work_done() -> void:
+	var s := _afternoon(4)
+	var per := GameData.balance("work_per_worker")
+	var a: Dictionary = s.missions[0]
+	var b: Dictionary = s.missions[1]
+	var idle: Dictionary = s.missions[2]
+	act(s, "assign", {"worker": _id(s, 0), "mission": a["id"]})
+	act(s, "assign", {"worker": _id(s, 1), "mission": a["id"]})
+	act(s, "assign", {"worker": _id(s, 2), "mission": b["id"]})
+	b["progress"] = b["work"] - 1
+	var r := act(s, "end_afternoon")
+	check(r["ok"], "ended")
+	check_eq(a["progress"], mini(2 * per, a["work"]), "work_per_worker each")
+	check_eq(b["progress"], b["work"], "what goes past the work needed is lost")
+	check_eq(idle["progress"], 0, "nobody sent, nothing added")
+	check_eq(s.work_done, [{"mission": a["id"], "added": mini(2 * per, a["work"])}, {"mission": b["id"], "added": 1}], "noted in the missions' order")
+	var work: Array = Sim.day_report(s)["work"]
+	check_eq(work.size(), 2, "in the report")
+	check_eq([work[0]["built"], work[1]["built"]], [a["progress"] >= a["work"], true], "the one finished today is built")
+	check_eq(work[1]["progress"], b["work"], "with where it stands")
+	check_eq(reload(s).work_done, s.work_done, "kept in a save")
+	act(s, "next_day")
+	check_eq(s.work_done, [], "a new day starts without it")
+	check_eq(b["progress"], b["work"], "the progress stays")
+
+
+func test_a_mission_built_before_is_not_built_again() -> void:
+	var s := _afternoon(1)
+	s.missions[0]["progress"] = s.missions[0]["work"]
+	act(s, "end_afternoon")
+	check_eq(Sim.day_report(s)["work"], [], "nobody sent anywhere, no work")

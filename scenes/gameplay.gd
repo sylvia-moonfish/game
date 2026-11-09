@@ -108,6 +108,10 @@ const BAR_EXPECT := Color(0.95, 0.85, 0.45, 0.45)
 const CREW_MARK := Vector2(16, 16)
 const DROP_EDGE := Color(1, 1, 1)
 const CARRIED_ALPHA := 0.4
+## Ending the afternoon, each place someone was sent to fills its bar in turn: how long a bar
+## takes to fill, and the pause before each one and before the report.
+const WORK_FILL_TIME := 0.6
+const WORK_PAUSE := 0.3
 ## Today's staff along the bottom left, held like a hand of cards: the strip they lie in (down to
 ## the screen's bottom edge), a card in the hand, and the larger card the cursor pulls up out of
 ## it (the same one a crew mark shows and a carried card is). In the hand only each card's top
@@ -159,6 +163,9 @@ var _staff_zoom: Control
 ## it would go to (-1: none). Only on screen; sending them is the assign action.
 var _carried: Panel
 var _drop_lot := -1
+## While the bars fill at the end of the afternoon (only on screen; the end_afternoon action
+## adds the progress when they are done).
+var _work_tween: Tween
 ## The 하루 끝 알림, and the bare desk filling the screen that it lies on.
 var _report_clip: Panel
 var _report: Panel
@@ -335,7 +342,7 @@ func _build_afternoon() -> void:
 	end.name = "EndAfternoonButton"
 	end.text = "afternoon.end"
 	end.focus_mode = Control.FOCUS_NONE
-	end.pressed.connect(func(): Game.do_action("end_afternoon"))
+	end.pressed.connect(_play_work)
 	_afternoon.add_child(end)
 	# Kept in the bottom right corner, growing to the left, whatever the language.
 	end.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -347,6 +354,12 @@ func _build_afternoon() -> void:
 	_staff_zoom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_staff_zoom.visible = false
 	_afternoon.add_child(_staff_zoom)
+	# Over everything while the bars fill, so nothing is touched until the afternoon ends.
+	var cover := Control.new()
+	cover.name = "WorkCover"
+	cover.size = _afternoon.size
+	cover.visible = false
+	_afternoon.add_child(cover)
 
 
 ## A place on the map where a building will go: its mission's name, how it stands, a bar of the
@@ -413,6 +426,8 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 ## Its "stage" meta is "empty", "open", "building" or "done". While a card is carried, the place
 ## it would go to is framed.
 func _refresh_lots(s: GameState) -> void:
+	if _work_tween:
+		return
 	var lots := _afternoon.get_node("MapLots")
 	for i in lots.get_child_count():
 		var lot := lots.get_child(i) as Panel
@@ -437,6 +452,63 @@ func _refresh_lots(s: GameState) -> void:
 			var expect := bar.get_node("Expect") as Control
 			expect.position.x = done
 			expect.size.x = after - done
+
+
+## The afternoon's end: one after another, in the missions' order, each place someone was sent
+## to fills its bar with the progress they add (the paler part turning solid), and one it
+## finishes turns built; then the end_afternoon action adds the progress and the report comes.
+## Nothing can be touched meanwhile. With nobody sent, the report comes at once.
+func _play_work() -> void:
+	if _work_tween:
+		return
+	var s := Game.state
+	var lots := _afternoon.get_node("MapLots")
+	var filling: Array = s.missions.filter(func(m): return not Sim.crew(s, m["id"]).is_empty())
+	if filling.is_empty():
+		Game.do_action("end_afternoon")
+		return
+	_end_carry()
+	_hide_staff_zoom()
+	(_afternoon.get_node("WorkCover") as Control).visible = true
+	_work_tween = _afternoon.create_tween()
+	for m in filling:
+		var lot := lots.get_child(m["lot"]) as Panel
+		var bar := lot.get_node("Bar") as Control
+		var fill := bar.get_node("Fill") as Control
+		var expect := bar.get_node("Expect") as Control
+		var from := fill.size.x
+		var to := expect.position.x + expect.size.x
+		_work_tween.tween_interval(WORK_PAUSE)
+		_work_tween.tween_method(_fill_bar.bind(fill, expect, to), from, to, WORK_FILL_TIME)
+		if m["progress"] + Sim.expected_progress(s, m["id"]) >= m["work"]:
+			_work_tween.tween_callback(_show_built.bind(lot))
+	_work_tween.tween_interval(WORK_PAUSE)
+	_work_tween.tween_callback(_end_work)
+
+
+func _fill_bar(x: float, fill: Control, expect: Control, to: float) -> void:
+	fill.size.x = roundf(x)
+	expect.position.x = fill.size.x
+	expect.size.x = to - fill.size.x
+
+
+## A place whose mission the work just finished, shown built.
+func _show_built(lot: Panel) -> void:
+	lot.set_meta("stage", "done")
+	var style := lot.get_theme_stylebox("panel") as StyleBoxFlat
+	style.bg_color = LOT_LOOK["done"][0]
+	style.border_color = LOT_LOOK["done"][1]
+	(lot.get_node("State") as Label).text = Locale.text(LOT_WORD["done"])
+	(lot.get_node("Bar") as Control).visible = false
+
+
+## The bars are full: the afternoon ends (end_afternoon) and the report comes.
+func _end_work() -> void:
+	if _work_tween:
+		_work_tween.kill()
+	_work_tween = null
+	(_afternoon.get_node("WorkCover") as Control).visible = false
+	Game.do_action("end_afternoon")
 
 
 ## The mission on place `i` of the map, or {}.
@@ -1168,6 +1240,8 @@ func _play_hand_over(only: Array = []) -> void:
 ## Ends any hand-over at once and leaves everything at rest, as Game.state has it.
 func finish_animations() -> void:
 	_clear_leaving()
+	if _work_tween:
+		_end_work()
 	if _tween:
 		_tween.kill()
 		_tween = null

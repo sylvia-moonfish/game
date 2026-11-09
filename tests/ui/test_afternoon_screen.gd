@@ -304,6 +304,48 @@ func test_ending_the_afternoon_shows_the_report() -> void:
 	check(node("DayReport") != null, "the report is on the desk")
 
 
+func test_the_bars_fill_one_after_another_before_the_report() -> void:
+	var workers: Array = await _afternoon_with_staff(3)
+	var first: Dictionary = Game.state.missions[0]
+	var second: Dictionary = Game.state.missions[1]
+	first["progress"] = first["work"] - 1
+	Game.do_action("assign", {"worker": workers[0]["id"], "mission": first["id"]})
+	Game.do_action("assign", {"worker": workers[1]["id"], "mission": second["id"]})
+	await frames(1)
+	var fill_a := _lot(first["lot"]).get_node("Bar/Fill") as Control
+	var fill_b := _lot(second["lot"]).get_node("Bar/Fill") as Control
+	var b_before := fill_b.size.x
+	await click("EndAfternoonButton")
+	check_eq(Game.state.phase, "afternoon", "not over while the bars fill")
+	check((node("WorkCover") as Control).visible, "nothing can be touched meanwhile")
+	var saw_first_alone := false
+	var saw_built := false
+	for i in 100:
+		await tree.create_timer(0.05).timeout
+		if Game.state.phase != "afternoon":
+			break
+		if _lot(first["lot"]).get_meta("stage") == "done" and fill_b.size.x == b_before:
+			saw_first_alone = true
+		if _lot(first["lot"]).get_meta("stage") == "done":
+			saw_built = true
+	check(saw_first_alone, "the first fills and turns built before the second starts")
+	check(saw_built, "a finished one shows built")
+	check_eq(Game.state.phase, "report", "then the report")
+	check_eq(first["progress"], first["work"], "the progress is added")
+	var lines := (node("ReportLines") as Control).get_children().map(func(l): return l.text if l is Label else "")
+	var built_line := Locale.text("report.work_built", {"mission": GameData.text_of("mission", first["id"]), "added": 1, "progress": first["work"], "work": first["work"]})
+	check(built_line in lines, "the report tells the work: %s" % [lines])
+
+
+func test_with_nobody_sent_the_report_comes_at_once() -> void:
+	await _afternoon_with_staff(2)
+	await click("EndAfternoonButton")
+	await frames(1)
+	check_eq(Game.state.phase, "report", "no bars to fill")
+	var lines := (node("ReportLines") as Control).get_children().map(func(l): return l.text if l is Label else "")
+	check(Locale.text("report.work_none") in lines, "the report says nobody was sent")
+
+
 func test_a_fresh_scene_shows_the_afternoon() -> void:
 	await _day_over()
 	Game.do_action("close_booth")
