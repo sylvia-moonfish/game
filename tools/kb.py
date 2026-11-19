@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""The knowledge base in docs/: Claude's memory of the lore, story, design and code.
+
+    python tools/kb.py index            # rewrite docs/INDEX.md from the pages' summaries
+    python tools/kb.py find 엠브릴 통로   # pages about all the words, best first, with the lines
+    python tools/kb.py toc docs/lore/엠브릴.md   # a page's sections with line ranges
+    python tools/kb.py check            # summaries, links, page sizes, a stale index
+
+A page is a Markdown file under docs/ that starts with:
+
+    ---
+    summary: one line saying what the page holds
+    keywords: [words, someone, might, search]
+    ---
+
+Links are [[page]], [[page#section]], [[page|shown text]] (the file's name without .md,
+which must be unique in docs/) or ordinary relative Markdown links. The rules for
+writing pages are in CLAUDE.md, "Memory".
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+INDEX = DOCS / "INDEX.md"
+# Folders in the order the index lists them, each with what it holds.
+AREAS = [
+    ("code", "How the game is built: screens, systems, data tables, dev tools"),
+    ("design", "Game design that is decided: rules, systems, structure"),
+    ("story", "This game's story: premise, factions, characters, storylines, endings"),
+    ("lore", "The world: peoples, nations, places, organisations, principles, naming"),
+    ("plans", "Build plans, each with the user's decisions"),
+    ("art", "Art style, image prompts, the list of generated assets"),
+]
+RECORDS = ("plans", "gdd")  # records of a moment: kept whole, ranked below the living pages
+MAX_LINES = 250  # a longer page is worth splitting
+MAX_SUMMARY = 200
+
+WIKI_LINK = re.compile(r"\[\[([^\]\|#]+)(?:#([^\]\|]+))?(?:\|[^\]]*)?\]\]")
+MD_LINK = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+
+
+class Page:
+    def __init__(self, path: Path):
+        self.path = path
+        self.rel = path.relative_to(ROOT).as_posix()
+        self.area = path.relative_to(DOCS).parts[0] if len(path.relative_to(DOCS).parts) > 1 else ""
+        self.stem = path.stem
+        self.lines = path.read_text(encoding="utf-8").splitlines()
+        self.meta: dict[str, str] = {}
+        self.body_start = 0
+        if self.lines and self.lines[0].strip() == "---":
+            for i in range(1, len(self.lines)):
+                if self.lines[i].strip() == "---":
+                    self.body_start = i + 1
+                    break
+                key, sep, value = self.lines[i].partition(":")
+                if sep and not key.startswith(" "):
+                    self.meta[key.strip()] = value.strip()
+        self.summary = self.meta.get("summary", "")
+        self.keywords = [k.strip() for k in self.meta.get("keywords", "").strip("[]").split(",") if k.strip()]
+
+    def headings(self) -> list[tuple[int, int, str]]:
+        """(level, line number from 1, text) for each heading outside code fences."""
+        found = []
+        fenced = False
+        for n, line in enumerate(self.lines[self.body_start:], self.body_start + 1):
+            if line.lstrip().startswith("```"):
+                fenced = not fenced
+            m = None if fenced else HEADING.match(line)
+            if m:
+                found.append((len(m.group(1)), n, m.group(2)))
+        return found
+
+    def title(self) -> str:
+        for level, _, text in self.headings():
+            if level == 1:
+                return text
+        return self.stem
+
+    def prose(self) -> list[tuple[int, str]]:
+        """The body's lines without code (fences and `spans`), for reading links."""
+        out = []
+        fenced = False
+        for n, line in enumerate(self.lines[self.body_start:], self.body_start + 1):
+            if line.lstrip().startswith("```"):
+                fenced = not fenced
+                continue
+            if not fenced:
+                out.append((n, re.sub(r"`[^`]*`", "", line)))
+        return out
+
+
+def pages() -> list[Page]:
+    return [Page(p) for p in sorted(DOCS.rglob("*.md")) if p != INDEX]
+
+
+def area_order(page: Page) -> tuple[int, str]:
+    names = [a for a, _ in AREAS]
+    return (names.index(page.area) if page.area in names else len(names), page.rel)
+
+
+def index_text(all_pages: list[Page]) -> str:
+    out = [
+        "# Index of docs/",
+        "",
+        "Written by `python tools/kb.py index`; never edit it by hand. One line per page: what it holds.",
+        "Find by word with `python tools/kb.py find WORD ...`, then read only the section you need (`kb.py toc PAGE`).",
+    ]
+    about = dict(AREAS)
+    last = None
+    for page in sorted(all_pages, key=area_order):
+        if page.area != last:
+            last = page.area
+            name = page.area or "(top)"
+            out += ["", "## %s" % name, ""]
+            if page.area in about:
+                out += [about[page.area] + ".", ""]
+        link = page.path.relative_to(DOCS).as_posix().replace(" ", "%20")
+        out.append("- [%s](%s): %s" % (page.stem, link, page.summary or "(no summary)"))
+    return "\n".join(out) + "\n"
+
+
+def cmd_index() -> int:
+    all_pages = pages()
+    INDEX.write_text(index_text(all_pages), encoding="utf-8", newline="\n")
+    print("docs/INDEX.md: %d pages" % len(all_pages))
+    return 0
+
+
+def cmd_find(words: list[str]) -> int:
+    if not words:
+        print("usage: kb.py find WORD ...")
+        return 1
+    words = [w.lower() for w in words]
+    scored = []
+    for page in pages():
+        head = " ".join([page.stem, page.title()]).lower()
+        keys = " ".join(page.keywords).lower()
+        summary = page.summary.lower()
+        body = [(n, line) for n, line in enumerate(page.lines[page.body_start:], page.body_start + 1)]
+        score = 0
+        hit_all = True
+        for w in words:
+            in_body = sum(1 for _, line in body if w in line.lower())
+            s = 10 * (w in head) + 8 * (w in keys) + 5 * (w in summary) + min(in_body, 5)
+            hit_all = hit_all and s > 0
+            score += s
+        if score:
+            if page.area in RECORDS:
+                score = (score + 2) // 3
+            scored.append((hit_all, score, page, body))
+    if not scored:
+        print("nothing found for: " + " ".join(words))
+        return 0
+    if any(hit for hit, _, _, _ in scored):
+        scored = [s for s in scored if s[0]]
+    scored.sort(key=lambda s: -s[1])
+    for _, score, page, body in scored[:12]:
+        print("%s  (%d)\n    %s" % (page.rel, score, page.summary))
+        section = ""
+        shown = 0
+        for n, line in body:
+            m = HEADING.match(line)
+            if m:
+                section = m.group(2)
+            if shown < 4 and any(w in line.lower() for w in words):
+                text = line.strip()
+                print("    L%d [%s] %s" % (n, section, text if len(text) <= 150 else text[:147] + "..."))
+                shown += 1
+    if len(scored) > 12:
+        print("... and %d more pages" % (len(scored) - 12))
+    return 0
+
+
+def find_page(name: str, all_pages: list[Page]) -> Page | None:
+    wanted = Path(name)
+    for page in all_pages:
+        if page.path == (ROOT / wanted).resolve() or page.path == (DOCS / wanted).resolve():
+            return page
+    matches = [p for p in all_pages if p.stem == wanted.stem]
+    return matches[0] if len(matches) == 1 else None
+
+
+def cmd_toc(name: str) -> int:
+    page = find_page(name, pages())
+    if page is None:
+        print("no single page called '%s'" % name)
+        return 1
+    heads = page.headings()
+    print("%s (%d lines)\n    %s" % (page.rel, len(page.lines), page.summary))
+    for i, (level, n, text) in enumerate(heads):
+        end = len(page.lines)
+        for later_level, later_n, _ in heads[i + 1:]:
+            if later_level <= level:
+                end = later_n - 1
+                break
+        print("%s%s  L%d-%d" % ("  " * (level - 1), text, n, end))
+    return 0
+
+
+def cmd_check() -> int:
+    all_pages = pages()
+    errors: list[str] = []
+    warnings: list[str] = []
+    by_stem: dict[str, list[Page]] = {}
+    for page in all_pages:
+        by_stem.setdefault(page.stem, []).append(page)
+    for stem, same in by_stem.items():
+        if len(same) > 1:
+            errors.append("two pages are called '%s': %s" % (stem, ", ".join(p.rel for p in same)))
+    for page in all_pages:
+        if not page.summary:
+            errors.append("%s: no summary (add the --- summary: ... --- lines at its top)" % page.rel)
+        elif len(page.summary) > MAX_SUMMARY:
+            warnings.append("%s: the summary is %d characters; keep it to one line under %d" % (page.rel, len(page.summary), MAX_SUMMARY))
+        if len(page.lines) > MAX_LINES and page.area not in RECORDS:
+            warnings.append("%s: %d lines; split it into pages of one subject each" % (page.rel, len(page.lines)))
+        for n, line in page.prose():
+            for m in WIKI_LINK.finditer(line):
+                target = by_stem.get(m.group(1).strip(), [])
+                if len(target) != 1:
+                    errors.append("%s:%d: [[%s]] names no page" % (page.rel, n, m.group(1)))
+                elif m.group(2) and m.group(2).strip() not in [h[2] for h in target[0].headings()]:
+                    errors.append("%s:%d: [[%s#%s]]: no such section" % (page.rel, n, m.group(1), m.group(2)))
+            for m in MD_LINK.finditer(line):
+                href = m.group(1).replace("%20", " ")
+                if "://" not in href and not (page.path.parent / href).exists():
+                    errors.append("%s:%d: the link to %s leads nowhere" % (page.rel, n, href))
+    if not INDEX.exists() or INDEX.read_text(encoding="utf-8") != index_text(all_pages):
+        errors.append("docs/INDEX.md is out of date: run python tools/kb.py index")
+    for w in warnings:
+        print("warning: " + w)
+    for e in errors:
+        print("ERROR: " + e)
+    print("%d pages, %d errors, %d warnings" % (len(all_pages), len(errors), len(warnings)))
+    return 1 if errors else 0
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    args = sys.argv[1:]
+    if args[:1] == ["index"]:
+        return cmd_index()
+    if args[:1] == ["find"]:
+        return cmd_find(args[1:])
+    if args[:1] == ["toc"] and len(args) == 2:
+        return cmd_toc(args[1])
+    if args[:1] == ["check"]:
+        return cmd_check()
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,38 @@
+---
+summary: The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, and the work filling in at the end.
+keywords: [afternoon, dispatch, AfternoonScreen, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
+---
+# Afternoon screen
+
+In `scenes/gameplay.gd`; begins when the booth closes (`state.phase` `afternoon`). The plan and the user's decisions: [04-오후-인력-배치](../plans/04-오후-인력-배치.md).
+
+`AfternoonScreen` covers the whole screen.
+
+## Village map
+- Places for buildings: `MapLots`, `MapLot0`, ... at `Gameplay.MAP_LOTS`, `GameData.LOT_COUNT` of them, placeholder boxes.
+- Each is an empty lot or shows the mission there: its `Name`, `State` and progress `Bar`, by `Sim.mission_stage` (`open`, `building`, `done`; the lot's "stage" meta).
+- Missions are `state.missions`, copied from `data/missions.csv` at a new game, with progress kept from day to day.
+
+## Today's staff: a hand of cards
+Today's staff (`state.hired`) are held like a hand of cards along the bottom left: `StaffCards` in `STAFF_TRAY`, `StaffCard0`, ... with `Name`, `Species`, `Origin`; `StaffNone` when there are none.
+
+- Upright, overlapping, only their names showing above the screen's bottom edge, the tops in an arc (`_hand_spot`). No tilting, which would break the pixels.
+- The cursor over one pulls it up in front, a little larger (`STAFF_CARD`), all of it showing (its "pulled" meta). A pulled card moves to the last child, so find cards by name, not by order.
+- Sizes: `HAND_CARD` in the hand, `STAFF_CARD` pulled; `HAND_PEEK`, `HAND_ARC`, `HAND_OVERLAP`.
+
+## Sending staff
+- A card is dragged (carried as `StaffDragged`, the place it would go to framed) onto a mission that isn't built: the `assign` action, kept in `state.dispatch` (cleared each day).
+- A worker sent shows as a mark with their first letter under that place (`Crew`, `CrewMark0`, ...). The cursor over the mark shows the same larger card above it (`StaffZoom`, `StaffCardLarge`).
+- A mark is dragged to another mission, or back to the strip (`unassign`). Let go anywhere else, nothing changes.
+- Each place's bar shows the progress its crew will add in a paler part (`Expect`, `Sim.expected_progress`: `balance.csv` `work_per_worker` each for now).
+
+## Ending the afternoon
+`EndAfternoonButton`:
+
+1. Fills the bars one after another in the missions' order (`_play_work`, `WORK_FILL_TIME`, `WORK_PAUSE`). `WorkCover` blocks the mouse meanwhile. A mission the work finishes turns built.
+2. Then calls `end_afternoon`, which adds the progress (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
+
+With nobody sent the report comes at once. `finish_animations()` skips the filling.
+
+## Not built yet
+Crew marks show only a first letter; long English mission names clip; lot coordinates are in code; finishing a mission does not open another; workers have no skills or stats.
