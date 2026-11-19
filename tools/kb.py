@@ -37,7 +37,7 @@ AREAS = [
     ("art", "Art style, image prompts, the list of generated assets"),
     ("open", "Everything not decided yet, one page per area"),
 ]
-RECORDS = ("plans", "gdd")  # records of a moment: kept whole, ranked below the living pages
+RECORDS = ("plans",)  # records of a moment: kept whole, ranked below the living pages
 LISTS = ("open",)  # pages that are lists of items, read a section at a time
 MAX_LINES = 250  # a longer page is worth splitting
 MAX_SUMMARY = 420
