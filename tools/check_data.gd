@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the game's own checks on locale/*.csv and data/*.csv, and prints the result as one line:
 ##   CHECK {"ok": true, "errors": [], "missing": ["key (en)", ...]}
-## Used by `python tools/gd.py check-data` and the Data Desk.
+## Used by `python tools/gd.py check-data`.
 
 
 func _initialize() -> void:
