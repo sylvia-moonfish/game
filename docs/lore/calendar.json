@@ -1,0 +1,28 @@
+{
+  "era": "공화력",
+  "months": [
+    { "name": "1월", "days": 31, "season": "겨울" },
+    { "name": "2월", "days": 28, "season": "겨울" },
+    { "name": "3월", "days": 31, "season": "봄" },
+    { "name": "4월", "days": 30, "season": "봄" },
+    { "name": "5월", "days": 31, "season": "봄" },
+    { "name": "6월", "days": 30, "season": "여름" },
+    { "name": "7월", "days": 31, "season": "여름" },
+    { "name": "8월", "days": 31, "season": "여름" },
+    { "name": "9월", "days": 30, "season": "가을" },
+    { "name": "10월", "days": 31, "season": "가을" },
+    { "name": "11월", "days": 30, "season": "가을" },
+    { "name": "12월", "days": 31, "season": "겨울" }
+  ],
+  "seasons": ["봄", "여름", "가을", "겨울"],
+  "leap": {
+    "month": 2,
+    "addDays": 1,
+    "rules": [
+      { "every": 4, "leap": true },
+      { "every": 100, "leap": false },
+      { "every": 400, "leap": true }
+    ]
+  },
+  "note": "그레고리력과 같은 대륙 공통 역법. 윤년은 그레고리력 규칙을 공화력 연도에 적용한다(4로 나누어지면 윤년, 100으로 나누어지면 평년, 400으로 나누어지면 윤년). 윤년의 2월은 29일이다. 기원(공화력 1년)은 공회정 설립과 필로니아 공화국 건국의 해이며, 그 이전은 '건국 전 N년'으로 거꾸로 센다. 위키 문서: 역법."
+}

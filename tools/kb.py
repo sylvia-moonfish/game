@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The knowledge base in docs/: Claude's memory of the lore, story, design and code.
 
-    python tools/kb.py index            # rewrite docs/INDEX.md from the pages' summaries
+    python tools/kb.py index            # rewrite docs/INDEX.md (and a big area's own INDEX.md) from the summaries
     python tools/kb.py find 엠브릴 통로   # pages about all the words, best first, with the lines
     python tools/kb.py toc docs/lore/엠브릴.md   # a page's sections with line ranges
     python tools/kb.py check            # summaries, links, page sizes, a stale index
@@ -11,6 +11,7 @@ A page is a Markdown file under docs/ that starts with:
     ---
     summary: one line saying what the page holds
     keywords: [words, someone, might, search]
+    category: optional; the index groups an area's pages by it
     ---
 
 Links are [[page]], [[page#section]], [[page|shown text]] (the file's name without .md,
@@ -34,10 +35,13 @@ AREAS = [
     ("lore", "The world: peoples, nations, places, organisations, principles, naming"),
     ("plans", "Build plans, each with the user's decisions"),
     ("art", "Art style, image prompts, the list of generated assets"),
+    ("open", "Everything not decided yet, one page per area"),
 ]
 RECORDS = ("plans", "gdd")  # records of a moment: kept whole, ranked below the living pages
+LISTS = ("open",)  # pages that are lists of items, read a section at a time
 MAX_LINES = 250  # a longer page is worth splitting
-MAX_SUMMARY = 200
+MAX_SUMMARY = 300
+OWN_INDEX = 30  # an area with more pages than this gets docs/<area>/INDEX.md
 
 WIKI_LINK = re.compile(r"\[\[([^\]\|#]+)(?:#([^\]\|]+))?(?:\|[^\]]*)?\]\]")
 MD_LINK = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)")
@@ -62,6 +66,7 @@ class Page:
                 if sep and not key.startswith(" "):
                     self.meta[key.strip()] = value.strip()
         self.summary = self.meta.get("summary", "")
+        self.category = self.meta.get("category", "")
         self.keywords = [k.strip() for k in self.meta.get("keywords", "").strip("[]").split(",") if k.strip()]
 
     def headings(self) -> list[tuple[int, int, str]]:
@@ -96,15 +101,29 @@ class Page:
 
 
 def pages() -> list[Page]:
-    return [Page(p) for p in sorted(DOCS.rglob("*.md")) if p != INDEX]
+    return [Page(p) for p in sorted(DOCS.rglob("*.md")) if p.name != INDEX.name]
 
 
-def area_order(page: Page) -> tuple[int, str]:
+def area_order(page: Page) -> tuple[int, str, str]:
     names = [a for a, _ in AREAS]
-    return (names.index(page.area) if page.area in names else len(names), page.rel)
+    return (names.index(page.area) if page.area in names else len(names), page.category, page.rel)
 
 
-def index_text(all_pages: list[Page]) -> str:
+def index_lines(area_pages: list[Page], base: Path) -> list[str]:
+    out = []
+    category = ""
+    for page in area_pages:
+        if page.category != category:
+            category = page.category
+            out += ["", "### %s" % category, ""]
+        link = page.path.relative_to(base).as_posix().replace(" ", "%20")
+        out.append("- [%s](%s): %s" % (page.stem, link, page.summary or "(no summary)"))
+    return out
+
+
+def index_files(all_pages: list[Page]) -> dict[Path, str]:
+    """docs/INDEX.md, plus docs/<area>/INDEX.md for each area too big to list in it."""
+    files: dict[Path, str] = {}
     out = [
         "# Index of docs/",
         "",
@@ -112,23 +131,37 @@ def index_text(all_pages: list[Page]) -> str:
         "Find by word with `python tools/kb.py find WORD ...`, then read only the section you need (`kb.py toc PAGE`).",
     ]
     about = dict(AREAS)
-    last = None
-    for page in sorted(all_pages, key=area_order):
-        if page.area != last:
-            last = page.area
-            name = page.area or "(top)"
-            out += ["", "## %s" % name, ""]
-            if page.area in about:
-                out += [about[page.area] + ".", ""]
-        link = page.path.relative_to(DOCS).as_posix().replace(" ", "%20")
-        out.append("- [%s](%s): %s" % (page.stem, link, page.summary or "(no summary)"))
-    return "\n".join(out) + "\n"
+    ordered = sorted(all_pages, key=area_order)
+    areas: list[str] = []
+    for page in ordered:
+        if page.area not in areas:
+            areas.append(page.area)
+    for area in areas:
+        area_pages = [p for p in ordered if p.area == area]
+        out += ["", "## %s" % (area or "(top)"), ""]
+        if area in about:
+            out += [about[area] + ".", ""]
+        if len(area_pages) <= OWN_INDEX:
+            lines = index_lines(area_pages, DOCS)
+            out += lines[1:] if lines and lines[0] == "" else lines
+            continue
+        counts: dict[str, int] = {}
+        for p in area_pages:
+            counts[p.category or "기타"] = counts.get(p.category or "기타", 0) + 1
+        out.append("%d pages, listed in [%s/INDEX.md](%s/INDEX.md): %s." % (
+            len(area_pages), area, area, ", ".join("%s %d" % c for c in counts.items())))
+        own = ["# Index of docs/%s/" % area, "", "Written by `python tools/kb.py index`; never edit it by hand. %s." % about.get(area, "")]
+        files[DOCS / area / "INDEX.md"] = "\n".join(own + index_lines(area_pages, DOCS / area)) + "\n"
+    files[INDEX] = "\n".join(out) + "\n"
+    return files
 
 
 def cmd_index() -> int:
     all_pages = pages()
-    INDEX.write_text(index_text(all_pages), encoding="utf-8", newline="\n")
-    print("docs/INDEX.md: %d pages" % len(all_pages))
+    for path, text in index_files(all_pages).items():
+        path.write_text(text, encoding="utf-8", newline="\n")
+        print("%s" % path.relative_to(ROOT).as_posix())
+    print("%d pages" % len(all_pages))
     return 0
 
 
@@ -218,7 +251,7 @@ def cmd_check() -> int:
             errors.append("%s: no summary (add the --- summary: ... --- lines at its top)" % page.rel)
         elif len(page.summary) > MAX_SUMMARY:
             warnings.append("%s: the summary is %d characters; keep it to one line under %d" % (page.rel, len(page.summary), MAX_SUMMARY))
-        if len(page.lines) > MAX_LINES and page.area not in RECORDS:
+        if len(page.lines) > MAX_LINES and page.area not in RECORDS + LISTS:
             warnings.append("%s: %d lines; split it into pages of one subject each" % (page.rel, len(page.lines)))
         for n, line in page.prose():
             for m in WIKI_LINK.finditer(line):
@@ -231,8 +264,9 @@ def cmd_check() -> int:
                 href = m.group(1).replace("%20", " ")
                 if "://" not in href and not (page.path.parent / href).exists():
                     errors.append("%s:%d: the link to %s leads nowhere" % (page.rel, n, href))
-    if not INDEX.exists() or INDEX.read_text(encoding="utf-8") != index_text(all_pages):
-        errors.append("docs/INDEX.md is out of date: run python tools/kb.py index")
+    for path, text in index_files(all_pages).items():
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            errors.append("%s is out of date: run python tools/kb.py index" % path.relative_to(ROOT).as_posix())
     for w in warnings:
         print("warning: " + w)
     for e in errors:

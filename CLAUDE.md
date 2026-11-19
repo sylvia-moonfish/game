@@ -13,7 +13,7 @@ The world, the story and the design are not written in advance: they are decided
 `docs/` is your memory of this project. What is only in the chat is lost, so anything decided goes into a page. Only this file is always loaded; everything else you find when you need it.
 
 **Finding** (do this before answering or building anything that touches the world, the story, the design or an existing screen):
-1. `python tools/kb.py find WORD ...`: the pages about those words, best first, with the matching lines. Or read `docs/INDEX.md`: one line per page.
+1. `python tools/kb.py find WORD ...`: the pages about those words, best first, with the matching lines. Or read `docs/INDEX.md`: one line per page (the world's pages are listed in `docs/lore/INDEX.md`).
 2. `python tools/kb.py toc PAGE`: a page's sections with line ranges. Read only the section you need.
 3. Follow a link only when the answer depends on it.
 
@@ -22,24 +22,25 @@ The world, the story and the design are not written in advance: they are decided
 | `docs/code/` | How each screen and system is built: nodes, actions, state fields, data tables, dev tools | English |
 | `docs/design/` | Game design that is decided: rules, systems, structure | Korean |
 | `docs/story/` | This game's story: premise, factions, characters, storylines, endings | Korean |
-| `docs/lore/` | The world: peoples, nations, places, organisations, principles, naming | Korean |
+| `docs/lore/` | The world: peoples, nations, places, organisations, principles; the glossary of every name (`용어집`) and the naming guides (`작명 가이드 - ...`); `calendar.json` | Korean |
 | `docs/plans/` | Build plans with the user's decisions | Korean |
 | `docs/art/` | Art style, image prompts, the list of AI-generated assets (for Steam's disclosure) | Korean |
-| `docs/open.md` | Everything not decided yet | Korean |
+| `docs/open/` | Everything not decided yet, one page per area (`미정 - 설정`, `미정 - 이름`, `미정 - 이야기`, ...) | Korean |
 
 `scenes/`, `core/` and `tests/` each have a short `CLAUDE.md` that is loaded when you work there and points at the right pages.
 
 **Writing:**
 1. **In the same turn.** When the user decides something, or you build or change something, write it into its page before the turn ends. No separate step, no asking first.
-2. **Only what is decided.** The user's statements are decisions. Your own ideas and options are not, until the user picks one. Something tentative ("아마", "A나 B") or still open goes in `docs/open.md`, never into a page as fact.
-3. **Never invent.** No new names, events, causes, numbers or dates. If a page needs something the user hasn't decided, ask, or note it in `docs/open.md`.
+2. **Only what is decided.** The user's statements are decisions. Your own ideas and options are not, until the user picks one. Something tentative ("아마", "A나 B") or still open goes in `docs/open/`, never into a page as fact. When an open item is decided, delete it there and write the fact on its page.
+3. **Never invent.** No new names, events, causes, numbers or dates. If a page needs something the user hasn't decided, ask, or note it in `docs/open/`.
 4. **The user's latest word wins.** Replace the old text everywhere it stands; don't keep the old version or a history (git has it). If it is unclear whether a new statement replaces an old one, ask.
 5. **One fact, one place.** Write it on the page that owns it and link to it elsewhere (`[[page]]`, `[[page#section]]`).
 6. **Don't repeat the code.** `docs/code/` says what can't be read quickly from the code: what exists, what it is called, where it is, why. Lore, story and design say what is true, not how it was discussed.
 7. **Small pages, one subject each.** Split a page that passes about 250 lines. Short sentences, lists and tables: written for you to scan, not for publication.
 8. **A hidden truth** (something true in the world that the people in it don't know) goes in a `> [!진상]` callout that says who knows it.
-9. **Every page starts with** `summary:` (one line: what the page holds, not the facts themselves) and `keywords:` (words someone would search, Korean and English). Keep them true when the page changes.
-10. After adding, renaming or re-summarising a page: `python tools/kb.py index`, then `python tools/kb.py check`.
+9. **Every page starts with** `summary:` (one line: what the page holds, not the facts themselves) and `keywords:` (other names and words someone would search). Lore and story pages also have `category:`. Keep them true when the page changes.
+10. **A new or changed name** also changes its line in `docs/lore/용어집.md`; a new kind of name follows that culture's naming guide.
+11. After adding, renaming or re-summarising a page: `python tools/kb.py index`, then `python tools/kb.py check`.
 
 ## Layout
 

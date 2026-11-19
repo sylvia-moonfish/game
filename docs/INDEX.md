@@ -18,6 +18,33 @@ How the game is built: screens, systems, data tables, dev tools.
 - [menus](code/menus.md): The main menu and the pause menu, their nodes and what each button does.
 - [screen-text](code/screen-text.md): How text reaches the screen, the locale/*.csv files and their keys, ids in the state instead of words, names and typos, and what the locale and state-id tests refuse.
 
+## story
+
+This game's story: premise, factions, characters, storylines, endings.
+
+### 게임
+
+- [노에라 인력 사무소 (게임)](story/노에라%20인력%20사무소%20(게임).md): 게임 「노에라 인력 사무소」의 제목과 영문 제목, 이야기의 전제, 이야기의 출발점과 시작 시점, 배경 문서(노에라 개척, 노에라 인력 사무소) 안내, 엠브릴을 둘러싼 세 세력, 시작 시점의 개척지 지배, 등장인물(사무소장, 네페티아, 오르테시아 기사단장, 자히룬 연구자들, 아르드바시 방랑자들) 안내, 줄거리(세 진영의 의뢰와 이야기의 갈림, 오르테시아 기사단 쪽, 아르드바시·바즈라크 쪽), 결말(혼돈의 통로가 열리는 결말, 바즈라크 제국군이 점령하는 결말, 트루 엔딩)
+
+### 역사
+
+- [노에라 개척](story/노에라%20개척.md): 필로니아의 노에라 개척 사업, 개척 이전의 노에라와 자히룬의 거주·연구, 필로니아와 바즈라크 제국의 대치, 조사단 파견의 공식 목적과 공회정의 속사정, 엠브릴 발견부터 인력 사무소 개소까지의 경과(727–728년), 급히 꾸려진 조사단, 이전 개척과의 차이, 엠브릴을 둘러싼 세 세력(자히룬, 바즈라크 제국, 필로니아 공화국), 오르테시아 기사단의 임시 지배와 관할을 둘러싼 정치적 알력
+
+### 인물
+
+- [네페티아](story/네페티아.md): 노에라 인력 사무소를 운영하는 셰네티 네페티아, 셰네티로서의 정체성, 관찰하고 기록하려는 동기, 여러 지역의 사업, 공회정과의 위탁 계약, 조사단의 일원으로 노에라에 파견된 점, 사무소 기록원의 역할, 사무소장과의 관계, 이름의 어원
+- [사무소장](story/사무소장.md): 노에라 인력 사무소의 사무소장, 이야기의 주인공이자 플레이어가 맡는 인물, 사무소에서의 역할, 네페티아와의 공동 경영, 일을 맡기는 세 진영(자히룬, 오르테시아 기사단장, 아르드바시 방랑자), 네페티아와의 관계
+
+### 조직
+
+- [노에라 인력 사무소](story/노에라%20인력%20사무소.md): 노에라 인력 사무소의 정의와 개소, 조사단과 함께 파견된 이유, 업무(구직 심사, 인력 배정), 운영 구조(네페티아의 기록원, 사무소장), 설립 배경, 영향력
+
+## lore
+
+The world: peoples, nations, places, organisations, principles, naming.
+
+77 pages, listed in [lore/INDEX.md](lore/INDEX.md): 국가 4, 문화 5, 생물 4, 세계 원리 4, 용어 3, 작명 9, 조직 4, 종족 10, 지리 6, 지역 28.
+
 ## plans
 
 Build plans, each with the user's decisions.
@@ -34,10 +61,14 @@ Art style, image prompts, the list of generated assets.
 
 - [prompts](art/prompts.md): 이미지 에셋의 공통 화풍, 에셋별 생성 프롬프트(픽셀 크기, 투명), Steam 공개용 AI 생성 에셋 목록.
 
+## open
+
+Everything not decided yet, one page per area.
+
+- [미정 - 설정](open/미정%20-%20설정.md): 세계 설정에서 아직 정하지 않은 것: 종족, 나라, 지역, 조직, 역사의 빈 곳
+- [미정 - 이름](open/미정%20-%20이름.md): 아직 이름이 없는 것: 마을, 조사단, 인물, 지명 등 지어야 할 이름
+- [미정 - 이야기](open/미정%20-%20이야기.md): 이 게임의 이야기에서 아직 정하지 않은 것: 인물, 줄거리, 분기, 결말, 날짜
+
 ## gdd
 
 - [노에라-인력-사무소-빌드-기준-GDD](gdd/노에라-인력-사무소-빌드-기준-GDD.md): 11/1 빌드만 보고 적은 GDD. 그 뒤에 만든 것(오후, 하루 끝 보고 등)은 없으므로 지금 상태는 docs/code/를 본다.
-
-## (top)
-
-- [open](open.md): Everything not decided yet, by area (story, lore, design, build), so that nothing undecided is written into a page as fact; each item says what is known and what is open.
