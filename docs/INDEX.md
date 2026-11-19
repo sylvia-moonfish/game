@@ -18,6 +18,12 @@ How the game is built: screens, systems, data tables, dev tools.
 - [menus](code/menus.md): The main menu and the pause menu, their nodes and what each button does.
 - [screen-text](code/screen-text.md): How text reaches the screen, the locale/*.csv files and their keys, ids in the state instead of words, names and typos, and what the locale and state-id tests refuse.
 
+## design
+
+Game design that is decided: rules, systems, structure.
+
+26 pages, listed in [design/INDEX.md](design/INDEX.md): 개요 1, 시스템 18, 참고 3, 콘텐츠 3, 표현 1.
+
 ## story
 
 This game's story: premise, factions, characters, storylines, endings.
@@ -65,6 +71,10 @@ Art style, image prompts, the list of generated assets.
 
 Everything not decided yet, one page per area.
 
+- [미정 - 설계 - 단체와 성장](open/미정%20-%20설계%20-%20단체와%20성장.md): 단체와 관계도, 마을과 사무소의 성장, 여관, 점심 스토리 이벤트의 열린 설계 질문
+- [미정 - 설계 - 오전 심사](open/미정%20-%20설계%20-%20오전%20심사.md): 오전 접수 심사, 서류, 기본 규칙의 변화, 화면과 조작, 접근성, 첫 플레이 경험의 열린 설계 질문
+- [미정 - 설계 - 오후와 임무](open/미정%20-%20설계%20-%20오후와%20임무.md): 오후 인력 배치와 진행도, 임무의 브랜치와 flag, 사이드 임무의 열린 설계 질문
+- [미정 - 설계 - 전체](open/미정%20-%20설계%20-%20전체.md): 게임 개요, 범위, 용어, 핵심 루프, 실패와 저장, 엔딩 구조, 빌드에서 미룬 것의 열린 설계 질문
 - [미정 - 설정](open/미정%20-%20설정.md): 세계 설정에서 아직 정하지 않은 것: 종족, 나라, 지역, 조직, 역사의 빈 곳
 - [미정 - 이름](open/미정%20-%20이름.md): 아직 이름이 없는 것: 마을, 조사단, 인물, 지명 등 지어야 할 이름
 - [미정 - 이야기](open/미정%20-%20이야기.md): 이 게임의 이야기에서 아직 정하지 않은 것: 인물, 줄거리, 분기, 결말, 날짜

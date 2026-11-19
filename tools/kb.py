@@ -40,8 +40,8 @@ AREAS = [
 RECORDS = ("plans", "gdd")  # records of a moment: kept whole, ranked below the living pages
 LISTS = ("open",)  # pages that are lists of items, read a section at a time
 MAX_LINES = 250  # a longer page is worth splitting
-MAX_SUMMARY = 300
-OWN_INDEX = 30  # an area with more pages than this gets docs/<area>/INDEX.md
+MAX_SUMMARY = 420
+OWN_INDEX = 20  # an area with more pages than this gets docs/<area>/INDEX.md
 
 WIKI_LINK = re.compile(r"\[\[([^\]\|#]+)(?:#([^\]\|]+))?(?:\|[^\]]*)?\]\]")
 MD_LINK = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)")

@@ -6,14 +6,14 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 The user picks one small piece at a time and describes it. Build only that piece, test it, show it working (a screenshot), then stop for the user's go-ahead. Ask the user about anything undecided. Reply in Korean. Commit only when the user says so.
 
-The world, the story and the design are not written in advance: they are decided in conversation while the game is built, and `docs/` is where they are kept.
+The world, the story and the design are not written in advance: they are decided in conversation while the game is built, and `docs/` is where they are kept. What `docs/design/` says about something not built yet is background, never a spec to build from wholesale; where a page and the build or the user's latest word differ, the page is the one to fix.
 
 ## Memory: `docs/`
 
 `docs/` is your memory of this project. What is only in the chat is lost, so anything decided goes into a page. Only this file is always loaded; everything else you find when you need it.
 
 **Finding** (do this before answering or building anything that touches the world, the story, the design or an existing screen):
-1. `python tools/kb.py find WORD ...`: the pages about those words, best first, with the matching lines. Or read `docs/INDEX.md`: one line per page (the world's pages are listed in `docs/lore/INDEX.md`).
+1. `python tools/kb.py find WORD ...`: the pages about those words, best first, with the matching lines. Or read `docs/INDEX.md`: one line per page (a big area is listed in its own file: `docs/lore/INDEX.md`, `docs/design/INDEX.md`).
 2. `python tools/kb.py toc PAGE`: a page's sections with line ranges. Read only the section you need.
 3. Follow a link only when the answer depends on it.
 
