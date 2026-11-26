@@ -117,7 +117,7 @@ func test_no_korean_in_data_tables() -> void:
 
 func _sources() -> PackedStringArray:
 	var out := PackedStringArray()
-	for dir in ["res://scenes/", "res://core/", "res://autoload/"]:
+	for dir in ["res://scenes/", "res://core/", "res://autoload/", "res://ui/"]:
 		for file in DirAccess.get_files_at(dir):
 			if file.ends_with(".gd") or file.ends_with(".tscn"):
 				out.append(dir + file)

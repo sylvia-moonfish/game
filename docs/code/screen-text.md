@@ -36,7 +36,7 @@ Rules:
 - Each CSV needs a `.csv.import` with `importer="keep"`, like `data/`.
 
 ## What the tests refuse
-`tests/test_locale.gd` fails on: Korean in `scenes/`, `core/` or `autoload/`; a key named in code that is missing from `locale/`; Korean in `data/*.csv` outside `note` columns.
+`tests/test_locale.gd` fails on: Korean in `scenes/`, `core/`, `autoload/` or `ui/`; a key named in code that is missing from `locale/`; Korean in `data/*.csv` outside `note` columns.
 
 ## Languages
 `ko`, `en`, and `pseudo` (the Korean, longer and bracketed, for finding text that overflows). UI tests always run in Korean.

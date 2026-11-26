@@ -14,10 +14,10 @@ signal stamp_picked(verdict: String)
 signal quill_picked
 
 const DeskDocument := preload("res://scenes/desk_document.gd")
+const Parts := preload("res://ui/parts.gd")
 ## Where the tools lie, in desk pixels: to the right of the notebook's tray, along its bottom.
 const RECT := Rect2(66, 264, 148, 44)
 const GAP := 6
-const WOOD := Color(0.62, 0.44, 0.28)
 const FEATHER := Color(0.88, 0.86, 0.8)
 const NIB := Color(0.15, 0.13, 0.12)
 ## A stamp: its handle stands on its face.
@@ -36,7 +36,7 @@ static func stamp_body(verdict: String) -> Control:
 	body.name = "Body"
 	body.size = BODY_SIZE
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(_box(Rect2((BODY_SIZE.x - HANDLE.x) / 2, 0, HANDLE.x, HANDLE.y), WOOD))
+	body.add_child(Parts.box(Rect2((BODY_SIZE.x - HANDLE.x) / 2, 0, HANDLE.x, HANDLE.y), Parts.WOOD))
 	var face := DeskDocument.stamp_face(verdict)
 	face.name = "Face"
 	face.position.y = HANDLE.y
@@ -50,23 +50,12 @@ static func quill_body() -> Control:
 	body.name = "Body"
 	body.size = QUILL_SIZE
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var feather := _box(Rect2(0, 0, 6, QUILL_SIZE.y), FEATHER)
+	var feather := Parts.box(Rect2(0, 0, 6, QUILL_SIZE.y), FEATHER)
 	feather.pivot_offset = Vector2(0, QUILL_SIZE.y)
 	feather.rotation = QUILL_LEAN
-	feather.add_child(_box(Rect2(0, QUILL_SIZE.y - 8, 6, 8), NIB))
+	feather.add_child(Parts.box(Rect2(0, QUILL_SIZE.y - 8, 6, 8), NIB))
 	body.add_child(feather)
 	return body
-
-
-static func _box(rect: Rect2, color: Color) -> Panel:
-	var box := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	box.add_theme_stylebox_override("panel", style)
-	box.position = rect.position
-	box.size = rect.size
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return box
 
 
 func _ready() -> void:
@@ -77,7 +66,7 @@ func _ready() -> void:
 	var x := 0.0
 	for verdict in ["approve", "deny"]:
 		var b := _tool_button("Stamp" + verdict.capitalize(), x, BODY_SIZE.x)
-		var spot := _box(Rect2(0, HANDLE.y, BODY_SIZE.x, DeskDocument.STAMP_SIZE.y), Color(0, 0, 0, 0.25))
+		var spot := Parts.box(Rect2(0, HANDLE.y, BODY_SIZE.x, DeskDocument.STAMP_SIZE.y), Color(0, 0, 0, 0.25))
 		spot.name = "Spot"
 		b.add_child(spot)
 		b.add_child(stamp_body(verdict))
@@ -87,7 +76,7 @@ func _ready() -> void:
 	var body := quill_body()
 	body.position = Vector2(8, RECT.size.y - QUILL_SIZE.y - 2)
 	quill.add_child(body)
-	quill.add_child(_box(Rect2(2, RECT.size.y - POT.y, POT.x, POT.y), NIB))
+	quill.add_child(Parts.box(Rect2(2, RECT.size.y - POT.y, POT.x, POT.y), NIB))
 	quill.pressed.connect(func(): quill_picked.emit())
 
 

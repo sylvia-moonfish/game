@@ -14,7 +14,6 @@ signal close_requested
 const TRAY := Rect2(4, 238, 56, 70)
 const TRAY_SIZE := Vector2(40, 52)
 const COVER := Color(0.42, 0.3, 0.24)
-const COVER_INK := Color(0.95, 0.92, 0.84)
 
 var form := ""
 var page := 0
@@ -29,8 +28,8 @@ func setup_notebook() -> void:
 	var cover := Label.new()
 	cover.name = "CoverTitle"
 	cover.text = "notebook.cover"
-	cover.add_theme_font_override("font", BOLD)
-	cover.add_theme_color_override("font_color", COVER_INK)
+	cover.add_theme_font_override("font", Parts.BOLD)
+	cover.add_theme_color_override("font_color", Parts.PAPER)
 	cover.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cover.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,7 +40,7 @@ func setup_notebook() -> void:
 	_add_button("NotebookNext", "notebook.next", func(): turn_requested.emit(page + 1))
 	var number := Label.new()
 	number.name = "PageNumber"
-	number.add_theme_color_override("font_color", INK)
+	number.add_theme_color_override("font_color", Parts.INK)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(number)
@@ -70,18 +69,18 @@ func _build_pages() -> void:
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(lines)
 		move_child(lines, 1 + i)
-		_add_line(lines, "Title", pages[i]["title"], true)
+		Parts.line(lines, "Title", pages[i]["title"], true)
 		match pages[i]["shows"]:
 			"rules":
 				for line in GameData.notebook_lines(GameData.rules()):
-					var rule := _add_line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false)
+					var rule := Parts.line(lines, "Rule%s" % str(line["id"]).to_pascal_case(), "· " + str(line["text"]), false)
 					rule.set_meta("rule", line["id"])
 					_wrap(rule, Sim.NOTEBOOK_SIZE.x - PADDING * 2)
 			"permit_origins":
 				var origins := GameData.origins()
 				for o in origins:
 					if origins[o]["permit"]:
-						_add_line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
+						Parts.line(lines, "Origin%d" % lines.get_child_count(), "· " + str(origins[o]["name"]), false)
 
 
 ## Shows the notebook as "tray", "cover" or "open" at `page_index` (0 is page 1).
@@ -90,7 +89,7 @@ func show_form(new_form: String, page_index: int) -> void:
 	page = page_index
 	var pages := GameData.notebook_pages().size()
 	var open := form == "open"
-	_set_paper(PAPER if open else COVER)
+	Parts.paper(self, Parts.PAPER if open else COVER)
 	var cover := get_node("CoverTitle") as Label
 	cover.visible = not open
 	for i in pages:

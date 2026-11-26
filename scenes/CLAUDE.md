@@ -11,6 +11,7 @@ Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold 
 | `gameplay.gd` (afternoon: map, staff cards, dispatch) | `docs/code/afternoon-screen.md` |
 | `desk_report.gd` | `docs/code/day-report.md` |
 
+- Boxes, paper, lines of text, colours and fonts come from `ui/parts.gd`. Read `docs/code/ui-parts.md` before building a piece, and add a new shared piece there instead of copying one.
 - Text is a locale key, never words: `docs/code/screen-text.md`.
 - Tweens, reordering children, freeing nodes: `docs/code/godot-notes.md`.
 - After changing what a screen has or does, update its page in the same turn.

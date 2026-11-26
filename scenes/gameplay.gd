@@ -26,6 +26,7 @@ const DeskScroll := preload("res://scenes/desk_scroll.gd")
 const DeskStamps := preload("res://scenes/desk_stamps.gd")
 const DeskReport := preload("res://scenes/desk_report.gd")
 const PauseMenu := preload("res://scenes/pause_menu.gd")
+const Parts := preload("res://ui/parts.gd")
 
 ## The hand-over: the worker passes the documents down (small, in the booth), then they
 ## land on the desk from its top edge, growing to full size. Seconds.
@@ -307,16 +308,14 @@ func _day_button(button_name: String, key: String, action: String) -> Button:
 func _build_afternoon() -> void:
 	_afternoon = Panel.new()
 	_afternoon.name = "AfternoonScreen"
-	var style := StyleBoxFlat.new()
-	style.bg_color = AFTERNOON_GROUND
-	_afternoon.add_theme_stylebox_override("panel", style)
+	_afternoon.add_theme_stylebox_override("panel", Parts.flat(AFTERNOON_GROUND))
 	_afternoon.size = AREAS["FeedbackBar"].end
 	_afternoon.visible = false
 	add_child(_afternoon)
 	var title := Label.new()
 	title.name = "AfternoonTitle"
 	title.text = "afternoon.title"
-	title.add_theme_font_override("font", DeskDocument.BOLD)
+	title.add_theme_font_override("font", Parts.BOLD)
 	title.position = Vector2(AFTERNOON_MARGIN, 8)
 	_afternoon.add_child(title)
 	var lots := Control.new()
@@ -379,37 +378,17 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 		l.name = line[0]
 		l.add_theme_color_override("font_color", LOT_INK)
 		if line[2]:
-			l.add_theme_font_override("font", DeskDocument.BOLD)
+			l.add_theme_font_override("font", Parts.BOLD)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.clip_text = true
 		l.position = Vector2(2, line[1])
 		l.size = Vector2(rect.size.x - 4, 14)
 		lot.add_child(l)
-	var bar := Panel.new()
-	bar.name = "Bar"
-	var ground := StyleBoxFlat.new()
-	ground.bg_color = BAR_GROUND
-	bar.add_theme_stylebox_override("panel", ground)
-	bar.position = Vector2(LOT_BAR_INSET, rect.size.y - LOT_BAR_INSET - LOT_BAR_HEIGHT)
-	bar.size = Vector2(rect.size.x - LOT_BAR_INSET * 2, LOT_BAR_HEIGHT)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_at := Vector2(LOT_BAR_INSET, rect.size.y - LOT_BAR_INSET - LOT_BAR_HEIGHT)
+	var bar := Parts.box(Rect2(bar_at, Vector2(rect.size.x - LOT_BAR_INSET * 2, LOT_BAR_HEIGHT)), BAR_GROUND, "Bar")
 	lot.add_child(bar)
-	var fill := Panel.new()
-	fill.name = "Fill"
-	var ink := StyleBoxFlat.new()
-	ink.bg_color = BAR_FILL
-	fill.add_theme_stylebox_override("panel", ink)
-	fill.size = Vector2(0, LOT_BAR_HEIGHT)
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(fill)
-	var expect := Panel.new()
-	expect.name = "Expect"
-	var pale := StyleBoxFlat.new()
-	pale.bg_color = BAR_EXPECT
-	expect.add_theme_stylebox_override("panel", pale)
-	expect.size = Vector2(0, LOT_BAR_HEIGHT)
-	expect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(expect)
+	bar.add_child(Parts.box(Rect2(0, 0, 0, LOT_BAR_HEIGHT), BAR_FILL, "Fill"))
+	bar.add_child(Parts.box(Rect2(0, 0, 0, LOT_BAR_HEIGHT), BAR_EXPECT, "Expect"))
 	# The marks of the workers sent here, under the place.
 	var crew := Control.new()
 	crew.name = "Crew"
@@ -754,24 +733,13 @@ func _card_panel(card_name: String, card_size: Vector2) -> Panel:
 	var card := Panel.new()
 	card.name = card_name
 	card.size = card_size
-	var style := StyleBoxFlat.new()
-	style.bg_color = DeskDocument.PAPER
-	style.set_border_width_all(1)
-	style.border_color = DeskDocument.EDGE
-	card.add_theme_stylebox_override("panel", style)
+	Parts.paper(card)
 	return card
 
 
 func _card_line(card: Control, line_name: String, text: String, bold: bool) -> Label:
-	var l := Label.new()
-	l.name = line_name
-	l.text = text
-	l.add_theme_color_override("font_color", DeskDocument.INK)
-	if bold:
-		l.add_theme_font_override("font", DeskDocument.BOLD)
+	var l := Parts.line(card, line_name, text, bold)
 	l.clip_text = true
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(l)
 	return l
 
 
@@ -1082,35 +1050,21 @@ func _end_return() -> void:
 
 
 func _build_booth_hint() -> void:
-	var style := StyleBoxFlat.new()
-	style.draw_center = false
-	style.set_border_width_all(2)
-	style.border_color = BOOTH_HINT_INK
 	_booth_hint = Panel.new()
 	_booth_hint.name = "BoothHint"
 	_booth_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_booth_hint.add_theme_stylebox_override("panel", style)
+	_booth_hint.add_theme_stylebox_override("panel", Parts.outline(BOOTH_HINT_INK, 2))
 	_booth_hint.size = AREAS["BoothArea"].size
 	_booth_hint.visible = false
 	_booth().add_child(_booth_hint)
 	_booth_paper = Panel.new()
 	_booth_paper.name = "BoothPaper"
 	_booth_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var paper := StyleBoxFlat.new()
-	paper.bg_color = DeskDocument.PAPER
-	paper.set_border_width_all(1)
-	paper.border_color = DeskDocument.EDGE
-	_booth_paper.add_theme_stylebox_override("panel", paper)
+	Parts.paper(_booth_paper)
 	_booth_paper.visible = false
 	_booth().add_child(_booth_paper)
-	var mark := Panel.new()
-	mark.name = "Mark"
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ink := StyleBoxFlat.new()
-	ink.bg_color = DeskDocument.STAMP_INK["deny"]
-	mark.add_theme_stylebox_override("panel", ink)
-	mark.size = (DeskDocument.STAMP_SIZE * HELD_SCALE).round()
-	_booth_paper.add_child(mark)
+	var mark_size := (DeskDocument.STAMP_SIZE * HELD_SCALE).round()
+	_booth_paper.add_child(Parts.box(Rect2(Vector2.ZERO, mark_size), DeskDocument.STAMP_INK["deny"], "Mark"))
 
 
 ## Where the arm's hand is when it is out of sight.
@@ -1142,15 +1096,7 @@ func _build_officer() -> void:
 
 ## A box of the arm, starting `x` along it, centred on the arm's line.
 func _arm_part(part_name: String, x: float, part_size: Vector2, color: Color) -> Panel:
-	var part := Panel.new()
-	part.name = part_name
-	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	part.add_theme_stylebox_override("panel", style)
-	part.position = Vector2(x, -part_size.y / 2)
-	part.size = part_size
-	return part
+	return Parts.box(Rect2(Vector2(x, -part_size.y / 2), part_size), color, part_name)
 
 
 func _slide_arm(to: Vector2) -> Tween:
@@ -1528,11 +1474,7 @@ func _calendar() -> Control:
 ## A red frame around `rect` (global), drawn over everything.
 func _red_frame(rect: Rect2) -> Panel:
 	var frame := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.draw_center = false
-	style.set_border_width_all(1)
-	style.border_color = DeskDocument.FINDING_INK
-	frame.add_theme_stylebox_override("panel", style)
+	frame.add_theme_stylebox_override("panel", Parts.outline(DeskDocument.FINDING_INK))
 	frame.top_level = true
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.position = rect.position.round() - Vector2.ONE

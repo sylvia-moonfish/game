@@ -10,12 +10,7 @@ signal clicked(doc: String)
 ## Held and moved; `cursor` is where the mouse is (global).
 signal dragged(doc: String, cursor: Vector2)
 
-const PAPER := Color(0.95, 0.92, 0.84)
-const EDGE := Color(0.5, 0.42, 0.33)
-const INK := Color(0.3, 0.26, 0.22)
-const BOLD := preload("res://assets/fonts/galmuri/Galmuri11-Bold.ttf")
-const BODY := preload("res://assets/fonts/galmuri/Galmuri11.ttf")
-const FONT_SIZE := 12
+const Parts := preload("res://ui/parts.gd")
 const WIDTH := 156
 const PADDING := 6
 const CLICK_SLOP := 3.0
@@ -49,16 +44,16 @@ func setup(doc: Dictionary, values: Dictionary) -> void:
 	doc_id = doc["id"]
 	name = "%sDoc" % doc_id.to_pascal_case()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_set_paper(PAPER)
+	Parts.paper(self)
 	var lines := _make_lines()
-	_add_line(lines, "Title", doc["name"], true)
+	Parts.line(lines, "Title", doc["name"], true)
 	for f in doc["fields"]:
 		var value: Variant = values.get(f["id"], "")
 		if f["type"] == "date":
-			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field_label", {"field": f["name"]}), false)
-			_add_line(lines, f["id"].to_pascal_case() + "Date", Locale.text("doc.valid_until", {"date": GameData.date_text(int(value))}), false)
+			Parts.line(lines, f["id"].to_pascal_case(), Locale.text("doc.field_label", {"field": f["name"]}), false)
+			Parts.line(lines, f["id"].to_pascal_case() + "Date", Locale.text("doc.valid_until", {"date": GameData.date_text(int(value))}), false)
 		else:
-			_add_line(lines, f["id"].to_pascal_case(), Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(value, f["type"])}), false)
+			Parts.line(lines, f["id"].to_pascal_case(), Locale.text("doc.field", {"field": f["name"], "value": GameData.field_text(value, f["type"])}), false)
 	if doc_id == GameData.STAMPED_DOCUMENT:
 		_add_stamp_box()
 	_fit()
@@ -70,17 +65,13 @@ static func stamp_face(verdict: String, ink: Color = Color.TRANSPARENT) -> Panel
 	if ink == Color.TRANSPARENT:
 		ink = STAMP_INK[verdict]
 	var face := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(ink, 0.1)
-	style.set_border_width_all(2)
-	style.border_color = ink
-	face.add_theme_stylebox_override("panel", style)
+	face.add_theme_stylebox_override("panel", Parts.flat(Color(ink, 0.1), ink, 2))
 	face.size = STAMP_SIZE
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var word := Label.new()
 	word.name = "Word"
 	word.text = "stamp." + verdict
-	word.add_theme_font_override("font", BOLD)
+	word.add_theme_font_override("font", Parts.BOLD)
 	word.add_theme_color_override("font_color", ink)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -160,11 +151,7 @@ func _fit() -> void:
 func _add_stamp_box() -> void:
 	var box := Panel.new()
 	box.name = "StampBox"
-	var style := StyleBoxFlat.new()
-	style.bg_color = STAMP_BOX_FILL
-	style.set_border_width_all(1)
-	style.border_color = EDGE
-	box.add_theme_stylebox_override("panel", style)
+	Parts.paper(box, STAMP_BOX_FILL)
 	box.position = Vector2(Sim.APPLICATION_SIZE / 2 + Sim.STAMP_BOX.position)
 	box.size = Vector2(Sim.STAMP_BOX.size)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -200,14 +187,6 @@ func _half() -> Vector2:
 	return (size / 2).floor()
 
 
-func _set_paper(color: Color) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_border_width_all(1)
-	style.border_color = EDGE
-	add_theme_stylebox_override("panel", style)
-
-
 func _make_lines() -> VBoxContainer:
 	var lines := VBoxContainer.new()
 	lines.name = "Lines"
@@ -218,18 +197,6 @@ func _make_lines() -> VBoxContainer:
 	return lines
 
 
-func _add_line(box: VBoxContainer, line_name: String, text: String, bold: bool) -> Label:
-	var l := Label.new()
-	l.name = line_name
-	l.text = text
-	l.add_theme_color_override("font_color", INK)
-	if bold:
-		l.add_theme_font_override("font", BOLD)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(l)
-	return l
-
-
 ## Long lines wrap inside `width` at spaces only. (Godot's own wrapping may split a Korean word
 ## between syllables.) Continued lines are indented.
 func _wrap(l: Label, width: float) -> void:
@@ -237,7 +204,7 @@ func _wrap(l: Label, width: float) -> void:
 	var line := ""
 	for word in l.text.split(" ", false):
 		var tried := word if line == "" else line + " " + word
-		if line != "" and BODY.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > width:
+		if line != "" and Parts.BODY.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, Parts.FONT_SIZE).x > width:
 			lines.append(line)
 			line = "  " + word
 		else:

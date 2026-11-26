@@ -8,7 +8,7 @@ extends Panel
 ## The button at the end of the report was pressed.
 signal next_day_pressed
 
-const DeskDocument := preload("res://scenes/desk_document.gd")
+const Parts := preload("res://ui/parts.gd")
 const WIDTH := 300.0
 const PADDING := 8
 ## The paper's top when it rests, and the gap left under it when pulled all the way up.
@@ -24,11 +24,7 @@ var _grab := 0.0
 func setup(report: Dictionary, slots: int) -> void:
 	name = "DayReport"
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = DeskDocument.PAPER
-	style.set_border_width_all(1)
-	style.border_color = DeskDocument.EDGE
-	add_theme_stylebox_override("panel", style)
+	Parts.paper(self)
 	var lines := VBoxContainer.new()
 	lines.name = "ReportLines"
 	lines.position = Vector2(PADDING, PADDING - 2)
@@ -74,15 +70,9 @@ func setup(report: Dictionary, slots: int) -> void:
 
 
 func _line(box: VBoxContainer, text: String, bold: bool = false) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_color_override("font_color", DeskDocument.INK)
-	if bold:
-		l.add_theme_font_override("font", DeskDocument.BOLD)
+	var l := Parts.line(box, "", text, bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size.x = WIDTH - PADDING * 2
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(l)
 
 
 func _gui_input(event: InputEvent) -> void:

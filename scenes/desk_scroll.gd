@@ -12,8 +12,6 @@ const TRAY_CENTER := Vector2(308, 303)
 const TRAY := Rect2(220, 258, 176, 54)
 const SCROLL_WIDTH := 176
 const HEAD_HEIGHT := 18
-const ROLLER := Color(0.62, 0.44, 0.28)
-const ROLLER_INK := Color(0.95, 0.92, 0.84)
 ## How far the head wiggles, and each step's time, when a line is added out of sight.
 const NUDGE := [-2.0, 2.0, -1.0, 1.0, 0.0]
 const NUDGE_STEP := 0.05
@@ -27,21 +25,17 @@ func setup_scroll() -> void:
 	doc_id = Sim.SCROLL
 	name = "Scroll"
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_set_paper(PAPER)
+	Parts.paper(self)
 	var head := Panel.new()
 	head.name = "ScrollHead"
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = ROLLER
-	style.set_border_width_all(1)
-	style.border_color = EDGE
-	head.add_theme_stylebox_override("panel", style)
+	Parts.paper(head, Parts.WOOD)
 	head.size = Vector2(SCROLL_WIDTH, HEAD_HEIGHT)
 	add_child(head)
 	var title := Label.new()
 	title.name = "ScrollTitle"
 	title.text = "scroll.title"
-	title.add_theme_color_override("font_color", ROLLER_INK)
+	title.add_theme_color_override("font_color", Parts.PAPER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size = head.size
@@ -80,7 +74,7 @@ func _write_lines() -> void:
 		lines.remove_child(child)
 		child.queue_free()
 	for i in _said.size():
-		var l := _add_line(lines, "ScrollLine%d" % i, Locale.text(_said[i]), false)
+		var l := Parts.line(lines, "ScrollLine%d" % i, Locale.text(_said[i]), false)
 		l.set_meta("line", _said[i])
 		_wrap(l, SCROLL_WIDTH - PADDING * 2)
 	_fit()
@@ -134,7 +128,7 @@ func _fit() -> void:
 		var body := 0.0
 		for l in (get_node("Lines") as Control).get_children():
 			body += (l as Control).get_combined_minimum_size().y
-		height += maxf(body, FONT_SIZE) + PADDING * 2
+		height += maxf(body, Parts.FONT_SIZE) + PADDING * 2
 	size = Vector2(SCROLL_WIDTH, height)
 	pivot_offset = size / 2
 
