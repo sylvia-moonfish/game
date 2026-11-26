@@ -44,21 +44,11 @@ The world, the story and the design are not written in advance: they are decided
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `core/` | Simulation: state, rules, actions, snapshot format, data and locale readers. No nodes. |
-| `autoload/` | `Game` (live state, `do_action()`, clock, action log, snapshots), `App` (which screen shows), `Boot` (loads `dev/` in debug builds). |
-| `scenes/` | Screens: `main_menu` (the main scene) and `gameplay`. |
-| `data/` | Tuning values as CSV, edited by the user. |
-| `locale/` | Text shown on screen, by key and language, edited by the user. |
-| `ui/theme.tres` | Project-wide theme: font, button styles. |
-| `assets/` | Fonts and art. |
-| `scenarios/` | Named game states as JSON, for reproducing moments in the game. |
-| `dev/` | Dev flags, the debug bridge, screenshots. Debug builds only. |
-| `tests/` | Headless unit tests and `tests/ui/` UI tests. |
-| `tools/` | `gd.py` (run and drive the game), `kb.py` (the knowledge base). |
-| `docs/` | The knowledge base (above). |
-| `out/` | Screenshots, dumps, logs, drafts. Git-ignored and ignored by Godot. |
+What listing the folders doesn't show:
+
+- `dev/` (dev flags, the debug bridge, screenshots) is loaded in debug builds only.
+- `data/` (tuning values) and `locale/` (text shown on screen) are CSV files the user edits by hand.
+- `out/` (screenshots, dumps, logs, drafts) is git-ignored and ignored by Godot.
 
 ## Architecture rules (these keep snapshots and replays working)
 
