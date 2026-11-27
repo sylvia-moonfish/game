@@ -1,6 +1,6 @@
 extends "res://tests/_suite.gd"
 ## The game state holds ids into data/*.csv, never the names shown on screen, so a save
-## reads the same in any language and survives renamed rows (docs/plans/02-다국어-지원.md).
+## reads the same in any language and survives renamed rows (docs/programmer/plans/02-다국어-지원.md).
 
 
 ## The first Hangul character in `text`, or "" if there is none.

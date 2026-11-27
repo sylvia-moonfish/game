@@ -1,4 +1,4 @@
-# Index of docs/lore/
+# Index of docs/writer/lore/
 
 Written by `python tools/kb.py index`; never edit it by hand. The world: peoples, nations, places, organisations, principles, naming.
 
@@ -39,7 +39,6 @@ Written by `python tools/kb.py index`; never edit it by hand. The world: peoples
 
 ### 작명
 
-- [GLOSSARY](GLOSSARY.md): 세계관과 이야기의 용어집: 세계 안의 모든 이름과 용어 하나에 한 항목씩, 뜻과 함께 쓰는 다른 꼴, 쓰지 않는 말, 설명하는 쪽
 - [이름 등록부](이름%20등록부.md): 세계의 모든 이름의 작명 자료 한 줄씩: 원어 철자, 문화권, 어원과 그 상태(확정·추정), 작명 메모
 - [작명 가이드 - 공통](작명%20가이드%20-%20공통.md): 모든 문화권에 공통인 작명 규칙
 - [작명 가이드 - 그래스킨](작명%20가이드%20-%20그래스킨.md): 그래스킨 문화권의 이름을 짓는 규칙: 원천 언어와 모티브, 패턴, 표기, 어감, 교훈

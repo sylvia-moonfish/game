@@ -32,7 +32,7 @@ extends RefCounted
 ##
 ## Every table is keyed like a database table: each row has an id that never changes, and
 ## other tables and the game state point at rows only by id. The names shown on screen (in
-## locale/) can change or be translated without breaking saves (docs/plans/02-다국어-지원.md).
+## locale/) can change or be translated without breaking saves (docs/programmer/plans/02-다국어-지원.md).
 ##
 ## Rules read these only when a day starts, and copy what they use into GameState. A saved
 ## state therefore keeps the values it was played with, even after the files change.

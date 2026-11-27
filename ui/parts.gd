@@ -2,7 +2,7 @@ extends RefCounted
 ## The small pieces every screen is built from while the art is placeholder boxes: the shared
 ## colours and fonts, flat style boxes, plain coloured boxes, and lines of ink on paper.
 ## Preload it (`const Parts := preload("res://ui/parts.gd")`) and build with these before
-## writing a new StyleBoxFlat or Label by hand. Listed in docs/code/ui-parts.md.
+## writing a new StyleBoxFlat or Label by hand. Listed in docs/programmer/code/ui-parts.md.
 
 const PAPER := Color(0.95, 0.92, 0.84)
 const EDGE := Color(0.5, 0.42, 0.33)

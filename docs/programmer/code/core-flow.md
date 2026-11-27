@@ -4,7 +4,7 @@ keywords: [Game, App, Boot, autoload, do_action, state_changed, Actions, Sim, Ga
 ---
 # Core flow
 
-The rules these follow are in the root `CLAUDE.md` ("Architecture rules"). The scripts in `core/` are listed in `core/CLAUDE.md`.
+The rules these follow are in [[standards]] (`Architecture rules`). The scripts in `core/` are listed in `core/CLAUDE.md`.
 
 ## Autoloads
 | Node | Script | Does |

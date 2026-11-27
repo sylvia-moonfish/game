@@ -14,7 +14,7 @@ extends RefCounted
 ## Translations go into Godot's TranslationServer. PSEUDO is a made-up language, built from
 ## the Korean, that is longer and bracketed, for finding text that overflows its box before
 ## anything is translated (--lang=pseudo).
-## See docs/plans/02-다국어-지원.md.
+## See docs/programmer/plans/02-다국어-지원.md.
 
 const DIR := "res://locale/"
 const SOURCE := "ko"

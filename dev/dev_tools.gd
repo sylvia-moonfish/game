@@ -3,7 +3,7 @@ extends Node
 ## exports). Reads the flags after `--`, runs the requested steps in order, then either quits
 ## or starts the debug bridge. Example:
 ##   godot --path . -- --scenario=new_game --paused --action=wait:ticks=5 --screenshot=out/a.png --quit
-## Flag reference: docs/code/dev-tools.md. Relative paths are relative to the project folder.
+## Flag reference: docs/programmer/code/dev-tools.md. Relative paths are relative to the project folder.
 
 const Capture := preload("res://dev/capture.gd")
 const Bridge := preload("res://dev/debug_bridge.gd")
