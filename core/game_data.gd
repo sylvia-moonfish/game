@@ -51,7 +51,7 @@ const REASONS_PATH := "res://data/reasons.csv"
 const NOTEBOOK_PATH := "res://data/notebook.csv"
 const NOTEBOOK_RULES_PATH := "res://data/notebook_rules.csv"
 const MISSIONS_PATH := "res://data/missions.csv"
-## The places for buildings on the village map (Gameplay.MAP_LOTS has this many).
+## The places for buildings on the village map (the afternoon screen's MAP_LOTS has this many).
 const LOT_COUNT := 7
 ## What a notebook page can list: the lines of notebook_rules.csv, or the origins a permit
 ## is issued to.

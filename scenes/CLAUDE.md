@@ -2,7 +2,7 @@
 
 Programmer compartment. Read `docs/programmer/code/standards.md` before changing code.
 
-Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold no game state. Before changing a screen, read its page in `docs/programmer/code/`:
+Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold no game state. A piece with its own file (`desk_*.gd`, `afternoon_screen.gd`) is given the state and tells `gameplay.gd` what the player did with signals; `gameplay.gd` runs the actions. Before changing a screen, read its page in `docs/programmer/code/`:
 
 | File | Page |
 |---|---|
@@ -10,7 +10,7 @@ Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold 
 | `gameplay.*` (morning: layout, booth, asking, patience, reply) | `docs/programmer/code/intake-screen.md` |
 | `desk_document.gd`, `desk_notebook.gd`, `desk_scroll.gd` | `docs/programmer/code/desk-papers.md` |
 | `desk_stamps.gd`, the quill and handing over in `gameplay.gd` | `docs/programmer/code/desk-tools.md` |
-| `gameplay.gd` (afternoon: map, staff cards, dispatch) | `docs/programmer/code/afternoon-screen.md` |
+| `afternoon_screen.gd` (map, staff cards, dispatch) | `docs/programmer/code/afternoon-screen.md` |
 | `desk_report.gd` | `docs/programmer/code/day-report.md` |
 
 - Boxes, paper, lines of text, colours and fonts come from `ui/parts.gd`. Read `docs/programmer/code/ui-parts.md` before building a piece, and add a new shared piece there instead of copying one.

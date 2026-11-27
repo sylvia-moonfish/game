@@ -34,12 +34,13 @@ Used by one screen so far. When a second place needs one, move it to `ui/parts.g
 
 | Function | Does |
 |---|---|
-| `_card_panel`, `_card_line`, `_staff_card`, `_lay_staff_card` | A worker's card (hand, pulled, zoomed) and a crew mark. |
 | `_red_frame(rect)`, `_flash_evidence(a, b)` | Red frames over everything, joined by a line. |
 | `_fade_out(node, seconds)` | Holds, fades, then frees a node. |
 | `_shake(face, pivot)` | Wiggles a held tool; counts in its "shakes" meta. |
 | `_sync_icons(box, prefix, count)`, `_set_icon` | Keeps a row of exactly `count` named icons. |
 | `_top_at(point)`, `_spot_at`, `_spot_rect`, `_field_rect` | What lies under a point on the desk, and where a quill spot is on screen. |
 | `_day_button` | A booth button that calls one action (`CloseBoothButton`). |
+
+`scenes/afternoon_screen.gd` has its own `_card_panel`, `_card_line`, `_staff_card`, `_lay_staff_card`: a worker's card (hand, pulled, zoomed) and a crew mark.
 
 `scenes/pause_menu.gd` has its own `_rows`, `_title`, `_button` for a centred column of menu buttons.

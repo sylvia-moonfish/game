@@ -1,15 +1,34 @@
 ---
-summary: The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
-keywords: [afternoon, dispatch, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
+summary: The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
+keywords: [afternoon, dispatch, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, afternoon_screen.gd, assign_requested, unassign_requested, end_requested, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
 ---
 # Afternoon screen
 
-In `scenes/gameplay.gd`; begins when the booth closes (`state.phase` `afternoon`). The plan and the user's decisions: [04-오후-인력-배치](../plans/04-오후-인력-배치.md).
+In `scenes/afternoon_screen.gd`; begins when the booth closes (`state.phase` `afternoon`). The plan and the user's decisions: [04-오후-인력-배치](../plans/04-오후-인력-배치.md).
 
 `AfternoonScreen` covers the whole screen.
 
+## The module and the day screen
+The module draws the state it is given and never runs an action, like the day's report and the stamp tray. `scenes/gameplay.gd` only makes it (setting its size before adding it), calls it and runs the actions.
+
+| The day screen calls | When |
+|---|---|
+| `refresh(state)` | Every `state_changed`. Shows or hides the screen by `state.phase`. |
+| `relabel()` | The language changed: the cards are built again at the next `refresh`. |
+| `finish_animations()` | From its own `finish_animations()`: ends the filling of the bars at once. |
+
+| Signal | Means | The day screen runs |
+|---|---|---|
+| `assign_requested(worker, mission)` | A card or mark was let go on a mission that isn't built. | `assign` |
+| `unassign_requested(worker)` | A sent worker's mark was let go on the strip. | `unassign` |
+| `end_requested` | The afternoon was ended and the bars are full (at once with nobody sent). | `end_afternoon` |
+
+- The signals carry a worker's id and a mission's id only. Lot numbers and the worker and mission dictionaries stay inside.
+- `assign_requested` and `unassign_requested` are emitted deferred: the card is still handling its input, and the action's refresh frees it. `end_requested` is emitted at once.
+- The module keeps the state it last drew (`_state`) for its cards and button to read. Whether a place takes a worker, whether a worker is sent and what the work will add are still worked out here.
+
 ## Village map
-- Places for buildings: `MapLots`, `MapLot0`, ... at `Gameplay.MAP_LOTS`, `GameData.LOT_COUNT` of them, placeholder boxes.
+- Places for buildings: `MapLots`, `MapLot0`, ... at `MAP_LOTS`, `GameData.LOT_COUNT` of them, placeholder boxes.
 - Each is an empty lot or shows the mission there: its `Name`, `State` and progress `Bar`, by `Sim.mission_stage` (`open`, `building`, `done`; the lot's "stage" meta).
 - Missions are `state.missions`, copied from `data/missions.csv` at a new game, with progress kept from day to day.
 
@@ -30,9 +49,9 @@ Today's staff (`state.hired`) are held like a hand of cards along the bottom lef
 `EndAfternoonButton`:
 
 1. Fills the bars one after another in the missions' order (`_play_work`, `WORK_FILL_TIME`, `WORK_PAUSE`). `WorkCover` blocks the mouse meanwhile. A mission the work finishes turns built.
-2. Then calls `end_afternoon`, which adds the progress (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
+2. Then emits `end_requested`, and the day screen calls `end_afternoon`, which adds the progress (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
 
-With nobody sent the report comes at once. `finish_animations()` skips the filling.
+With nobody sent the report comes at once. The gameplay scene's `finish_animations()` skips the filling.
 
 ## Scenarios and tests
 - Three scenarios reproduce the afternoon: `day1_afternoon_three_staff`, `day6_afternoon_one_built` and `day1_afternoon_twelve_staff` (what each holds: [[dev-tools]], "Snapshots, scenarios, replays").
