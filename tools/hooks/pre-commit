@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the project's checks before a commit and refuses it if one fails.
+# Turn it on once per clone: git config core.hooksPath tools/hooks
+# A commit that stages only docs and Markdown runs the docs check alone.
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+run() {
+	echo "[pre-commit] $*"
+	"$@" || { echo "[pre-commit] failed: $*"; exit 1; }
+}
+
+run python tools/kb.py check
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qv -e '^docs/' -e '\.md$'; then
+	run python tools/gd.py check-data
+	run python tools/gd.py test
+fi

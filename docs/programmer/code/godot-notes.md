@@ -19,7 +19,7 @@ keywords: [gotchas, tween, move_child, parent node is busy, call_deferred, headl
 ## Scenes
 - **Create a tween on the node it animates** (`face.create_tween()`, the afternoon screen's own `create_tween()`), so it dies with that node.
 - **"Parent node is busy... move_child() failed":** a hovered control gets `mouse_exited` while its scene leaves the tree. Reorder children through `call_deferred`.
-- **Freeing during a rebuild:** call `queue_free()` before `remove_child()`, and guard handlers with `is_queued_for_deletion()`.
+- **Freeing a node:** call `queue_free()` before `remove_child()`, everywhere. Taking a node out of the tree can set off its handlers (a `mouse_exited`), which can then tell it is going with `is_queued_for_deletion()`. `tests/test_code_rules.gd` fails on a `queue_free()` in the line right after a `remove_child(`.
 - **A lambda over several lines inside a dictionary literal** does not parse well; write a helper function.
 
 ## State and files

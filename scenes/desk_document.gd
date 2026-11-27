@@ -91,8 +91,8 @@ func show_stamps(stamps: Array) -> void:
 	clip_contents = true
 	for child in get_children():
 		if child.name.begins_with("StampMark"):
-			remove_child(child)
 			child.queue_free()
+			remove_child(child)
 	for i in stamps.size():
 		# Only the last stamp (the verdict) keeps its colour; older ones turn grey and fade a
 		# step with each stamp after them, then are no longer drawn (the state keeps them).

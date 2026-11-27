@@ -1,6 +1,6 @@
 ---
 summary: The coding standards, read before touching any code. The nine architecture rules that keep snapshots and replays working, the working loop and its commands, what the folders hold, and the code conventions.
-keywords: [standards, architecture, rules, conventions, working loop, layout, GameState, actions, determinism, locale, data, tabs, class_name, uid, export, 코딩 스탠다드, 규칙]
+keywords: [standards, architecture, rules, conventions, working loop, pre-commit, hook, layout, GameState, actions, determinism, locale, data, tabs, class_name, uid, export, 코딩 스탠다드, 규칙]
 ---
 # Coding standards
 
@@ -40,6 +40,8 @@ Every command, flag and bridge command: [[dev-tools]].
 2. **Look at it.** `shot`, then Read the PNG. Change the code, shot again, compare.
 3. **Test before finishing.** A unit test for any new rule; a UI test for any new screen or button.
 4. **Write it down.** Update the pages in `docs/programmer/` that the change touches.
+
+A commit runs `tools/hooks/pre-commit` first: `kb.py check`, and unless only docs and Markdown are staged, `check-data` and the whole test suite. A failure refuses the commit. Turn it on once per clone: `git config core.hooksPath tools/hooks`.
 
 ## Layout
 

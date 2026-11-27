@@ -306,8 +306,8 @@ func refresh(s: GameState) -> void:
 	for lot in lots.get_children():
 		var crew := lot.get_node("Crew") as Control
 		for mark in crew.get_children():
-			crew.remove_child(mark)
 			mark.queue_free()
+			crew.remove_child(mark)
 		var mission := _mission_at(s, lot.get_index())
 		if mission.is_empty():
 			continue
@@ -505,8 +505,8 @@ func _hide_staff_zoom() -> void:
 	if _staff_zoom == null:
 		return
 	for child in _staff_zoom.get_children():
-		_staff_zoom.remove_child(child)
 		child.queue_free()
+		_staff_zoom.remove_child(child)
 	_staff_zoom.visible = false
 
 

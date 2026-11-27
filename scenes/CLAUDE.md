@@ -2,7 +2,7 @@
 
 Programmer compartment. Read `docs/programmer/code/standards.md` before changing code.
 
-Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold no game state. A piece with its own file (`desk_*.gd`, `afternoon_screen.gd`) is given the state and tells `gameplay.gd` what the player did with signals; `gameplay.gd` runs the actions. Before changing a screen, read its page in `docs/programmer/code/`:
+Screens. They read `Game.state` and call `Game.do_action()` or `App`; they hold no game state. A piece with its own file (`desk_*.gd`, `afternoon_screen.gd`) is given the state and tells `gameplay.gd` what the player did with signals; `gameplay.gd` runs the actions (`tests/test_code_rules.gd` fails on a piece that reaches `Game`). Before changing a screen, read its page in `docs/programmer/code/`:
 
 | File | Page |
 |---|---|

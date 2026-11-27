@@ -58,8 +58,8 @@ func relabel() -> void:
 func _build_pages() -> void:
 	for child in get_children():
 		if child.name.begins_with("Page") and child is VBoxContainer:
-			remove_child(child)
 			child.queue_free()
+			remove_child(child)
 	var pages := GameData.notebook_pages()
 	for i in pages.size():
 		var lines := VBoxContainer.new()

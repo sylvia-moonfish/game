@@ -265,8 +265,8 @@ func _refresh_report(s: GameState) -> void:
 
 func _clear_report() -> void:
 	if _report:
-		_report_clip.remove_child(_report)
 		_report.queue_free()
+		_report_clip.remove_child(_report)
 		_report = null
 
 
@@ -324,8 +324,8 @@ func _play_leaving(angry: bool) -> void:
 
 func _clear_leaving() -> void:
 	if is_instance_valid(_leaving):
-		_leaving.get_parent().remove_child(_leaving)
 		_leaving.queue_free()
+		_leaving.get_parent().remove_child(_leaving)
 	_leaving = null
 
 
@@ -421,8 +421,8 @@ func _papers() -> Array:
 func _build_documents(s: GameState) -> void:
 	finish_animations()
 	for child in _papers():
-		_desk_docs.remove_child(child)
 		child.queue_free()
+		_desk_docs.remove_child(child)
 	if not s.called or s.queue.is_empty():
 		return
 	var defs := {}
@@ -688,8 +688,8 @@ func finish_animations() -> void:
 		_tween.kill()
 		_tween = null
 	for child in _hand_over.get_children():
-		_hand_over.remove_child(child)
 		child.queue_free()
+		_hand_over.remove_child(child)
 	for doc in _papers():
 		doc.visible = true
 		doc.scale = Vector2.ONE
@@ -738,8 +738,8 @@ func _held_stamp_face(verdict: String) -> Control:
 func _put_down_stamp() -> void:
 	_held_stamp = ""
 	if _held_face:
-		remove_child(_held_face)
 		_held_face.queue_free()
+		remove_child(_held_face)
 		_held_face = null
 	_stamps.set_held("")
 
@@ -808,8 +808,8 @@ func _put_down_quill() -> void:
 	_quill_held = false
 	_clear_first_spot()
 	if _quill_face:
-		remove_child(_quill_face)
 		_quill_face.queue_free()
+		remove_child(_quill_face)
 		_quill_face = null
 	_stamps.set_held("")
 
@@ -899,8 +899,8 @@ func _shake(face: Control, pivot: Vector2 = Vector2(-1, -1)) -> Tween:
 func _clear_first_spot() -> void:
 	_quill_first = ""
 	if _quill_mark:
-		remove_child(_quill_mark)
 		_quill_mark.queue_free()
+		remove_child(_quill_mark)
 		_quill_mark = null
 
 
@@ -1020,8 +1020,8 @@ func _top_at(point: Vector2) -> Control:
 func _sync_icons(box: HBoxContainer, prefix: String, count: int) -> void:
 	while box.get_child_count() > count:
 		var last := box.get_child(box.get_child_count() - 1)
-		box.remove_child(last)
 		last.queue_free()
+		box.remove_child(last)
 	while box.get_child_count() < count:
 		var icon := TextureRect.new()
 		icon.name = "%s%d" % [prefix, box.get_child_count()]

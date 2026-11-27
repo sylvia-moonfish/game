@@ -71,8 +71,8 @@ func relabel() -> void:
 func _write_lines() -> void:
 	var lines := get_node("Lines") as VBoxContainer
 	for child in lines.get_children():
-		lines.remove_child(child)
 		child.queue_free()
+		lines.remove_child(child)
 	for i in _said.size():
 		var l := Parts.line(lines, "ScrollLine%d" % i, Locale.text(_said[i]), false)
 		l.set_meta("line", _said[i])
