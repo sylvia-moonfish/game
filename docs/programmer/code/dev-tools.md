@@ -8,7 +8,7 @@ keywords: [gd.py, dev flags, debug bridge, screenshot, shot, baseline, --out, st
 
 ## gd.py
 ```bash
-python tools/gd.py test                         # unit and UI tests, headless (FILTER optional)
+python tools/gd.py test                         # unit and UI tests, headless (FILTER optional; -v prints every line)
 python tools/gd.py check-data                   # the game's own checks on data/*.csv and locale/*.csv
 python tools/gd.py import                       # force Godot's import pass
 python tools/gd.py shot                         # screenshot of the main menu -> out/screenshots/menu.png
@@ -28,6 +28,7 @@ python tools/gd.py cmd save path=scenarios/my_case.json name="My case"
 python tools/gd.py stop
 ```
 
+- `test` prints one count line for each suite, and for a suite that fails everything but the tests that passed. A FILTER that matches nothing in a suite leaves that suite out; matching nothing at all fails. `-v` echoes all Godot prints, with a line for each test.
 - `gd.py` runs Godot's import pass by itself whenever project files are newer than the last import (needed after adding or renaming a `class_name` script or an asset).
 - Screenshots need a window, because `--headless` has no renderer. A window briefly appears for each `shot`. Tests and the import pass run headless, so screenshots don't work there.
 - `cmd reload_data` does not reload scripts. Restart the game (`stop`, `start`) after changing a script.

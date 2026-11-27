@@ -3,7 +3,7 @@
 
   python tools/gd.py which                      show the Godot binary in use
   python tools/gd.py import                     import assets and rebuild the class cache
-  python tools/gd.py test [FILTER]              run the headless unit and UI tests
+  python tools/gd.py test [FILTER] [-v]         run the headless unit and UI tests (-v: every line)
   python tools/gd.py check-data                 run the game's checks on data/*.csv and locale/*.csv
   python tools/gd.py shot [SCENARIO] [-a ACTION]... [-t TICKS] [--screen S] [-o OUT.png] [--scale N]
                                                 one-shot screenshot (no scenario: the main menu)
@@ -136,12 +136,14 @@ def scripted_flags(a):
     return flags + ["--paused", "--no-bridge"]
 
 
-def run_checked(cmd, timeout):
-    """Runs Godot, echoes its output and returns (exit code, output). Script errors count as failure."""
+def run_checked(cmd, timeout, echo=True):
+    """Runs Godot, echoes its output (unless `echo` is off) and returns (exit code, output).
+    Script errors count as failure."""
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=timeout)
     output = r.stdout + r.stderr
-    sys.stdout.write(output)
+    if echo:
+        sys.stdout.write(output)
     code = r.returncode
     if code == 0 and ("SCRIPT ERROR" in output or "Parse Error" in output):
         code = 1
@@ -215,18 +217,43 @@ def cmd_check_data(_a):
     sys.exit(code)
 
 
+def report_tests(label, code, output, filtered, quiet):
+    """One suite's run. Returns its exit code, or None when the filter left it without tests (which
+    is not a failure). Unless `quiet` is off (the output was echoed already), says it in short:
+    the count when it passed; when it failed, everything but the tests that passed."""
+    lines = [line for line in output.splitlines() if line.strip()]
+    counts = [line for line in lines if re.fullmatch(r"\d+ passed, \d+ failed", line.strip())]
+    count = counts[-1].strip() if counts else "no count (the run did not finish)"
+    if code != 0 and filtered and count == "0 passed, 0 failed" and "ERROR" not in output:
+        return None
+    if quiet:
+        print(f"[gd] {label}: {count}")
+        if code != 0:
+            for line in lines:
+                if not line.startswith(("ok    ", "Godot Engine v")) and line not in counts:
+                    print(line)
+        sys.stdout.flush()
+    return code
+
+
 def cmd_test(a):
     ensure_imported()
-    print("[gd] unit tests", flush=True)
-    unit, _ = run_checked(godot_cmd(["--headless", "--script", "res://tests/run_tests.gd"],
-                                    [a.filter] if a.filter else []), a.timeout)
-    print("\n[gd] UI tests", flush=True)
+    quiet = not a.verbose
+    filtered = bool(a.filter)
+    if a.verbose:
+        print("[gd] unit tests", flush=True)
+    code, out = run_checked(godot_cmd(["--headless", "--script", "res://tests/run_tests.gd"],
+                                      [a.filter] if a.filter else []), a.timeout, a.verbose)
+    unit = report_tests("unit tests", code, out, filtered, quiet)
+    if a.verbose:
+        print("\n[gd] UI tests", flush=True)
     ui_flag = f"--test-ui={a.filter}" if a.filter else "--test-ui"
-    ui, _ = run_checked(godot_cmd(["--headless"], [ui_flag]), a.timeout)
-    # A filter that matches only one suite leaves the other with no tests, which is not a failure.
-    if a.filter:
-        sys.exit(0 if (unit == 0 or ui == 0) else 1)
-    sys.exit(unit or ui)
+    code, out = run_checked(godot_cmd(["--headless"], [ui_flag]), a.timeout, a.verbose)
+    ui = report_tests("UI tests", code, out, filtered, quiet)
+    ran = [result for result in (unit, ui) if result is not None]
+    if not ran:
+        print(f"[gd] no test matches '{a.filter}'")
+    sys.exit(1 if not ran or any(ran) else 0)
 
 
 def cmd_shot(a):
@@ -386,6 +413,8 @@ def main():
 
     sp = sub.add_parser("test")
     sp.add_argument("filter", nargs="?")
+    sp.add_argument("-v", "--verbose", action="store_true",
+                    help="echo everything Godot prints, with a line for each test that passed")
     sp.add_argument("--timeout", type=float, default=300)
     sp.set_defaults(fn=cmd_test)
 

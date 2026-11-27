@@ -25,7 +25,7 @@ Details of 7 and 8: [[screen-text]]. Of 9: [[data-tables]]. How an action runs: 
 ## Working loop
 
 ```bash
-python tools/gd.py test                   # unit and UI tests, headless (FILTER optional)
+python tools/gd.py test                   # unit and UI tests, headless (FILTER optional); prints counts and failures only
 python tools/gd.py check-data             # checks on data/*.csv and locale/*.csv
 python tools/gd.py shot new_game          # screenshot of a scenario -> out/screenshots/new_game.png; Read it
 python tools/gd.py start new_game         # run in the background, clock paused, bridge on :7777
