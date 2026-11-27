@@ -39,6 +39,20 @@ func expect_screen(screen: String, max_frames: int = 30) -> void:
 	failures.append("expected the %s screen, got '%s'" % [screen, App.current_screen()])
 
 
+## Starts the test at a scenario (a name in scenarios/, or a path): loads it as the running game,
+## the way the bridge's `load` does, and shows the gameplay screen built from it. Records a
+## failure if it can't.
+func start_scenario(scenario: String) -> void:
+	var read := Snapshot.read(Snapshot.resolve_scenario(scenario))
+	var loaded: Dictionary = Game.load_snapshot(read["snapshot"]) if read["ok"] else read
+	if not loaded["ok"]:
+		failures.append("scenario %s: %s" % [scenario, loaded["error"]])
+		return
+	await App.goto("gameplay")
+	await expect_screen("gameplay")
+	await frames(2)
+
+
 ## The first seed from `from` whose first worker handed every document in (nobody forgot one),
 ## for tests that stamp or stick on that worker's application straight away.
 func complete_seed(from: int = 1) -> int:

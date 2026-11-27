@@ -1,0 +1,25 @@
+{
+	"format": 21,
+	"meta": {
+		"name": "Afternoon, three staff",
+		"description": "Day 1's afternoon with three staff, nobody sent yet and no mission started. Reached by actions only: each worker of the morning is judged correctly, then the booth is closed."
+	},
+	"seed": 366,
+	"actions": [
+		{"type": "call_next"},
+		{"type": "stamp", "args": {"verdict": "approve"}},
+		{"type": "hand_over"},
+		{"type": "call_next"},
+		{"type": "point_out", "args": {"a": "id_card.expires", "b": "calendar.today"}},
+		{"type": "stamp", "args": {"verdict": "deny"}},
+		{"type": "hand_over"},
+		{"type": "call_next"},
+		{"type": "ask_documents"},
+		{"type": "stamp", "args": {"verdict": "approve"}},
+		{"type": "hand_over"},
+		{"type": "call_next"},
+		{"type": "stamp", "args": {"verdict": "approve"}},
+		{"type": "hand_over"},
+		{"type": "close_booth"}
+	]
+}

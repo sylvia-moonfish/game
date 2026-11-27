@@ -13,13 +13,13 @@ This compartment's part of the one glossary.
 
 How the game is built: standards, screens, systems, data tables, dev tools.
 
-- [afternoon-screen](code/afternoon-screen.md): The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, and the work filling in at the end.
+- [afternoon-screen](code/afternoon-screen.md): The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
 - [core-flow](code/core-flow.md): How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, what resets each day, and the state fields no screen page covers.
 - [data-tables](code/data-tables.md): Every tuning table in data/*.csv with its columns and what reads it (days, balance, documents, notebook, rules, reasons, origins, problems, names, missions), and the rules all tables follow.
 - [day-report](code/day-report.md): The end-of-day report (하루 끝 알림) as built, one long sheet on the bare desk with the day's numbers, reputation in words, new staff and the day's construction, and the button that opens the next morning.
 - [desk-papers](code/desk-papers.md): The things lying on the morning desk as built, the worker's documents, the notebook of basic rules and the scroll of what was said, and how they are dragged, stored and kept in the state.
 - [desk-tools](code/desk-tools.md): The morning desk's tools as built, the approve and deny stamps, the quill for pointing out evidence (증거 짚기), and handing the stamped application to the officer or back to the worker.
-- [dev-tools](code/dev-tools.md): Reference for driving the game from the command line, every gd.py command, the dev flags after --, the debug bridge commands, scenarios and replays, and screenshots.
+- [dev-tools](code/dev-tools.md): Reference for driving the game from the command line, every gd.py command, the dev flags after --, the debug bridge commands, scenarios and replays (with the afternoon's scenarios), and screenshots and baselines.
 - [godot-notes](code/godot-notes.md): Things learnt the hard way in this project, Godot behaviours that broke scenes or tests and the fix for each, plus the engine, rendering and font settings to keep.
 - [intake-screen](code/intake-screen.md): The morning intake screen (오전 접수 심사) as built, its layout and areas, the booth, asking for documents, patience, the reply line, and closing the booth.
 - [menus](code/menus.md): The main menu and the pause menu, their nodes and what each button does.

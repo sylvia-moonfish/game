@@ -1,6 +1,6 @@
 ---
-summary: Reference for driving the game from the command line, every gd.py command, the dev flags after --, the debug bridge commands, scenarios and replays, and screenshots.
-keywords: [gd.py, dev flags, debug bridge, screenshot, shot, scenario, replay, snapshot, cmd, act, eval, reload_data, lang, port 7777, dev_tools.gd, 스크린샷, 시나리오, 브리지]
+summary: Reference for driving the game from the command line, every gd.py command, the dev flags after --, the debug bridge commands, scenarios and replays (with the afternoon's scenarios), and screenshots and baselines.
+keywords: [gd.py, dev flags, debug bridge, screenshot, shot, baseline, --out, start_scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, scenario, replay, snapshot, cmd, act, eval, reload_data, lang, port 7777, dev_tools.gd, 스크린샷, 시나리오, 브리지]
 ---
 # Dev tools
 
@@ -36,7 +36,29 @@ python tools/gd.py stop
 ## Snapshots, scenarios, replays
 All three share one format, documented at the top of `core/snapshot.gd`: `seed`, then optional `state` overrides, then optional `actions`. A scenario can be just a seed plus a few overrides and actions. Prefer actions over hand-written state, because they stay valid when internals change. Every scenario in `scenarios/` is loaded by `test_every_scenario_loads`.
 
+The afternoon's scenarios:
+
+| Scenario | The moment | Reached by |
+|---|---|---|
+| `day1_afternoon_three_staff` | Day 1's afternoon, three staff, nobody sent, no mission started. | Actions only. |
+| `day6_afternoon_one_built` | Day 6's afternoon, three staff, nobody sent; the well built, the bridge one worker short of built, the storehouse untouched. | Actions only: five days of correct judgements and sending. |
+| `day1_afternoon_twelve_staff` | Day 1's afternoon with twelve staff. | `state` written by hand; a day has three slots, so actions cannot take on twelve. |
+
+- The mornings in them judge each worker correctly (approve, or point out the evidence and deny), so reputation stays where it starts. A change to `data/*.csv` or to how workers are made can shift what a seed gives; `tests/test_afternoon_scenarios.gd` then fails by name, and the action list has to be made again.
+- A UI test starts at a scenario with `start_scenario(name)` in `tests/ui/_ui_suite.gd`: it loads the scenario as the running game, as the bridge's `load` does, and shows the gameplay screen.
+
 For a bug found while playing: `cmd replay path=scenarios/bug_x.json` saves the run as a replayable scenario.
+
+## Baseline screenshots
+`shot NAME` overwrites `out/screenshots/NAME.png` each time. To compare a screen before and after a change that must not alter it, keep the before picture under another name with `--out`, then compare the files byte for byte:
+
+```bash
+python tools/gd.py shot day1_afternoon_three_staff --out out/screenshots/baseline_day1_afternoon_three_staff.png
+python tools/gd.py shot day1_afternoon_three_staff
+cmp out/screenshots/baseline_day1_afternoon_three_staff.png out/screenshots/day1_afternoon_three_staff.png
+```
+
+Two shots of the same scenario are identical. `out/` is not in git, so a lost baseline is made again from the commit before the change. The afternoon's baselines are `baseline_<scenario>.png` for its three scenarios.
 
 ## Dev flags (debug builds, after `--`)
 

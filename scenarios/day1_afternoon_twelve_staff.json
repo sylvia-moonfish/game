@@ -1,0 +1,398 @@
+{
+	"format": 21,
+	"meta": {
+		"name": "Afternoon, twelve staff",
+		"description": "Day 1's afternoon with twelve staff, nobody sent yet: far more cards than the strip holds side by side. The state is written by hand (phase, queue, hired) because actions cannot reach it: a day has three slots (data/days.csv), so no more than three workers can be taken on. The twelve are the workers taken on over the first four days of seed 366."
+	},
+	"seed": 366,
+	"state": {
+		"phase": "afternoon",
+		"queue": [],
+		"hired": [
+			{
+				"id": 1,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "owen",
+							"family": "kas"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "owen",
+							"family": "kas"
+						},
+						"species": "elf",
+						"origin": "philonia",
+						"expires": 43
+					},
+					"permit": {
+						"expires": 10
+					}
+				},
+				"planned": [],
+				"patience": 586,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 3,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "aren",
+							"family": "bran"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "aren",
+							"family": "bran"
+						},
+						"species": "elf",
+						"origin": "philonia",
+						"expires": 1
+					},
+					"permit": {
+						"expires": 21
+					}
+				},
+				"planned": [],
+				"patience": 335,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 4,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "owen",
+							"family": "hart"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "owen",
+							"family": "hart"
+						},
+						"species": "dwarf",
+						"origin": "philonia",
+						"expires": 44
+					},
+					"permit": {
+						"expires": 51
+					}
+				},
+				"planned": [],
+				"patience": 457,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 9,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "lucian",
+							"family": "so"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "lucian",
+							"family": "so"
+						},
+						"species": "halfling",
+						"origin": "philonia",
+						"expires": 4
+					},
+					"permit": {
+						"expires": 23
+					}
+				},
+				"planned": [],
+				"patience": 452,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 10,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "aren",
+							"family": "lowell"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "aren",
+							"family": "lowell"
+						},
+						"species": "halfling",
+						"origin": "philonia",
+						"expires": 12
+					},
+					"permit": {
+						"expires": 54
+					}
+				},
+				"planned": [],
+				"patience": 575,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 11,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "lucian",
+							"family": "ben"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "lucian",
+							"family": "ben"
+						},
+						"species": "dwarf",
+						"origin": "philonia",
+						"expires": 11
+					},
+					"permit": {
+						"expires": 15
+					}
+				},
+				"planned": [],
+				"patience": 312,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 14,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "danil",
+							"family": "ben"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "danil",
+							"family": "ben"
+						},
+						"species": "halfling",
+						"origin": "philonia",
+						"expires": 28
+					},
+					"permit": {
+						"expires": 40
+					}
+				},
+				"planned": [],
+				"patience": 494,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 16,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "toma",
+							"family": "mei"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "toma",
+							"family": "mei"
+						},
+						"species": "halfling",
+						"origin": "philonia",
+						"expires": 3
+					},
+					"permit": {
+						"expires": 33
+					}
+				},
+				"planned": [],
+				"patience": 343,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 17,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "danil",
+							"family": "mei"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "danil",
+							"family": "mei"
+						},
+						"species": "halfling",
+						"origin": "philonia",
+						"expires": 3
+					},
+					"permit": {
+						"expires": 50
+					}
+				},
+				"planned": [],
+				"patience": 395,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 22,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "marco",
+							"family": "kas"
+						},
+						"origin": "philonia"
+					},
+					"permit": {
+						"expires": 48
+					},
+					"id_card": {
+						"name": {
+							"given": "marco",
+							"family": "kas"
+						},
+						"species": "human",
+						"origin": "philonia",
+						"expires": 36
+					}
+				},
+				"planned": [],
+				"patience": 523,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 23,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "mira",
+							"family": "theron"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "mira",
+							"family": "theron"
+						},
+						"species": "human",
+						"origin": "philonia",
+						"expires": 28
+					},
+					"permit": {
+						"expires": 34
+					}
+				},
+				"planned": [],
+				"patience": 589,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			},
+			{
+				"id": 24,
+				"documents": {
+					"application": {
+						"name": {
+							"given": "kael",
+							"family": "hart"
+						},
+						"origin": "philonia"
+					},
+					"id_card": {
+						"name": {
+							"given": "kael",
+							"family": "hart"
+						},
+						"species": "dwarf",
+						"origin": "philonia",
+						"expires": 4
+					},
+					"permit": {
+						"expires": 21
+					}
+				},
+				"planned": [],
+				"patience": 489,
+				"answer": {
+					"eligible": true,
+					"broken": [],
+					"reasons": []
+				},
+				"held": {}
+			}
+		]
+	}
+}

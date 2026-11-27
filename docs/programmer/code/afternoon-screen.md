@@ -1,6 +1,6 @@
 ---
-summary: The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, and the work filling in at the end.
-keywords: [afternoon, dispatch, AfternoonScreen, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
+summary: The afternoon screen (오후 인력 배치) as built, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
+keywords: [afternoon, dispatch, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
 ---
 # Afternoon screen
 
@@ -33,6 +33,12 @@ Today's staff (`state.hired`) are held like a hand of cards along the bottom lef
 2. Then calls `end_afternoon`, which adds the progress (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
 
 With nobody sent the report comes at once. `finish_animations()` skips the filling.
+
+## Scenarios and tests
+- Three scenarios reproduce the afternoon: `day1_afternoon_three_staff`, `day6_afternoon_one_built` and `day1_afternoon_twelve_staff` (what each holds: [[dev-tools]], "Snapshots, scenarios, replays").
+- In `tests/ui/test_afternoon_screen.gd`, a test that needs staff or progress starts from one of them (`start_scenario`). The rest reach an afternoon with no staff by actions: every worker's patience runs out, then `close_booth`. No test writes the state or emits `state_changed` itself.
+- The tests pick missions by stage (`_mission_at`), not by position, so they follow the scenario.
+- `tests/test_afternoon_scenarios.gd` holds each scenario to what its name promises.
 
 ## Not built yet
 Crew marks show only a first letter; long English mission names clip; lot coordinates are in code; finishing a mission does not open another; workers have no skills or stats.
