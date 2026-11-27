@@ -1,5 +1,5 @@
 ---
-summary: The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
+summary: The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the queries it asks Sim, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
 keywords: [afternoon, dispatch, Sim.mission_at, Sim.takes_workers, Sim.is_sent, Sim.afternoon_result, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, afternoon_screen.gd, assign_requested, unassign_requested, end_requested, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
 ---
 # Afternoon screen

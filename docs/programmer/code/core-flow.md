@@ -1,5 +1,5 @@
 ---
-summary: How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, what resets each day, and the state fields no screen page covers.
+summary: How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, the afternoon's queries in Sim, what resets each day, and the state fields no screen page covers.
 keywords: [afternoon_result, mission_at, takes_workers, is_sent, query, Game, App, Boot, autoload, do_action, state_changed, Actions, Sim, GameState, phase, intake, intake_over, afternoon, report, start_day, call_next, next_day, check_intake_end, verdicts, queue, outcome, events, 하루의 흐름, 단계]
 ---
 # Core flow

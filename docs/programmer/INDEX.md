@@ -13,8 +13,8 @@ This compartment's part of the one glossary.
 
 How the game is built: standards, screens, systems, data tables, dev tools.
 
-- [afternoon-screen](code/afternoon-screen.md): The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
-- [core-flow](code/core-flow.md): How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, what resets each day, and the state fields no screen page covers.
+- [afternoon-screen](code/afternoon-screen.md): The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the queries it asks Sim, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
+- [core-flow](code/core-flow.md): How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, the afternoon's queries in Sim, what resets each day, and the state fields no screen page covers.
 - [data-tables](code/data-tables.md): Every tuning table in data/*.csv with its columns and what reads it (days, balance, documents, notebook, rules, reasons, origins, problems, names, missions), and the rules all tables follow.
 - [day-report](code/day-report.md): The end-of-day report (하루 끝 알림) as built, one long sheet on the bare desk with the day's numbers, reputation in words, new staff and the day's construction, and the button that opens the next morning.
 - [desk-papers](code/desk-papers.md): The things lying on the morning desk as built, the worker's documents, the notebook of basic rules and the scroll of what was said, and how they are dragged, stored and kept in the state.
