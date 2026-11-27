@@ -5,7 +5,7 @@ How the engineering skills should consume this repo's domain documentation. `doc
 ## Before exploring, read these
 
 - **Which compartment the work is in.** The user says so. If they haven't, ask.
-- **All three glossaries**, whatever the compartment. `GLOSSARY-MAP.md` at the repo root points at them; together they are one glossary:
+- **Your compartment's glossary, whole.** Look a word from another side up in its file (search for the term, read that entry only). `GLOSSARY-MAP.md` at the repo root points at the three; together they are one glossary:
   - `docs/programmer/GLOSSARY.md` (Programming): the words for the code, its tools and the work on it.
   - `docs/designer/GLOSSARY.md` (게임 설계): the rules and systems.
   - `docs/writer/GLOSSARY.md` (세계관과 이야기): every name in the world.

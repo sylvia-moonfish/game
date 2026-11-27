@@ -1,6 +1,6 @@
 # Glossary Map
 
-The glossary is one. It is kept in three files, one per compartment of `docs/`, so that each term has an owner. Whatever the work, read all three.
+The glossary is one. It is kept in three files, one per compartment of `docs/`, so that each term has an owner. Read your compartment's file whole before any work; look a word from another side up in its file.
 
 ## Contexts
 

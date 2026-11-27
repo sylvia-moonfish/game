@@ -1,7 +1,7 @@
 # Index of docs/
 
 Written by `python tools/kb.py index`; never edit it by hand. Three compartments, each with its own index; work in one and read another only with the user's word.
-The glossary is one, kept in three files: read all three whatever the work (`GLOSSARY-MAP.md`).
+The glossary is one, kept in three files: read your compartment's whole and look words up in the other two (`GLOSSARY-MAP.md`).
 
 - [programmer](programmer/INDEX.md): The code: how the game is built, coding standards, decisions about code. 26 pages.
 - [designer](designer/INDEX.md): The game design: rules, systems, structure, art prompts. 31 pages.

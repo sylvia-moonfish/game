@@ -61,9 +61,10 @@ LISTS = ("open",)  # pages that are lists of items, read a section at a time
 MAX_LINES = 250  # a longer page is worth splitting
 MAX_SUMMARY = 420
 OWN_INDEX = 20  # an area with more pages than this gets its own INDEX.md
-# One glossary in three files, one per compartment (the root GLOSSARY-MAP.md lists them), all
-# read together whatever the work. The one name several pages may share, a list read an entry
-# at a time. Link to one by path, not [[GLOSSARY]]. A term is defined in one of the three only.
+# One glossary in three files, one per compartment (the root GLOSSARY-MAP.md lists them): a
+# compartment reads its own whole and looks words up in the other two. The one name several
+# pages may share, a list read an entry at a time. Link to one by path, not [[GLOSSARY]]. A
+# term is defined in one of the three only.
 GLOSSARY = "GLOSSARY"
 TERM = re.compile(r"^\*\*(.+?)\*\*:\s*$")
 
@@ -163,7 +164,7 @@ def index_files(all_pages: list[Page]) -> dict[Path, str]:
         "# Index of docs/",
         "",
         note + " Three compartments, each with its own index; work in one and read another only with the user's word.",
-        "The glossary is one, kept in three files: read all three whatever the work (`GLOSSARY-MAP.md`).",
+        "The glossary is one, kept in three files: read your compartment's whole and look words up in the other two (`GLOSSARY-MAP.md`).",
         "",
     ]
     for comp, holds in COMPARTMENTS:

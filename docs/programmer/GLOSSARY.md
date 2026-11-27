@@ -4,7 +4,7 @@ keywords: [glossary, terms, vocabulary, programmer, spec, ticket, action, tick, 
 ---
 # Programming
 
-The words for building the game: the code, its tools and the work on it. This is one part of a single glossary kept in three files; the other parts are [the designer's](../designer/GLOSSARY.md) (rules and systems) and [the writer's](../writer/GLOSSARY.md) (names in the world). Read all three whatever the work. A term is defined in one part only.
+The words for building the game: the code, its tools and the work on it. This is one part of a single glossary kept in three files; the other parts are [the designer's](../designer/GLOSSARY.md) (rules and systems) and [the writer's](../writer/GLOSSARY.md) (names in the world). Read this part whole before any work on the code; look a word from another side up in its part. A term is defined in one part only.
 
 ## Language
 

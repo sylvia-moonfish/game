@@ -23,7 +23,7 @@ The world, the story and the design are decided in conversation, and `docs/` is 
 1. **Work in one compartment.** The user says which when a piece of work starts ("이건 game designer의 일입니다"). If they haven't and it isn't plain, ask. Read and write that compartment's pages only.
 2. **Another compartment is another person.** When the work needs what another one knows, ask the user first; on their yes, read there (`kb.py find`), use what you learn in the session, and write nothing that points at it.
 3. **No links across compartments.** No `[[link]]`, Markdown link or file path from a page in one compartment to a page, or to code, in another. Name the thing in plain words instead. `python tools/kb.py check` fails on a link that crosses.
-4. **The glossary is the one exception: it is one glossary in three files**, `docs/programmer/GLOSSARY.md`, `docs/designer/GLOSSARY.md` and `docs/writer/GLOSSARY.md` (listed in the root `GLOSSARY-MAP.md`). Read all three before any work, whichever compartment it is in. A term is defined in one file only, the one whose compartment owns it: "ticket" and "snapshot" with the programmer, "임무" and "판정" with the designer, "필로니아 공화국" with the writer. The three files may link to each other, by path, never `[[GLOSSARY]]`.
+4. **The glossary is the one exception: it is one glossary in three files**, `docs/programmer/GLOSSARY.md`, `docs/designer/GLOSSARY.md` and `docs/writer/GLOSSARY.md` (listed in the root `GLOSSARY-MAP.md`). Before any work, read your compartment's file whole; look a word from another side up in its file (search for the term, read that entry only). A term is defined in one file only, the one whose compartment owns it: "ticket" and "snapshot" with the programmer, "임무" and "판정" with the designer, "필로니아 공화국" with the writer. The three files may link to each other, by path, never `[[GLOSSARY]]`.
 5. **A spec carries a design to the programmer.** It states the rules it needs in full, so the programmer builds from the spec and the tickets, not from `docs/designer/`.
 6. **Before touching code, read `docs/programmer/code/standards.md`**: the architecture rules that keep snapshots and replays working, the working loop, the conventions. `scenes/`, `core/` and `tests/` each have a short `CLAUDE.md` that is loaded when you work there and points at the right pages.
 
@@ -32,7 +32,7 @@ The world, the story and the design are decided in conversation, and `docs/` is 
 What is only in the chat is lost, so anything decided goes into a page. Only this file is always loaded; everything else you find when you need it.
 
 **Finding** (do this before answering or building anything that touches your compartment's subject):
-1. Read the three glossaries.
+1. Read your compartment's glossary; look up in the other two the words you meet from their side.
 2. `python tools/kb.py find COMPARTMENT WORD ...` (`programmer`, `designer` or `writer`): that compartment's pages about those words, best first, with the matching lines. Or read `docs/<compartment>/INDEX.md`: one line per page (a big folder is listed in its own file, such as `docs/writer/lore/INDEX.md`).
 3. `python tools/kb.py toc PAGE`: a page's sections with line ranges. Read only the section you need.
 4. Follow a link only when the answer depends on it.
