@@ -15,7 +15,8 @@ A page is a Markdown file under docs/ that starts with:
     ---
 
 Links are [[page]], [[page#section]], [[page|shown text]] (the file's name without .md,
-which must be unique in docs/) or ordinary relative Markdown links. The rules for
+which must be unique in docs/) or ordinary relative Markdown links. Each context's
+GLOSSARY.md shares its name, so link to one by path. The rules for
 writing pages are in CLAUDE.md, "Memory".
 """
 from __future__ import annotations
@@ -36,12 +37,19 @@ AREAS = [
     ("plans", "Build plans, each with the user's decisions"),
     ("art", "Art style, image prompts, the list of generated assets"),
     ("open", "Everything not decided yet, one page per area"),
+    ("adr", "Decisions about code and programming, one per file, kept even when superseded"),
+    ("agents", "What the engineering skills read: the issue tracker, the triage labels, the domain docs"),
 ]
+# Areas written in the engineering skills' own formats: no summary lines, the title says what the page holds.
+PLAIN = ("adr", "agents")
 RECORDS = ("plans",)  # records of a moment: kept whole, ranked below the living pages
 LISTS = ("open",)  # pages that are lists of items, read a section at a time
 MAX_LINES = 250  # a longer page is worth splitting
 MAX_SUMMARY = 420
 OWN_INDEX = 20  # an area with more pages than this gets docs/<area>/INDEX.md
+# One glossary per context (the root GLOSSARY-MAP.md lists them): the one name several
+# pages may share, a list read an entry at a time. Link to one by path, not [[GLOSSARY]].
+GLOSSARY = "GLOSSARY"
 
 WIKI_LINK = re.compile(r"\[\[([^\]\|#]+)(?:#([^\]\|]+))?(?:\|[^\]]*)?\]\]")
 MD_LINK = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)")
@@ -65,7 +73,7 @@ class Page:
                 key, sep, value = self.lines[i].partition(":")
                 if sep and not key.startswith(" "):
                     self.meta[key.strip()] = value.strip()
-        self.summary = self.meta.get("summary", "")
+        self.summary = self.meta.get("summary", "") or (self.title() if self.area in PLAIN and self.title() != self.stem else "")
         self.category = self.meta.get("category", "")
         self.keywords = [k.strip() for k in self.meta.get("keywords", "").strip("[]").split(",") if k.strip()]
 
@@ -244,14 +252,14 @@ def cmd_check() -> int:
     for page in all_pages:
         by_stem.setdefault(page.stem, []).append(page)
     for stem, same in by_stem.items():
-        if len(same) > 1:
+        if len(same) > 1 and stem != GLOSSARY:
             errors.append("two pages are called '%s': %s" % (stem, ", ".join(p.rel for p in same)))
     for page in all_pages:
         if not page.summary:
             errors.append("%s: no summary (add the --- summary: ... --- lines at its top)" % page.rel)
         elif len(page.summary) > MAX_SUMMARY:
             warnings.append("%s: the summary is %d characters; keep it to one line under %d" % (page.rel, len(page.summary), MAX_SUMMARY))
-        if len(page.lines) > MAX_LINES and page.area not in RECORDS + LISTS:
+        if len(page.lines) > MAX_LINES and page.area not in RECORDS + LISTS and page.stem != GLOSSARY:
             warnings.append("%s: %d lines; split it into pages of one subject each" % (page.rel, len(page.lines)))
         for n, line in page.prose():
             for m in WIKI_LINK.finditer(line):

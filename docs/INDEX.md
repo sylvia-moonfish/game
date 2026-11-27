@@ -32,7 +32,7 @@ This game's story: premise, factions, characters, storylines, endings.
 
 ### 게임
 
-- [노에라 인력 사무소 (게임)](story/노에라%20인력%20사무소%20(게임).md): 게임 「노에라 인력 사무소」의 제목과 영문 제목, 이야기의 전제, 이야기의 출발점과 시작 시점, 배경 문서(노에라 개척, 노에라 인력 사무소) 안내, 엠브릴을 둘러싼 세 세력, 시작 시점의 개척지 지배, 등장인물(사무소장, 네페티아, 오르테시아 기사단장, 자히룬 연구자들, 아르드바시 방랑자들) 안내, 줄거리(세 진영의 의뢰와 이야기의 갈림, 오르테시아 기사단 쪽, 아르드바시·바즈라크 쪽), 결말(혼돈의 통로가 열리는 결말, 바즈라크 제국군이 점령하는 결말, 트루 엔딩)
+- [노에라 인력 사무소 (게임)](story/노에라%20인력%20사무소%20(게임).md): 게임 「노에라 인력 사무소」의 제목과 영문 제목, 이야기의 전제, 이야기의 출발점과 시작 시점, 배경 문서(노에라 개척, 노에라 인력 사무소) 안내, 엠브릴을 둘러싼 세 세력, 시작 시점의 개척지 지배, 등장인물(사무소장, 네페티아, 오르테시아 기사단장 카엘리우스, 개척단의 리더 나즈하, 자히룬 연구자들, 아르드바시 방랑자들) 안내, 줄거리(세 진영의 의뢰와 이야기의 갈림, 오르테시아 기사단 쪽, 아르드바시·바즈라크 쪽), 결말(혼돈의 통로가 열리는 결말, 바즈라크 제국군이 점령하는 결말, 트루 엔딩)
 
 ### 역사
 
@@ -40,8 +40,10 @@ This game's story: premise, factions, characters, storylines, endings.
 
 ### 인물
 
+- [나즈하](story/나즈하.md): 노에라 개척단을 이끄는 자히룬 나즈하, 이름, 종족과 성별, 겉으로 보이는 나이, 출신과 소속(쇠의 도시, 채광 공회의 감독관), 아르드바시 떠돌이를 따라 쇠의 도시로 와 광부가 된 내력, 광부와 감독관으로 일하며 감정을 되찾는다는 목표가 옅어지고 새 목표가 생겨난 일, 개척단을 맡게 된 경위(공회정의 임명과 채광 공회 공회장의 추천), 노에라 개척지의 임시 촌장, 성격(공정성, 합리적인 절차, 공리적인 효율을 우선함, 거시적인 도덕과 철학에 대한 무관심), 인물상(손이 닿는 범위 안의 공리주의와 그 경계 밖을 내치는 냉철함), 이야기에서의 역할, 성격의 참고 캐릭터
 - [네페티아](story/네페티아.md): 노에라 인력 사무소를 운영하는 셰네티 네페티아, 셰네티로서의 정체성, 오래된 셰네티로서 필로니아에서 활동해 온 내력, 관찰하고 기록하려는 동기(인간들이 단체를 이루어 협력하고 적대하는 모습), 여러 지역의 사업과 공회정 안의 연줄, 아르벤티아의 사업체, 대륙에 퍼진 단말 개체와 정세 파악, 노에라에 이르기까지(공회정에 인력 사무소를 제안, 아르벤티아의 단말 개체와 사무소장을 데려감), 개척 이전에 파악하고 짐작한 것, 사무소 기록원의 역할, 사무소장과의 관계, 이름의 어원
 - [사무소장](story/사무소장.md): 노에라 인력 사무소의 사무소장, 이야기의 주인공이자 플레이어가 맡는 인물, 메나르라는 점, 아르벤티아의 네페티아 사업체에서 일하다 노에라로 오게 된 경위, 시작할 때 아는 것(개척단의 표면적 목적뿐), 사무소에서의 역할, 네페티아와의 공동 경영, 일을 맡기는 세 진영(자히룬, 오르테시아 기사단장, 아르드바시 방랑자), 네페티아와의 관계
+- [카엘리우스](story/카엘리우스.md): 오르테시아 기사단의 젊은 기사단장 카엘리우스, 종족과 성별, 외모, 겉으로 보이는 인상과 인망, 계산적인 속내, 노에라에서 꾀하는 것(기사단의 임시 관할을 정식 관할로 만들려는 밑작업), 좌천된 내력, 사무소에 맡기는 일, 성격의 참고 캐릭터
 
 ### 조직
 
@@ -51,7 +53,7 @@ This game's story: premise, factions, characters, storylines, endings.
 
 The world: peoples, nations, places, organisations, principles, naming.
 
-77 pages, listed in [lore/INDEX.md](lore/INDEX.md): 국가 4, 문화 5, 생물 4, 세계 원리 4, 용어 3, 작명 9, 조직 4, 종족 10, 지리 6, 지역 28.
+78 pages, listed in [lore/INDEX.md](lore/INDEX.md): 국가 4, 문화 5, 생물 4, 세계 원리 4, 용어 3, 작명 10, 조직 4, 종족 10, 지리 6, 지역 28.
 
 ## plans
 
@@ -80,3 +82,23 @@ Everything not decided yet, one page per area.
 - [미정 - 설정](open/미정%20-%20설정.md): 세계 설정에서 아직 정하지 않은 것: 종족, 나라, 지역, 조직, 역사의 빈 곳
 - [미정 - 이름](open/미정%20-%20이름.md): 아직 이름이 없는 것: 마을, 개척단, 인물, 지명 등 지어야 할 이름
 - [미정 - 이야기](open/미정%20-%20이야기.md): 이 게임의 이야기에서 아직 정하지 않은 것: 인물, 줄거리, 분기, 결말, 날짜
+
+## adr
+
+Decisions about code and programming, one per file, kept even when superseded.
+
+- [0001-all-state-in-gamestate-as-data](adr/0001-all-state-in-gamestate-as-data.md): All game state lives in GameState as JSON-friendly data
+- [0002-state-changes-only-through-actions](adr/0002-state-changes-only-through-actions.md): State changes only through actions
+- [0003-deterministic-simulation](adr/0003-deterministic-simulation.md): The simulation is deterministic
+- [0004-ids-in-state-text-from-locale](adr/0004-ids-in-state-text-from-locale.md): The state holds ids; text on screen comes from locale files by key
+- [0005-tuning-numbers-in-csv](adr/0005-tuning-numbers-in-csv.md): Tuning numbers live in data/*.csv, not in code
+- [0006-dev-code-is-debug-only](adr/0006-dev-code-is-debug-only.md): dev/ is loaded in debug builds only and uses no class_name
+- [0007-no-general-data-editing-tool](adr/0007-no-general-data-editing-tool.md): No general data editing tool
+
+## agents
+
+What the engineering skills read: the issue tracker, the triage labels, the domain docs.
+
+- [domain](agents/domain.md): Domain Docs
+- [issue-tracker](agents/issue-tracker.md): Issue tracker: GitHub
+- [triage-labels](agents/triage-labels.md): Triage Labels

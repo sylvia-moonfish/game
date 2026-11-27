@@ -4,9 +4,9 @@ Single-player 2D game for Steam: document inspection in the style of *Papers, Pl
 
 ## How we build
 
-The user picks one small piece at a time and describes it. Build only that piece, test it, show it working (a screenshot), then stop for the user's go-ahead. Ask the user about anything undecided. Reply in Korean. Commit only when the user says so.
+Work moves through the engineering skills (`mattpocock-skills`): `/grill-with-docs` to settle a piece, `/to-spec` to publish it as a spec, `/to-tickets` to cut it into tickets, `/implement` to build one ticket with `/tdd` and `/code-review`. A spec covers the next stretch of play, not the whole game. A ticket is one small vertical slice; after each, show it working (a screenshot) and stop for the user's go-ahead. Running `/implement` is the user's word to commit that ticket; nothing else is committed or pushed unless the user says so. Ask the user about anything undecided. Reply in Korean.
 
-The world, the story and the design are not written in advance: they are decided in conversation while the game is built, and `docs/` is where they are kept. What `docs/design/` says about something not built yet is background, never a spec to build from wholesale; where a page and the build or the user's latest word differ, the page is the one to fix.
+The world, the story and the design are decided in conversation, and `docs/` is where they are kept. What `docs/design/` says about something not built yet is background until a spec takes it up; where a page and the build or the user's latest word differ, the page is the one to fix.
 
 ## Memory: `docs/`
 
@@ -22,8 +22,10 @@ The world, the story and the design are not written in advance: they are decided
 | `docs/code/` | How each screen and system is built: nodes, actions, state fields, data tables, dev tools | English |
 | `docs/design/` | Game design that is decided: rules, systems, structure | Korean |
 | `docs/story/` | This game's story: premise, factions, characters, storylines, endings | Korean |
-| `docs/lore/` | The world: peoples, nations, places, organisations, principles; the glossary of every name (`용어집`) and the naming guides (`작명 가이드 - ...`); `calendar.json` | Korean |
-| `docs/plans/` | Build plans with the user's decisions | Korean |
+| `docs/lore/` | The world: peoples, nations, places, organisations, principles; the glossary of every name (`GLOSSARY.md`), the naming data behind each name (`이름 등록부`) and the naming guides (`작명 가이드 - ...`); `calendar.json` | Korean |
+| `docs/plans/` | Build plans from before the issue tracker; a new plan is a spec on the tracker | Korean |
+| `docs/adr/` | Decisions about code and programming, one per file (`0001-slug.md`), in the `/domain-modeling` format | English |
+| `docs/agents/` | What the engineering skills read: the issue tracker, the triage labels, the domain docs | English |
 | `docs/art/` | Art style, image prompts, the list of AI-generated assets (for Steam's disclosure) | Korean |
 | `docs/open/` | Everything not decided yet, one page per area (`미정 - 설정`, `미정 - 이름`, `미정 - 이야기`, ...) | Korean |
 
@@ -33,14 +35,28 @@ The world, the story and the design are not written in advance: they are decided
 1. **In the same turn.** When the user decides something, or you build or change something, write it into its page before the turn ends. No separate step, no asking first.
 2. **Only what is decided.** The user's statements are decisions. Your own ideas and options are not, until the user picks one. Something tentative ("아마", "A나 B") or still open goes in `docs/open/`, never into a page as fact. When an open item is decided, delete it there and write the fact on its page.
 3. **Never invent.** No new names, events, causes, numbers or dates. If a page needs something the user hasn't decided, ask, or note it in `docs/open/`.
-4. **The user's latest word wins.** Replace the old text everywhere it stands; don't keep the old version or a history (git has it). If it is unclear whether a new statement replaces an old one, ask.
+4. **The user's latest word wins.** Replace the old text everywhere it stands; don't keep the old version or a history (git has it). If it is unclear whether a new statement replaces an old one, ask. The one exception is an ADR: an overturned ADR stays, marked `superseded by ADR-NNNN`.
 5. **One fact, one place.** Write it on the page that owns it and link to it elsewhere (`[[page]]`, `[[page#section]]`).
-6. **Don't repeat the code.** `docs/code/` says what can't be read quickly from the code: what exists, what it is called, where it is, why. Lore, story and design say what is true, not how it was discussed.
+6. **Don't repeat the code.** `docs/code/` says what can't be read quickly from the code: what exists, what it is called, where it is, why. Lore, story and design say what is true, not how it was discussed. A code decision that is hard to reverse, surprising without context and the result of a real trade-off gets an ADR in `docs/adr/`. ADRs are for code and programming only: writing, story, lore and game-design decisions never get one.
 7. **Small pages, one subject each.** Split a page that passes about 250 lines. Short sentences, lists and tables: written for you to scan, not for publication.
 8. **A hidden truth** (something true in the world that the people in it don't know) goes in a `> [!진상]` callout that says who knows it.
-9. **Every page starts with** `summary:` (one line: what the page holds, not the facts themselves) and `keywords:` (other names and words someone would search). Lore and story pages also have `category:`. Keep them true when the page changes.
-10. **A new or changed name** also changes its line in `docs/lore/용어집.md`; a new kind of name follows that culture's naming guide.
+9. **Every page starts with** `summary:` (one line: what the page holds, not the facts themselves) and `keywords:` (other names and words someone would search). Lore and story pages also have `category:`. Keep them true when the page changes. Pages in `docs/adr/` and `docs/agents/` have no such lines; their title says what they hold.
+10. **A new or changed name** also changes its entry in `docs/lore/GLOSSARY.md` and its line in `docs/lore/이름 등록부.md`; a new kind of name follows that culture's naming guide. A new or changed design term changes its entry in `docs/design/GLOSSARY.md`. The root `GLOSSARY-MAP.md` lists both glossaries; link to one by path, never `[[GLOSSARY]]`.
 11. After adding, renaming or re-summarising a page: `python tools/kb.py index`, then `python tools/kb.py check`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues, specs and tickets are GitHub issues in `sylvia-moonfish/game`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Multi-context: the root `GLOSSARY-MAP.md` points at `docs/design/GLOSSARY.md` (game design, the vocabulary for code) and `docs/lore/GLOSSARY.md` (the world and story). No root `GLOSSARY.md`. ADRs in `docs/adr/`, for code only. See `docs/agents/domain.md`.
 
 ## Layout
 
