@@ -1,6 +1,6 @@
 ---
 summary: How the game runs as a whole, the three autoloads, the path of one action, the phases of a day and which action moves between them, what resets each day, and the state fields no screen page covers.
-keywords: [Game, App, Boot, autoload, do_action, state_changed, Actions, Sim, GameState, phase, intake, intake_over, afternoon, report, start_day, call_next, next_day, check_intake_end, verdicts, queue, outcome, events, 하루의 흐름, 단계]
+keywords: [afternoon_result, mission_at, takes_workers, is_sent, query, Game, App, Boot, autoload, do_action, state_changed, Actions, Sim, GameState, phase, intake, intake_over, afternoon, report, start_day, call_next, next_day, check_intake_end, verdicts, queue, outcome, events, 하루의 흐름, 단계]
 ---
 # Core flow
 
@@ -41,6 +41,14 @@ The phases are plain strings compared in `Sim` and in `gameplay.gd`; a new phase
 3. `hand_over` grades it (`Sim.grade`) and notes it in `state.verdicts`; or patience runs out (`Sim.worker_leaves`). Either way `Sim._next_worker` takes their documents off the desk (the notebook stays), clears the judgement and runs `check_intake_end`.
 
 Outcomes in `verdicts`: `correct_approval` (the worker joins `state.hired`), `wrong_approval`, `correct_denial`, `wrong_denial`, `left`. An approval, right or wrong, uses one of the counter. A wrong denial or a worker leaving lowers reputation.
+
+### The afternoon's queries
+`Sim` answers the questions of sending staff, for the actions and the afternoon screen alike, so a rule is changed in one place:
+
+- `mission_at(state, lot)`: the mission on a place of the map.
+- `takes_workers(state, mission)`: there and not built; `assign` refuses by it.
+- `is_sent(state, worker)`: `unassign` refuses by it.
+- `afternoon_result(state)`: what ending the afternoon now would add, one line per mission with a crew. `end_afternoon` computes it once, adds it and notes `{"mission", "added"}` in `state.work_done`; `day_report` builds its `work` lines from `work_done` with the same builder, the one place that says what "built today" is. So the bars, the progress added and the report cannot differ.
 
 ### What a new day resets
 `Sim.start_day` rolls the visitors, builds the queue (`WorkerGen.make_queue`) and clears `hired`, `dispatch`, `work_done`, `verdicts`, `end_reasons`, `unseen`, the reply, the judgement and the worker's documents on the desk. Kept from day to day: `reputation`, `missions` (with their progress), `notebook`, `day`.

@@ -174,18 +174,22 @@ func _map_lot(i: int, rect: Rect2) -> Panel:
 	return lot
 
 
-## Each place on the map shows the mission there (s.missions): an empty lot without one; with
+## Each place on the map shows the mission there (Sim.mission_at): an empty lot without one; with
 ## one its name, how it stands (Sim.mission_stage) and its progress, until it is built, with the
-## progress the workers sent there will add (Sim.expected_progress) in a paler part of the bar.
+## progress the workers sent there will add (Sim.afternoon_result) in a paler part of the bar.
 ## Its "stage" meta is "empty", "open", "building" or "done". While a card is carried, the place
 ## it would go to is framed.
 func _refresh_lots(s: GameState) -> void:
 	if _work_tween:
 		return
 	var lots := get_node("MapLots")
+	# Where each mission someone is sent to will stand after today's work.
+	var progress_after := {}
+	for r in Sim.afternoon_result(s):
+		progress_after[r["mission"]] = r["progress"]
 	for i in lots.get_child_count():
 		var lot := lots.get_child(i) as Panel
-		var mission := _mission_at(s, i)
+		var mission := Sim.mission_at(s, i)
 		var stage := "empty" if mission.is_empty() else Sim.mission_stage(mission)
 		lot.set_meta("stage", stage)
 		var style := lot.get_theme_stylebox("panel") as StyleBoxFlat
@@ -200,42 +204,47 @@ func _refresh_lots(s: GameState) -> void:
 		var bar := lot.get_node("Bar") as Control
 		bar.visible = stage in ["open", "building"]
 		if bar.visible:
-			var done := roundf(bar.size.x * clampf(float(mission["progress"]) / mission["work"], 0.0, 1.0))
-			var after := roundf(bar.size.x * clampf(float(mission["progress"] + Sim.expected_progress(s, mission["id"])) / mission["work"], 0.0, 1.0))
+			var done := _bar_length(bar, mission["progress"], mission["work"])
+			var after := _bar_length(bar, progress_after.get(mission["id"], mission["progress"]), mission["work"])
 			(bar.get_node("Fill") as Control).size.x = done
 			var expect := bar.get_node("Expect") as Control
 			expect.position.x = done
 			expect.size.x = after - done
 
 
-## The afternoon's end: one after another, in the missions' order, each place someone was sent
-## to fills its bar with the progress they add (the paler part turning solid), and one it
-## finishes turns built; then end_requested asks for the afternoon to end, which adds the
-## progress and brings the report.
+## How much of `bar` is filled at `progress` of `work`, in whole pixels.
+func _bar_length(bar: Control, progress: int, work: int) -> float:
+	return roundf(bar.size.x * clampf(float(progress) / work, 0.0, 1.0))
+
+
+## The afternoon's end: one after another, in the order Sim.afternoon_result gives them, each
+## place someone was sent to fills its bar with the progress they add (the paler part turning
+## solid), and one it finishes turns built; then end_requested asks for the afternoon to end,
+## which adds that same result and brings the report.
 ## Nothing can be touched meanwhile. With nobody sent, the report comes at once.
 func _play_work() -> void:
 	if _work_tween:
 		return
 	var s := _state
 	var lots := get_node("MapLots")
-	var filling: Array = s.missions.filter(func(m): return not Sim.crew(s, m["id"]).is_empty())
-	if filling.is_empty():
+	var result := Sim.afternoon_result(s)
+	if result.is_empty():
 		end_requested.emit()
 		return
 	_end_carry()
 	_hide_staff_zoom()
 	(get_node("WorkCover") as Control).visible = true
 	_work_tween = create_tween()
-	for m in filling:
-		var lot := lots.get_child(m["lot"]) as Panel
+	for r in result:
+		var lot := lots.get_child(Sim.find_mission(s, r["mission"])["lot"]) as Panel
 		var bar := lot.get_node("Bar") as Control
 		var fill := bar.get_node("Fill") as Control
 		var expect := bar.get_node("Expect") as Control
 		var from := fill.size.x
-		var to := expect.position.x + expect.size.x
+		var to := _bar_length(bar, r["progress"], r["work"])
 		_work_tween.tween_interval(WORK_PAUSE)
 		_work_tween.tween_method(_fill_bar.bind(fill, expect, to), from, to, WORK_FILL_TIME)
-		if m["progress"] + Sim.expected_progress(s, m["id"]) >= m["work"]:
+		if r["built"]:
 			_work_tween.tween_callback(_show_built.bind(lot))
 	_work_tween.tween_interval(WORK_PAUSE)
 	_work_tween.tween_callback(_end_work)
@@ -266,14 +275,6 @@ func _end_work() -> void:
 	end_requested.emit()
 
 
-## The mission on place `i` of the map, or {}.
-func _mission_at(s: GameState, i: int) -> Dictionary:
-	for m in s.missions:
-		if m["lot"] == i:
-			return m
-	return {}
-
-
 ## Today's staff (s.hired), in the order they came: those not sent anywhere as a hand of cards
 ## along the bottom left, fanned in an arc, each over the last (with nobody taken on, a note says
 ## so); those sent to a mission as small marks under its place
@@ -291,10 +292,7 @@ func refresh(s: GameState) -> void:
 	for card in cards.get_children():
 		card.queue_free()
 		cards.remove_child(card)
-	var sent := {}
-	for d in s.dispatch:
-		sent[d["worker"]] = d["mission"]
-	var waiting := s.hired.filter(func(w): return not sent.has(w["id"]))
+	var waiting := s.hired.filter(func(w): return not Sim.is_sent(s, w["id"]))
 	for i in waiting.size():
 		var card := _staff_card(waiting[i], "StaffCard%d" % i, HAND_CARD)
 		card.set_meta("rest", _hand_spot(i, waiting.size()))
@@ -308,7 +306,7 @@ func refresh(s: GameState) -> void:
 		for mark in crew.get_children():
 			mark.queue_free()
 			crew.remove_child(mark)
-		var mission := _mission_at(s, lot.get_index())
+		var mission := Sim.mission_at(s, lot.get_index())
 		if mission.is_empty():
 			continue
 		var ids := Sim.crew(s, mission["id"])
@@ -423,14 +421,14 @@ func _carry_to(cursor: Vector2) -> void:
 	var at := cursor - global_position - STAFF_CARD / 2
 	_carried.position = at.clamp(Vector2.ZERO, size - STAFF_CARD).round()
 	var lot := _lot_under(cursor)
-	_drop_lot = lot if lot >= 0 and Sim.mission_stage(_mission_at(_state, lot)) != "done" else -1
+	_drop_lot = lot if lot >= 0 and Sim.takes_workers(_state, Sim.mission_at(_state, lot)["id"]) else -1
 	_refresh_lots(_state)
 
 
 ## The place on the map with a mission under `point` (global), or -1.
 func _lot_under(point: Vector2) -> int:
 	for lot in get_node("MapLots").get_children():
-		if (lot as Control).get_global_rect().has_point(point) and not _mission_at(_state, lot.get_index()).is_empty():
+		if (lot as Control).get_global_rect().has_point(point) and not Sim.mission_at(_state, lot.get_index()).is_empty():
 			return lot.get_index()
 	return -1
 
@@ -439,13 +437,12 @@ func _drop_staff(w: Dictionary, cursor: Vector2) -> void:
 	var lot := _drop_lot
 	_end_carry()
 	var tray := Rect2(global_position + STAFF_TRAY.position, STAFF_TRAY.size)
-	var sent := _state.dispatch.any(func(d): return d["worker"] == w["id"])
 	# The cards are built again either way, so the carried one isn't left faint. (Deferred: the
 	# card is still handling its input.)
 	_staff_shown = []
 	if lot >= 0:
-		assign_requested.emit.call_deferred(w["id"], _mission_at(_state, lot)["id"])
-	elif sent and tray.has_point(cursor):
+		assign_requested.emit.call_deferred(w["id"], Sim.mission_at(_state, lot)["id"])
+	elif Sim.is_sent(_state, w["id"]) and tray.has_point(cursor):
 		unassign_requested.emit.call_deferred(w["id"])
 	else:
 		_redraw.call_deferred()

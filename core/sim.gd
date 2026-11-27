@@ -73,7 +73,7 @@ static func assign(s: GameState, worker: int, mission: String) -> Dictionary:
 	var m := find_mission(s, mission)
 	if m.is_empty():
 		return fail("There is no mission '%s'." % mission)
-	if mission_stage(m) == "done":
+	if not takes_workers(s, mission):
 		return fail("'%s' is already built." % mission)
 	s.dispatch = s.dispatch.filter(func(d): return d["worker"] != worker)
 	s.dispatch.append({"worker": worker, "mission": mission})
@@ -84,7 +84,7 @@ static func assign(s: GameState, worker: int, mission: String) -> Dictionary:
 static func unassign(s: GameState, worker: int) -> Dictionary:
 	if s.phase != "afternoon":
 		return fail("Workers are sent out in the afternoon.")
-	if not s.dispatch.any(func(d): return d["worker"] == worker):
+	if not is_sent(s, worker):
 		return fail("Worker #%d isn't sent anywhere." % worker)
 	s.dispatch = s.dispatch.filter(func(d): return d["worker"] != worker)
 	return ok()
@@ -98,19 +98,53 @@ static func find_mission(s: GameState, id: String) -> Dictionary:
 	return {}
 
 
+## The mission on place `lot` of the village map, or {}.
+static func mission_at(s: GameState, lot: int) -> Dictionary:
+	for m in s.missions:
+		if m["lot"] == lot:
+			return m
+	return {}
+
+
+## Whether mission `mission` takes workers: it is there and not built yet. assign() refuses by
+## this, and the afternoon screen frames a place by it.
+static func takes_workers(s: GameState, mission: String) -> bool:
+	var m := find_mission(s, mission)
+	return not m.is_empty() and mission_stage(m) != "done"
+
+
+## Whether worker `worker` is sent to a mission.
+static func is_sent(s: GameState, worker: int) -> bool:
+	return s.dispatch.any(func(d): return d["worker"] == worker)
+
+
 ## The ids of the workers sent to `mission`, in the order sent.
 static func crew(s: GameState, mission: String) -> Array:
 	return s.dispatch.filter(func(d): return d["mission"] == mission).map(func(d): return d["worker"])
 
 
-## The progress the workers sent to `mission` will add at the end of the afternoon
-## (balance.csv work_per_worker each, for now), no more than the work left.
-static func expected_progress(s: GameState, mission: String) -> int:
-	var m := find_mission(s, mission)
-	if m.is_empty():
-		return 0
-	var added: int = crew(s, mission).size() * GameData.balance("work_per_worker")
-	return mini(added, maxi(0, m["work"] - m["progress"]))
+## The afternoon's result as it stands: for each mission someone is sent to, in the missions'
+## order, {"mission", "added", "progress", "work", "built"}. "added" is the progress its crew
+## adds (balance.csv work_per_worker each, for now; no more than the work left), "progress" is
+## after that, and "built" whether that finishes it. The afternoon screen draws its bars from
+## this, end_afternoon() adds it, and the day's report tells it (day_report), so the three agree.
+static func afternoon_result(s: GameState) -> Array:
+	var result := []
+	for m in s.missions:
+		var workers := crew(s, m["id"]).size()
+		if workers == 0:
+			continue
+		var added: int = mini(workers * GameData.balance("work_per_worker"), maxi(0, m["work"] - m["progress"]))
+		result.append(_work_line(m, added, m["progress"] + added))
+	return result
+
+
+## One mission's line of the afternoon's result, for afternoon_result() before the work is
+## added and for the report after it: `added` brought it to `progress`. Built today
+## means the work reached what it needs by this addition, not before it; said only here.
+static func _work_line(m: Dictionary, added: int, progress: int) -> Dictionary:
+	return {"mission": m["id"], "added": added, "progress": progress, "work": m["work"],
+		"built": progress >= m["work"] and progress - added < m["work"]}
 
 
 ## How a mission's place on the map stands: "open" (no progress yet), "building" or "done".
@@ -158,20 +192,16 @@ static func close_booth(s: GameState) -> Dictionary:
 	return ok({"phase": s.phase})
 
 
-## Ends the afternoon: each mission someone was sent to gains the progress they add
-## (expected_progress; what would go past the work needed is lost), noted in `work_done`, and
+## Ends the afternoon: each mission someone was sent to gains the progress its crew adds
+## (afternoon_result; what would go past the work needed is lost), noted in `work_done`, and
 ## the 하루 끝 알림 is on the desk.
 static func end_afternoon(s: GameState) -> Dictionary:
 	if s.phase != "afternoon":
 		return fail("The afternoon starts once the booth is closed.")
-	s.work_done = []
-	for m in s.missions:
-		if crew(s, m["id"]).is_empty():
-			continue
-		var added := expected_progress(s, m["id"])
-		s.work_done.append({"mission": m["id"], "added": added})
-	for w in s.work_done:
-		find_mission(s, w["mission"])["progress"] += w["added"]
+	var result := afternoon_result(s)
+	s.work_done = result.map(func(r): return {"mission": r["mission"], "added": r["added"]})
+	for r in result:
+		find_mission(s, r["mission"])["progress"] = r["progress"]
 	s.phase = "report"
 	return ok({"phase": s.phase, "work_done": s.work_done.duplicate(true)})
 
@@ -612,16 +642,15 @@ static func day_report(s: GameState) -> Dictionary:
 		"hired_names": s.hired.map(func(w): return worker_name(w)),
 		"reputation_before": s.reputation_at_start,
 		"reputation_after": s.reputation,
-		# The afternoon's work: {"mission", "added", "progress", "work"} for each mission someone
-		# was sent to; "progress" is after the work, and "built" whether it finished it.
-		"work": s.work_done.map(func(w): return _work_line(s, w)),
+		# The afternoon's work, as afternoon_result() gave it when the afternoon ended.
+		"work": s.work_done.map(func(w): return _work_done_line(s, w)),
 	}
 
 
-static func _work_line(s: GameState, w: Dictionary) -> Dictionary:
+## The result line of an entry of `work_done`, read back once the progress is added.
+static func _work_done_line(s: GameState, w: Dictionary) -> Dictionary:
 	var m := find_mission(s, w["mission"])
-	return {"mission": w["mission"], "added": w["added"], "progress": m["progress"], "work": m["work"],
-		"built": m["progress"] >= m["work"] and m["progress"] - w["added"] < m["work"]}
+	return _work_line(m, w["added"], m["progress"])
 
 
 ## The name a worker gave: the application's, else the ID card's, else "#id" when both

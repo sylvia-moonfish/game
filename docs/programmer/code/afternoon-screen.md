@@ -1,6 +1,6 @@
 ---
 summary: The afternoon screen (오후 인력 배치) as built, its own screen module and the three signals it tells the day screen with, the village map, missions and their bars, the staff as a hand of cards, dragging staff onto missions, the work filling in at the end, and the scenarios its tests start from.
-keywords: [afternoon, dispatch, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, afternoon_screen.gd, assign_requested, unassign_requested, end_requested, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
+keywords: [afternoon, dispatch, Sim.mission_at, Sim.takes_workers, Sim.is_sent, Sim.afternoon_result, scenario, day1_afternoon_three_staff, day6_afternoon_one_built, day1_afternoon_twelve_staff, AfternoonScreen, afternoon_screen.gd, assign_requested, unassign_requested, end_requested, MapLots, MAP_LOTS, StaffCards, STAFF_TRAY, assign, unassign, state.dispatch, state.missions, EndAfternoonButton, _play_work, work_done, 오후 인력 배치, 임무, 마을 지도, 일꾼 카드, 진행도]
 ---
 # Afternoon screen
 
@@ -25,7 +25,19 @@ The module draws the state it is given and never runs an action, like the day's 
 
 - The signals carry a worker's id and a mission's id only. Lot numbers and the worker and mission dictionaries stay inside.
 - `assign_requested` and `unassign_requested` are emitted deferred: the card is still handling its input, and the action's refresh frees it. `end_requested` is emitted at once.
-- The module keeps the state it last drew (`_state`) for its cards and button to read. Whether a place takes a worker, whether a worker is sent and what the work will add are still worked out here.
+- The module keeps the state it last drew (`_state`) for its cards and button to read.
+
+## What it asks Sim
+The module works out none of the rules of sending; it asks `Sim`, as the actions do.
+
+| Query | Used for |
+|---|---|
+| `Sim.mission_at` | What each place shows; the place under the cursor. |
+| `Sim.takes_workers` | Framing the place a carried card would go to. |
+| `Sim.is_sent` | Who waits in the hand; whether a mark let go on the strip is taken off. |
+| `Sim.afternoon_result` | The paler part of the bars, and filling them at the end. |
+
+What each answers, and how the actions and the report use the same ones: [[core-flow#The afternoon's queries]].
 
 ## Village map
 - Places for buildings: `MapLots`, `MapLot0`, ... at `MAP_LOTS`, `GameData.LOT_COUNT` of them, placeholder boxes.
@@ -43,13 +55,13 @@ Today's staff (`state.hired`) are held like a hand of cards along the bottom lef
 - A card is dragged (carried as `StaffDragged`, the place it would go to framed) onto a mission that isn't built: the `assign` action, kept in `state.dispatch` (cleared each day).
 - A worker sent shows as a mark with their first letter under that place (`Crew`, `CrewMark0`, ...). The cursor over the mark shows the same larger card above it (`StaffZoom`, `StaffCardLarge`).
 - A mark is dragged to another mission, or back to the strip (`unassign`). Let go anywhere else, nothing changes.
-- Each place's bar shows the progress its crew will add in a paler part (`Expect`, `Sim.expected_progress`: `balance.csv` `work_per_worker` each for now).
+- Each place's bar shows the progress its crew will add in a paler part (`Expect`, from `Sim.afternoon_result`: `balance.csv` `work_per_worker` each for now, no more than the work left).
 
 ## Ending the afternoon
 `EndAfternoonButton`:
 
-1. Fills the bars one after another in the missions' order (`_play_work`, `WORK_FILL_TIME`, `WORK_PAUSE`). `WorkCover` blocks the mouse meanwhile. A mission the work finishes turns built.
-2. Then emits `end_requested`, and the day screen calls `end_afternoon`, which adds the progress (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
+1. Fills the bars one after another in the order of `Sim.afternoon_result` (`_play_work`, `WORK_FILL_TIME`, `WORK_PAUSE`). `WorkCover` blocks the mouse meanwhile. A mission the result calls `built` turns built.
+2. Then emits `end_requested`, and the day screen calls `end_afternoon`, which adds the same result (past the work needed is lost), notes it in `state.work_done` (cleared each day) and brings the report (`state.phase` `report`): [[day-report]].
 
 With nobody sent the report comes at once. The gameplay scene's `finish_animations()` skips the filling.
 
